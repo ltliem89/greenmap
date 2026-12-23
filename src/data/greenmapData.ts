@@ -9,6 +9,7 @@ import type {
 } from '../types';
 
 const SIM_SOURCE = 'MÔ PHỎNG/TỔNG HỢP — đội tự đặt để demo logic, chưa khóa nguồn chính thức';
+// slipRiskBase, radiusM, uncertaintyM và tọa độ vùng/điểm dưới đây đều là số mô phỏng đội tự đặt, không phải số đo thật và không dùng để kết luận ngoài đời.
 const GENERATED_AT = '2026-12-23T00:00:00+07:00';
 const VALID_UNTIL = '2026-12-31T23:59:59+07:00';
 
@@ -148,7 +149,7 @@ export const GREENMAP_DATASET: GreenMapDataset = {
       uncertaintyM: 700,
       isSimulation: true,
       description: 'Vòng tròn khu vực rộng minh họa đường trơn trượt ven suối và chân taluy khi mưa kéo dài.',
-      action: 'Đi chậm, không lội qua tràn khi nước dâng; ưu tiên tuyến đường bằng phẳng hơn và báo người lớn.',
+      action: 'Dừng ở nền cao, phẳng, xa chân taluy và báo người lớn; không lội qua tràn khi nước đang dâng hoặc đang chảy, kể cả khi tưởng đã biết độ sâu; chỉ đi tuyến phẳng hơn khi người lớn xác nhận tuyến còn khô.',
       version: 1,
       reviewer: null,
       reviewedAt: null,
@@ -169,7 +170,7 @@ export const GREENMAP_DATASET: GreenMapDataset = {
       validUntil: VALID_UNTIL,
       uncertaintyM: 800,
       isSimulation: true,
-      description: 'Vòng tròn khu vực rộng minh họa bờ sông phù sa bở rời dễ xói lở. Chưa khảo sát, không khẳng định tọa độ sạt lở thật.',
+      description: 'Vòng tròn khu vực rộng minh họa bờ sông/kênh phù sa bở rời dễ xói lở ở tiểu vùng ven sông/kênh, không đại diện toàn tỉnh An Giang hợp nhất. Chưa khảo sát, không khẳng định tọa độ sạt lở thật.',
       action: 'Rời xa mép bờ sông/kênh ngay khi thấy vết nứt mới; di chuyển vào đường phía trong và báo người lớn.',
       version: 1,
       reviewer: null,
@@ -193,7 +194,7 @@ export const GREENMAP_DATASET: GreenMapDataset = {
       validUntil: VALID_UNTIL,
       uncertaintyM: 600,
       isSimulation: true,
-      description: 'Vòng tròn minh họa đoạn bờ đê, bờ kênh nền đất yếu dễ trơn trượt; nền có thể lún chậm theo thời gian.',
+      description: 'Vòng tròn minh họa đoạn bờ đê, bờ kênh nền đất yếu dễ trơn trượt ở tiểu vùng ven sông/kênh, không đại diện toàn tỉnh An Giang hợp nhất; nền có thể lún chậm theo thời gian.',
       action: 'Không đứng tụ tập chụp ảnh sát mép bờ; đi vào lối bê tông phía trong đê.',
       version: 1,
       reviewer: null,
@@ -215,7 +216,7 @@ export const GREENMAP_DATASET: GreenMapDataset = {
       validUntil: VALID_UNTIL,
       uncertaintyM: 700,
       isSimulation: true,
-      description: 'Vòng tròn minh họa bờ bao chịu áp lực triều cường (nước sông dâng theo trăng). Chưa khảo sát thực địa.',
+      description: 'Vòng tròn minh họa bờ bao chịu áp lực triều cường (nước sông dâng theo trăng) ở khu trung tâm cũ ven sông Hậu/kênh đô thị, không đại diện toàn thành phố Cần Thơ hợp nhất. Chưa khảo sát thực địa.',
       action: 'Tránh đường ven sông khi triều dâng; di chuyển về điểm chờ cao ráo và báo người lớn.',
       version: 1,
       reviewer: null,
@@ -239,8 +240,8 @@ export const GREENMAP_DATASET: GreenMapDataset = {
       validUntil: VALID_UNTIL,
       uncertaintyM: 500,
       isSimulation: true,
-      description: 'Vòng tròn minh họa vùng trũng thoát nước chậm dễ ngập mặt đường, che khuất ổ gà và trơn trượt khi mưa trùng triều.',
-      action: 'Mưa lớn: ưu tiên trục đường cao hơn, không chạy nhanh qua vũng nước ngập và tránh xa cột điện.',
+      description: 'Vòng tròn minh họa vùng trũng thoát nước chậm dễ ngập mặt đường, che khuất ổ gà và trơn trượt khi mưa trùng triều, ở khu trung tâm cũ ven sông Hậu/kênh đô thị, không đại diện toàn thành phố Cần Thơ hợp nhất.',
+      action: 'Mưa lớn: không đi qua đoạn ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu; chờ nơi khô, báo người lớn, tránh xa cột điện và miệng cống; chỉ đi trục đường cao khi người lớn xác nhận tuyến còn khô.',
       version: 1,
       reviewer: null,
       reviewedAt: null,
@@ -453,7 +454,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         visualOptions: [
           { label: 'Đi tắt ven suối kịp giờ', costTag: 'Gần hơn nhưng có thể gặp lũ', artKind: 'bypass_road' },
           { label: 'Tắt máy tiết kiệm pin đi tiếp', costTag: 'Đỡ pin nhưng mất liên lạc', artKind: 'turn_off_app' },
-          { label: 'Đi đường vòng cao, báo tin', costTag: 'Xa hơn nhưng tránh khe suối', artKind: 'report_adult' },
+          { label: 'Đi vòng cao cùng người lớn', costTag: 'Xa hơn nhưng tránh khe suối', artKind: 'report_adult' },
           { label: 'Chia nhóm lẻ đi dò đường trước', costTag: 'Nhanh nhưng khó hỗ trợ nhau', artKind: 'split_group' },
         ],
         correctIndex: 2,
@@ -487,7 +488,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         sceneAlt: 'Minh họa tòa nhà nền cao phẳng cách xa sườn dốc núi.',
         sceneBadge: 'Lạng Sơn · 3/4',
         visualOptions: [
-          { label: 'Gọi người lớn ở điểm cao', costTag: 'Cần đi xa hơn tới điểm cao', artKind: 'first_aid' },
+          { label: 'Giữ bạn yên, gọi người lớn', costTag: 'Chờ lâu hơn nhưng bạn được giữ yên', artKind: 'first_aid' },
           { label: 'Trú dưới gầm cầu tràn', costTag: 'Gần hơn nhưng dễ ngập nhanh', artKind: 'shelter_photo' },
           { label: 'Đi vòng qua bãi thấp sát khe', costTag: 'Vòng xa hơn nhưng qua bãi thấp', artKind: 'bypass_road' },
           { label: 'Tự băng bó rồi qua dốc', costTag: 'Nhanh nhưng dễ trượt lại', artKind: 'danger_photo' },
@@ -556,7 +557,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
     zoneId: 'SIM-AG-01',
     title: 'Thử thách: Sạt lở bờ sông An Giang',
     badgeTitle: 'Người Gác Bờ',
-    contextLocation: 'Bờ sông phù sa, kênh rạch mùa nước nổi — minh họa',
+    contextLocation: 'Bờ sông/kênh phù sa phía An Giang cũ, mùa nước nổi — minh họa, không đại diện toàn tỉnh hợp nhất',
     summary: 'Bốn tình huống mô phỏng: vết nứt bờ sông, lối nội đồng, cây giữ bờ và xác minh ghim.',
     realEventNote: 'Tình huống giả định học tập — không phải sự kiện đã kiểm chứng.',
     sgkAnchor: 'Lịch sử và Địa lí 8 — Đồng bằng sông Cửu Long; Hoạt động trải nghiệm (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).',
@@ -666,7 +667,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
           'Rễ cây bám đất giúp chống xói.',
         ],
         correctWhyIndex: 3,
-        whyExplain: 'Rễ cây bản địa bám chặt đất phù sa, giảm xói mòn.',
+        whyExplain: 'Rễ cây bản địa có thể giúp giữ đất, giảm xói.',
         doNow: 'Trồng cây giữ bờ theo hướng dẫn.',
         explanation: 'Học sinh chỉ trồng cây ở vị trí được chỉ định ngoài thân đê, có thầy cô hướng dẫn; không trồng trên thân đê và không đứng sát mép kè nứt.',
         wrongCostNotes: [
@@ -721,7 +722,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
     zoneId: 'SIM-CT-01',
     title: 'Thử thách: Ngập triều cường Cần Thơ',
     badgeTitle: 'Hiệp Sĩ Chống Ngập',
-    contextLocation: 'Đường ven sông ngập triều cường (nước sông dâng theo trăng) — minh họa',
+    contextLocation: 'Đường ven sông khu trung tâm cũ, ngập triều cường (nước sông dâng theo trăng) — minh họa, không đại diện toàn thành phố hợp nhất',
     summary: 'Bốn tình huống mô phỏng: cột điện ngập nước, đường rỗng nền, điểm chờ và giới hạn mô hình mưa.',
     realEventNote: 'Tình huống giả định học tập — không phải mực nước hay sự kiện thật.',
     sgkAnchor: 'Lịch sử và Địa lí 8 — chế độ nước sông và triều hạ lưu; Hoạt động trải nghiệm (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).',
@@ -753,13 +754,13 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         correctIndex: 1,
         whyPrompt: 'Vì sao?',
         whyOptions: [
-          'Nước che hố ga và cột đèn dễ rò điện.',
+          'Nước che hố ga; cột đèn ngập có thể rò điện.',
           'Đứng sát cột sắt giúp bắt sóng rõ.',
           'Đạp nhanh để bánh xe nổi.',
           'Vũng nước đục luôn nông hơn vỉa hè.',
         ],
         correctWhyIndex: 0,
-        whyExplain: 'Nước đục che hố ga, gần cột đèn dễ rò điện.',
+        whyExplain: 'Nước đục che hố ga; cột đèn ngập có thể rò điện.',
         doNow: 'Rẽ trục cao, tránh xa cột đèn.',
         explanation: 'Nước ngập che ổ gà, miệng cống và cột đèn có thể gây mất an toàn điện. Rẽ trục cao rồi gọi ba mẹ đón.',
         wrongCostNotes: [
@@ -833,7 +834,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         correctWhyIndex: 1,
         whyExplain: 'Ưu tiên rời mép nước và chờ người lớn theo nhóm.',
         doNow: 'Dừng nơi khô ráo, gọi ba mẹ.',
-        explanation: 'Chờ nhau theo nhóm ở điểm khô ráo cao và báo tin kịp thời giúp người lớn dễ đón.',
+        explanation: 'Chờ nhau theo nhóm ở điểm khô ráo cao và báo tin kịp thời giúp người lớn dễ đón. Không lội thử để đo độ sâu nước ngập.',
         wrongCostNotes: [
           '',
           'Quay phim sát mép khiến không kịp tránh nếu sạt.',

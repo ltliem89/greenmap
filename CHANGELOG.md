@@ -14,6 +14,26 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > hành trên điện thoại thật hay nguồn đã kiểm chứng. Chữ "đã sửa" nghĩa
 > là đã sửa trong mã và qua kiểm thử tự động, chưa đo với học sinh thật.
 
+## [0.3.10] — 2026-12-24
+
+### Đã sửa (rà soát khẩn 10 bài + mobile, chưa đo thật)
+
+- Copy an toàn: cấm tuyệt đối qua đoạn ngập khi nước đang chảy/đang dâng,
+  kể cả khi tưởng đã biết độ sâu; bỏ các câu đọc ngược thành "đi chậm qua
+  được"; trục cao chỉ dùng khi người lớn xác nhận còn khô. Rà kèm cơ chế
+  rãnh thoát/than độc/áo ướt/tôm lợ, điều kiện dọn cống, quiz và khẳng
+  định tuyệt đối; trộn tiểu vùng trong 4 vùng mô phỏng và context đã tách.
+- `ct-xam-nhap-man`: ngưỡng dấu hiệu đổi thành `min(3, số signal)` vì bài
+  chỉ còn 2 dấu hiệu mặn thật — không ép chạm nhiễu để qua chặng.
+- Dự đoán sai chặn huy hiệu; hậu quả sliders sinh theo thanh lệch thật;
+  tuyến trục khô `ct-ngap-do-thi`, tỉ lệ từ khóa, "cùng người lớn" trong
+  hành động sai, nhãn placement, gợi ý đánh đổi, chú thích thuật ngữ, đĩa
+  hotspot và nhãn sao tự ghi đã sửa theo nhóm P1 rẻ.
+- Mobile landscape: cảnh game thấy trọn hotspot, nhãn chặng chữ 150% hết
+  cắt; tràn ngang 0/5 cấu hình kiểm tra tự động/headless.
+- Giữ nguyên: **MÔ PHỎNG HỌC TẬP**, hiệu quả **CHƯA ĐO**, nguồn 10 bài
+  **CHƯA KIỂM CHỨNG**, **không GPS**.
+
 ## [0.3.9] — 2026-12-24
 
 ### Đã sửa (3 mục một phần còn lại theo kiểm định, chưa đo thật)

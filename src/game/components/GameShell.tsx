@@ -431,7 +431,7 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
           </h2>
           <p className="gm-game-watchfor">{view.watchFor}</p>
           <p className="gm-game-counter" role="status" aria-live="polite">
-            Đã ghi nhận {tappedCount} điểm — chạm ít nhất 3 điểm
+            Đã ghi nhận {tappedCount} điểm — chạm các điểm em cho là dấu hiệu
           </p>
           {tappedHotspots.some((hotspot) => hotspot.label) ? (
             <ul className="gm-game-list" aria-label="Các điểm đã ghi nhận">
@@ -765,8 +765,8 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
           ) : (
             <p className="gm-game-panel-text">
               Chưa nhận huy hiệu của bài. Huy hiệu cần quyết định giảm rủi ro tốt, hành
-              động đúng ngay lần chọn đầu, ghi nhận ít nhất 2/3 dấu hiệu trong cảnh và
-              chạm không quá 1 điểm không liên quan.
+              động đúng ngay lần chọn đầu, dự đoán đúng, ghi nhận ít nhất 2/3 dấu hiệu
+              trong cảnh và chạm không quá 1 điểm không liên quan.
             </p>
           )}
           {/* 0.3.2 (làn A P0): chỉ khẳng định "Điều em đã học" khi đạt
@@ -794,7 +794,7 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
             </div>
           )}
           <p className="gm-game-hint">
-            Điểm và sao là của lượt chơi mô phỏng này. Hiệu quả học tập CHƯA ĐO.
+            Điểm, sao và huy hiệu tự ghi trên máy này cho lượt chơi mô phỏng; hiệu quả học tập CHƯA ĐO.
           </p>
           <div className="gm-game-actions">
             <button type="button" className="gm-game-btn" onClick={handleRestart}>

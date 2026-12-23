@@ -1062,3 +1062,31 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- QA mobile 0.3.8 (làn 4, 24/12): landscape + chữ lớn ---------- */
+/* Nhãn chặng không bẻ giữa từ ("Quyế/t") khi chữ 150%: chỉ bẻ khi thật
+   sự không vừa, đồng thời thu padding/gap để "Quyết định" vừa ô. */
+.gm-game-stage-item {
+  overflow-wrap: break-word;
+  gap: 0.25rem;
+  padding-inline: 0.15rem;
+}
+/* Landscape thấp (vd 844x390): trước đây header ăn ~220px, cảnh 16/9 cao
+   488px chỉ thấy 170/390px, hotspot dưới nếp gấp phải cuộn mới chạm được.
+   Thu gọn header thành các hàng thấp + giới hạn bề rộng cảnh theo chiều
+   cao còn lại để TOÀN cảnh (kèm hotspot) nằm trong màn hình đầu tiên. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .gm-game-shell { padding-top: 0.4rem; }
+  .gm-game-shell-topbar { margin-bottom: 0.3rem; }
+  .gm-game-shell-heading {
+    display: flex; align-items: baseline; flex-wrap: wrap;
+    gap: 0.15rem 0.6rem; margin-bottom: 0.3rem;
+  }
+  .gm-game-shell-title { font-size: 1.15rem; margin: 0; }
+  .gm-game-stage-strip { margin-bottom: 0.45rem; }
+  .gm-game-stage-item { min-height: 36px; padding-block: 0.15rem; }
+  .gm-game-scene-wrap {
+    max-width: calc((100dvh - 178px) * 16 / 9);
+    margin-inline: auto;
+  }
+}

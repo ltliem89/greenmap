@@ -108,6 +108,7 @@ export function LessonHub({
       {lessons.length > 0 ? (
         <p className="gm-game-hub-summary">
           {lessons.length} bài học tại {provinceName} · Đã đạt {totalStars}/{maxStars} sao
+          (sao/huy hiệu tự ghi trên máy này trong mô phỏng, không phải điểm thật)
         </p>
       ) : null}
 

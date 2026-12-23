@@ -199,8 +199,11 @@ export function evaluateResultGate(lesson: GameLesson, state: GameState): Result
       const spot = (lesson.mechanic.placements ?? []).find((p) => p && p.id === id);
       return spot !== undefined && Number.isFinite(spot.quality) && spot.quality >= 0.8;
     });
+  // Dự đoán sai không nhận huy hiệu/"Điều em đã học" (P1 T4-03): trước
+  // đây dự đoán sai vẫn 2 sao + huy hiệu nhờ điểm bù các phần còn lại.
   const badgeGateMet =
     b.quality >= 0.75 &&
+    b.predictionCorrect &&
     b.actionCorrect &&
     b.signalTapped >= 2 &&
     b.noiseTapped <= 1 &&
@@ -227,7 +230,9 @@ export function evaluateResultGate(lesson: GameLesson, state: GameState): Result
     actionCorrect: b.actionCorrect,
     badgeGateMet,
     badgeEarned: badgeGateMet && stars >= 2,
-    learnedReady: stars >= 2 || (b.quality >= 0.75 && b.actionCorrect),
+    learnedReady:
+      b.predictionCorrect &&
+      (stars >= 2 || (b.quality >= 0.75 && b.actionCorrect)),
     weakestComponent,
   };
 }
@@ -393,8 +398,10 @@ export function reduceGame(
     case 'NEXT': {
       if (state.stage === 'observe') return { ...state, stage: 'signs' };
       if (state.stage === 'signs') {
-        // Phải ghi nhận ít nhất 3 quan sát mới được dự đoán.
-        return state.tappedHotspotIds.length >= 3
+        // Ít nhất 3 quan sát, nhưng không vượt số dấu hiệu thật của bài
+        // (ct-xam-nhap-man chỉ có 2 signal: không ép chạm điểm nhiễu).
+        const signalCount = (lesson.hotspots ?? []).filter((h) => h?.isSignal).length;
+        return state.tappedHotspotIds.length >= Math.min(3, Math.max(1, signalCount))
           ? { ...state, stage: 'predict' }
           : state;
       }
