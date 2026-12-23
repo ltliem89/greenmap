@@ -53,7 +53,7 @@ function SmallCrack({ d, t, w = 3 }: { d: string; t: number; w?: number }) {
 }
 
 /* ================= CoastalErosion — Lá chắn rừng ngập mặn (ven biển) =================
-   Hotspot px: 336/369, 432/324, 560/252, 704/261, 304/270, 152/270. Người ~252/270.
+   Hotspot px: 336/369, 520/396 (song tren bai boi phia bien), 560/252, 704/261, 304/270, 152/270. Người ~252/270.
    Biển phải, đất trái: chòi canh + vuông tôm phía trong đê (trái), đê đất tiền
    cảnh dưới, thuyền đậu bãi bùn, đước xa/gần + cọc tre chắn sóng phía biển. */
 export function CoastalDetails({ t: rawT }: { t: number }) {
@@ -93,34 +93,37 @@ export function CoastalDetails({ t: rawT }: { t: number }) {
       {/* ===== KHUNG INSET VEN SONG/KENH (so sanh): mat cat bo song chua
           ham-ech 336,369; khung tach ro khoi canh ven bien chinh ===== */}
       <g>
-        <rect x="176" y="322" width="214" height="128" rx="10" fill="#e6edf2" />
-        <path d="M176 450 V358 Q260 346 336 354 L390 368 V450 Z" fill="#b49a7e" />
-        <path d="M176 358 Q260 346 336 354 L390 368 L390 380 Q300 362 176 372 Z" fill="#7fae7a" />
+        {/* inset phong to (96,306,302x144) o goc trai-duoi trong, chu nhan lon
+            doc duoc tren mobile; tam ham-ech 336,369 van trong khung */}
+        <rect x="96" y="306" width="302" height="144" rx="10" fill="#e6edf2" />
+        <path d="M96 450 V352 Q220 338 336 350 L398 364 V450 Z" fill="#b49a7e" />
+        <path d="M96 352 Q220 338 336 350 L398 364 L398 378 Q260 356 96 368 Z" fill="#7fae7a" />
         {/* ham ech khoet chan bo quanh tam 336,369 + re lo */}
-        <path className="gm-scene-anim" d="M390 360 Q342 350 324 370 Q338 396 390 400 Z"
+        <path className="gm-scene-anim" d="M398 358 Q344 348 324 370 Q338 398 398 402 Z"
           fill="#6d4c36" opacity={lerp(0.5, 0.92, t)} />
-        <path d="M292 356 q-2 16 -8 26 M322 354 q0 15 -5 24 M356 358 q2 13 -2 22"
-          fill="none" stroke="#5d4037" strokeWidth="3.2" strokeLinecap="round" opacity="0.85" />
-        <path className="gm-scene-anim" d="M340 352 l8 15 l-7 12" fill="none" stroke="#3e2723"
-          strokeWidth="3.2" strokeLinecap="round" opacity={lerp(0.3, 1, t)} />
+        <path d="M282 350 q-2 18 -9 30 M314 348 q0 17 -6 28 M352 352 q2 15 -2 26"
+          fill="none" stroke="#5d4037" strokeWidth="3.6" strokeLinecap="round" opacity="0.85" />
+        <path className="gm-scene-anim" d="M340 348 l9 17 l-8 14" fill="none" stroke="#3e2723"
+          strokeWidth="3.6" strokeLinecap="round" opacity={lerp(0.3, 1, t)} />
         {/* dong chay song o chan bo trong inset + luc binh */}
-        <path d="M176 450 V412 Q250 400 322 410 Q360 416 390 410 V450 Z" fill="#6489a6" />
-        <g className="gm-scene-flow" fill="none" stroke="#dbeafe" strokeWidth="4" strokeLinecap="round" opacity="0.85">
-          <path d="M196 428 q30 -7 60 0 M286 438 q28 -6 56 0" />
+        <path d="M96 450 V408 Q220 396 398 406 V450 Z" fill="#6489a6" />
+        <g className="gm-scene-flow" fill="none" stroke="#dbeafe" strokeWidth="4.4" strokeLinecap="round" opacity="0.85">
+          <path d="M120 428 q34 -8 68 0 M252 438 q32 -7 64 0" />
         </g>
         <g fill="#5d9c59">
-          <ellipse cx="228" cy="420" rx="24" ry="7" opacity="0.9" />
-          <circle cx="222" cy="412" r="4.4" fill="#c4b5fd" />
+          <ellipse cx="176" cy="418" rx="28" ry="8" opacity="0.9" />
+          <circle cx="168" cy="409" r="5" fill="#c4b5fd" />
         </g>
-        <rect x="176" y="322" width="214" height="128" rx="10" fill="none" stroke="#f8fafc" strokeWidth="7" />
-        <rect x="176" y="322" width="214" height="128" rx="10" fill="none" stroke="#64748b" strokeWidth="2.4" />
+        <rect x="96" y="306" width="302" height="144" rx="10" fill="none" stroke="#f8fafc" strokeWidth="7" />
+        <rect x="96" y="306" width="302" height="144" rx="10" fill="none" stroke="#64748b" strokeWidth="2.4" />
       </g>
       {/* ===== NHAN BOI CANH (lop tren cung cua canh, duoi hotspot) ===== */}
       <g fontFamily="system-ui, sans-serif" fontWeight="700" fill="#1e3a4c" textAnchor="middle">
-        <rect x="450" y="96" width="290" height="34" rx="17" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
-        <text x="595" y="119" fontSize="19">Ven biển (Kiên Giang cũ)</text>
-        <rect x="186" y="416" width="196" height="28" rx="14" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.6" />
-        <text x="284" y="435" fontSize="14.5">Ven sông/kênh (so sánh)</text>
+        <rect x="438" y="92" width="318" height="40" rx="20" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
+        <text x="597" y="120" fontSize="22">Ven biển (Kiên Giang cũ)</text>
+        <rect x="104" y="316" width="152" height="66" rx="14" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.6" />
+        <text x="180" y="343" fontSize="20">Ven sông/kênh</text>
+        <text x="180" y="370" fontSize="19">(so sánh)</text>
       </g>
     </g>
   );

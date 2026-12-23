@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from 'react';
  * - Chi tiết lớn cách tâm hotspot ≥55px, không che nhóm nhân vật:
  *   MountainFlood hotspot px (144,95)(304,329)(440,387)(560,306)(176,234)(160,378), người ~(716,294)
  *   Landslide     hotspot px (304,140)(400,239)(576,392)(464,414)(704,95)(736,351),  người ~(738,384)
- *   Frost         hotspot px (192,347)(392,414)(96,392)(112,261)(544,405)(656,216),  người ~(498,400)
+ *   Frost         hotspot px (192,347)(392,414)(96,392)(304,248)(544,405)(656,216),  người ~(498,400)
  * - Deterministic, mỗi cảnh ≤60 phần tử SVG; biến đổi theo t dùng gm-scene-anim.
  */
 const clampT = (t: number): number => (Number.isNaN(t) ? 0.45 : Math.min(1, Math.max(0, t)));
@@ -243,8 +243,12 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
   const ice = lerp(0.15, 1, t);
   return (
     <g aria-hidden="true">
-      {/* nhà trình tường trên sườn núi trái, mái âm dương phủ băng theo t */}
-      <path d="M170 224 L238 224 L244 236 L164 236 Z" fill="#8d9aa5" />
+      {/* nhà trình tường trên nền sân đất phẳng đào vào sườn núi (không lọt/lơ
+          giữa sườn): sân phẳng + tường đá chắn đất + bậc thang xuống ruộng */}
+      <path d="M148 224 H262 L268 238 H142 Z" fill="#a8b8a2" />
+      <path d="M142 238 H268 L258 272 H156 Z" fill="#8d9aa5" />
+      <path d="M156 250 H262 M162 262 H260" stroke="#6d7d8a" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M238 272 l14 12 M228 284 l14 12" stroke="#7a6a52" strokeWidth="5" strokeLinecap="round" />
       <RammedEarthHouse x={203} y={224} s={0.92} frost={lerp(0.15, 0.9, t)} wall="#cbb086" roof="#6d5240" />
       {/* củi xếp cạnh nhà trình tường */}
       <g fill="#a97c50" stroke="#7a5636" strokeWidth="2">

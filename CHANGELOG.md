@@ -14,6 +14,19 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > hành trên điện thoại thật hay nguồn đã kiểm chứng. Chữ "đã sửa" nghĩa
 > là đã sửa trong mã và qua kiểm thử tự động, chưa đo với học sinh thật.
 
+## [0.3.9] — 2026-12-24
+
+### Đã sửa (3 mục một phần còn lại theo kiểm định, chưa đo thật)
+
+- `ag-sat-bo-bien`: tâm sóng và điểm đặt sóng mạnh dời khỏi thân/chân đê
+  ra bãi bồi phía biển; neo vẽ placement khớp tọa độ gameData; test khóa
+  khoảng cách tới biên đê phía biển.
+- `ls-bang-gia`: bỏ hotspot nắng trên sườn núi, thay điểm nhiễu mây mù
+  thung lũng đúng vật vẽ; test khóa cảnh băng giá không còn phần tử nắng.
+- `ct-xam-nhap-man`: đóng cống 0% bị trần chất lượng 0,44 (dưới ngưỡng
+  sao/huy hiệu) và hậu quả sinh theo lựa chọn đóng kín thật; banner mặn
+  thu gọn, khóa chữ trong khung, hết tràn/che đáy cảnh.
+
 ## [0.3.8] — 2026-12-24
 
 ### Đã sửa (cơ chế/cảnh/nhãn theo kiểm định đội Mỹ, chưa đo thật)

@@ -34,7 +34,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Chọn cách dừng ở nền cao, báo người lớn thay vì cố qua đoạn nước chảy.',
     ],
     intro:
-      'Chiều tan học, mưa vừa ngớt trên con đường ven suối. Nhóm của em đang đứng ở ngã ba, phía trước là đoạn tràn thấp, phía sau là sân trường trên nền cao.',
+      'Chiều tan học, mưa vừa ngớt trên con đường ven suối. Nhóm của em đang đứng ở ngã ba, phía trước là đoạn tràn thấp, phía sau là sân trường trên nền cao. Thượng nguồn là vùng núi phía trên, nơi nước mưa chảy dồn xuống suối.',
     watchFor: 'Quan sát toàn cảnh trước khi quyết định: mặt đất, nước, cây cối, nhà cửa và sinh hoạt thường ngày.',
     hotspots: [
       { id: 'mua-keo-dai', x: 18, y: 16, label: 'Sườn núi còn ướt đẫm sau mưa kéo dài', isSignal: true, explain: 'Mưa lớn kéo dài làm đất no nước, nước mưa sau đó chảy tràn nhanh xuống suối.' },
@@ -47,7 +47,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Trời tại chỗ vừa tạnh. Theo em, nước suối trong ít phút tới sẽ thế nào?',
       options: [
-        { id: 'rut-ngay', label: 'Rút xuống ngay vì trời đã tạnh và mây đã tan hết', icon: '☀️' },
+        { id: 'rut-ngay', label: 'Có thể rút xuống ngay vì trời đã tạnh và mây đã tan hết', icon: '☀️' },
         { id: 'dang-tiep', label: 'Vẫn có thể dâng tiếp do mưa ở thượng nguồn dồn về', icon: '🌊' },
         { id: 'dung-nguyen', label: 'Đứng nguyên một mức suốt buổi chiều, không lên không xuống', icon: '➖' },
       ],
@@ -62,7 +62,7 @@ export const GAME_LESSONS: GameLesson[] = [
       choices: [
         { id: 'loi-tat-ven-suoi', label: 'Đi lối tắt ven suối cho kịp giờ về nhà', icon: '🏃', detail: 'Đường ngắn nhất, men theo bờ suối, qua đoạn tràn thấp rồi lên đường làng.', quality: 0.15, consequence: 'Nước dâng nhanh tràn qua đoạn thấp, nhóm phải quay lại trong lúc dòng chảy đã mạnh hơn.', sceneLevel: 0.9 },
         { id: 'dung-nen-cao', label: 'Dừng ở sân trường nền cao, báo thầy cô và gia đình', icon: '🏫', detail: 'Ở lại nền cao, phẳng, xa bờ suối và chờ người lớn hướng dẫn.', quality: 0.92, consequence: 'Nhóm ở trên nền cao trong lúc nước dâng qua đoạn tràn; người lớn biết vị trí của nhóm và tới đón khi nước rút.', sceneLevel: 0.12 },
-        { id: 'duong-vong-cao', label: 'Đi tuyến cao phẳng xa khe, người lớn xác nhận', icon: '🛣️', detail: 'Đường dài hơn, mặt phẳng, xa khe suối và chân dốc; người lớn xác nhận tuyến trước, trời sắp tối.', quality: 0.58, consequence: 'Nhóm tránh được đoạn tràn nhưng đường dài và trời sắp tối, vẫn cần người lớn đi cùng.', sceneLevel: 0.45 },
+        { id: 'duong-vong-cao', label: 'Đi tuyến cao phẳng xa khe, người lớn xác nhận', icon: '🛣️', detail: 'Đường dài hơn, mặt phẳng, xa khe suối và chân dốc; người lớn xác nhận tuyến và đi cùng, trời sắp tối.', quality: 0.58, consequence: 'Nhóm tránh được đoạn tràn nhưng đường dài và trời sắp tối, vẫn cần người lớn đi cùng.', sceneLevel: 0.45 },
         { id: 'tru-duoi-cau', label: 'Đứng sát mép đoạn tràn chờ nước rút rồi đi tiếp', icon: '🌉', detail: 'Đứng sát mép nước ở đoạn tràn thấp, chờ nước rút rồi đi tiếp.', quality: 0.3, consequence: 'Nước dâng tràn qua đoạn thấp rất nhanh, nhóm phải leo lên bờ dốc trơn trong lúc nước đã xiết.', sceneLevel: 0.75 },
       ],
       consequenceGood: 'Nhóm ở trên nền cao, xa dòng chảy, và người lớn biết rõ vị trí của nhóm.',
@@ -129,7 +129,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Mưa đã tạnh từ sáng. Sườn dốc có vết nứt mới sẽ thế nào trong ngày hôm nay?',
       options: [
-        { id: 'on-dinh-ngay', label: 'Ổn định ngay vì không còn mưa, đất sẽ khô dần trong ngày', icon: '☀️' },
+        { id: 'on-dinh-ngay', label: 'Có thể ổn định ngay vì không còn mưa, đất sẽ khô dần trong ngày', icon: '☀️' },
         { id: 'van-co-the-truot', label: 'Vẫn có thể trượt vì đất đã no nước và nặng hơn', icon: '⛰️' },
         { id: 'tu-lien-lai', label: 'Vết nứt tự liền lại trong vài giờ khi nắng lên làm khô đất', icon: '🧩' },
       ],
@@ -140,13 +140,13 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'slope-detective',
       mode: 'sliders',
       prompt: 'Kéo hai thanh để thử phương án chăm sóc sườn dốc trước mùa mưa tới.',
-      hint: 'Một thanh là lượng nước dồn vào sườn, một thanh là thảm cây giữ đất. Hãy nghĩ cả hai cùng lúc.',
+      hint: 'Hãy xét cả hai thanh cùng lúc: nước dồn vào sườn và thảm cây giữ đất tác động qua lại thế nào?',
       sliders: [
         { id: 'nuoc-don-vao-suon', label: 'Nước mưa dồn vào sườn sau khi làm rãnh thoát', icon: '💧', min: 0, max: 100, step: 5, unit: '% mô phỏng', initial: 75, lowLabel: 'Ít nước dồn vào', highLabel: 'Nhiều nước dồn vào' },
         { id: 'tham-cay', label: 'Thảm cây giữ đất trên sườn', icon: '🌳', min: 0, max: 100, step: 5, unit: '% mô phỏng', initial: 20, lowLabel: 'Thưa, nhiều chỗ trống', highLabel: 'Dày, phủ kín sườn' },
       ],
       idealRanges: { 'nuoc-don-vao-suon': [0, 30], 'tham-cay': [60, 100] },
-      consequenceGood: 'Trong mô phỏng, rãnh thoát đưa bớt nước ra khỏi sườn và rễ cây có thể giúp sườn đỡ yếu hơn; ngoài đời vết nứt đã xuất hiện vẫn cần cơ quan chuyên môn kiểm tra, không tự kết luận đã ổn định.',
+      consequenceGood: 'Trong mô phỏng, rãnh thoát đúng kỹ thuật đưa bớt nước ra khỏi sườn và rễ cây có thể giúp sườn đỡ yếu hơn; rãnh xả sai chỗ có thể khoét thêm sườn. Ngoài đời vết nứt đã xuất hiện vẫn cần cơ quan chuyên môn kiểm tra, không tự kết luận đã ổn định.',
       consequenceMid: 'Sườn đỡ hơn trước nhưng một phía còn yếu, vết nứt vẫn mở chậm khi mưa lớn.',
       consequenceBad: 'Đất no nước, ít rễ giữ, khối đất trên sườn trượt xuống che kín đoạn đường dưới chân dốc.',
     },
@@ -174,7 +174,7 @@ export const GAME_LESSONS: GameLesson[] = [
       options: [
         { id: 'lai-gan-chup', label: 'Cùng thầy cô lại gần chụp ảnh cho rõ vết nứt rồi mới báo tin', icon: '📷' },
         { id: 'lui-xa-bao', label: 'Lùi ra xa, ghi nhớ vị trí và báo thầy cô hoặc người lớn', icon: '📣' },
-        { id: 'dap-dat-lap', label: 'Lấy đất lấp vết nứt lại cho đỡ lo và đi tiếp qua chân dốc', icon: '🪣' },
+        { id: 'dap-dat-lap', label: 'Cùng người lớn lấy đất lấp vết nứt lại cho đỡ lo rồi đi tiếp qua chân dốc', icon: '🪣' },
       ],
       correctOptionId: 'lui-xa-bao',
       why: 'Lùi xa và báo người lớn giúp cơ quan chức năng kiểm tra kịp thời, còn em không phải đứng trong vùng đất có thể trượt.',
@@ -203,14 +203,14 @@ export const GAME_LESSONS: GameLesson[] = [
       { id: 'suong-muoi', x: 24, y: 77, label: 'Lớp trắng mỏng phủ trên cỏ buổi sáng', isSignal: true, explain: 'Đó là sương muối: tinh thể băng trắng đóng trên mặt cỏ và lá, có thể làm cháy lá cây; sương muối không phải muối và không làm đất mặn.' },
       { id: 'bang-vung-nuoc', x: 49, y: 92, label: 'Mặt vũng nước đóng lớp băng mỏng', isSignal: true, explain: 'Mặt vũng nước đóng băng chỉ cho thấy trời rất lạnh; băng giá là lớp băng bám trên cành, mái nhà và mặt đường, khác sương muối là tinh thể băng trắng trên cỏ, lá. Mặt đường đóng băng có thể trơn trượt.' },
       { id: 'vat-nuoi-run', x: 12, y: 87, label: 'Vật nuôi run, bỏ ăn trong chuồng hở gió', isSignal: true, explain: 'Vật nuôi run và bỏ ăn là dấu hiệu đang rét; chuồng hở gió làm mất nhiệt nhanh.' },
-      { id: 'nang-nhe', x: 14, y: 58, label: 'Nắng nhẹ buổi trưa trên mái nhà', isSignal: false, explain: 'Nắng trưa không cho biết đêm tới có đóng băng hay không.' },
+      { id: 'may-mu-thung-lung', x: 38, y: 55, label: 'Mây mù mỏng quấn thung lũng buổi sáng', isSignal: false, explain: 'Mây mù lơ lửng trong thung lũng khác sương muối đóng trên cỏ, lá; chỉ nhìn mây mù không biết đêm tới có đóng băng hay không.' },
       { id: 'cho-choi-san', x: 68, y: 90, label: 'Chú chó chạy chơi ngoài sân', isSignal: false, explain: 'Chó chạy chơi là sinh hoạt thường ngày, không phải dấu hiệu của đợt rét.' },
       { id: 'khoi-bep', x: 82, y: 48, label: 'Khói bếp bay lên từ mái nhà', isSignal: false, explain: 'Khói bếp cho biết đang nấu ăn, không đo được mức rét ngoài trời.' },
     ],
     predict: {
       prompt: 'Đêm nay lạnh hơn đêm qua. Nhóm nào trong hộ gia đình có thể bị hại nếu không được chăm sóc thêm?',
       options: [
-        { id: 'chi-nguoi', label: 'Chỉ con người bị ảnh hưởng, cây và vật nuôi tự chịu được rét núi', icon: '🧥' },
+        { id: 'chi-nguoi', label: 'Chỉ con người có thể bị ảnh hưởng, cây và vật nuôi tự chịu được rét núi', icon: '🧥' },
         { id: 'ca-ba-nhom', label: 'Cả người già, trẻ nhỏ, cây non và vật nuôi đều có thể bị hại', icon: '🏠' },
         { id: 'khong-ai', label: 'Không nhóm nào bị hại vì rét là chuyện thường, năm nào cũng có ở núi', icon: '⛰️' },
       ],
@@ -221,7 +221,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'allocation',
       mode: 'allocation',
       prompt: 'Em có 12 phần nguồn lực mô phỏng. Hãy chia cho áo ấm, tấm che cây và thức ăn, chuồng trại cho vật nuôi.',
-      hint: 'Mỗi nhóm đều cần một phần đủ dùng. Dồn hết cho một nhóm sẽ để hai nhóm còn lại chịu rét.',
+      hint: 'Hãy cân nhắc nhu cầu của cả ba nhóm trong giới hạn nguồn lực của đêm lạnh này.',
       budget: 12,
       allocations: [
         { id: 'ao-am', label: 'Áo ấm, chăn cho người già và trẻ nhỏ', icon: '🧥', min: 0, max: 6, initial: 2 },
@@ -255,12 +255,12 @@ export const GAME_LESSONS: GameLesson[] = [
     actionMission: {
       prompt: 'Tối nay trời lạnh sâu. Việc nào em làm được cùng người lớn ở nhà?',
       options: [
-        { id: 'dot-lua-phong-kin', label: 'Đốt than sưởi trong phòng đóng kín cửa cho ấm nhanh suốt đêm lạnh', icon: '🔥' },
+        { id: 'dot-lua-phong-kin', label: 'Cùng người lớn đốt than sưởi trong phòng đóng kín cửa cho ấm nhanh suốt đêm', icon: '🔥' },
         { id: 'chuan-bi-ao-am', label: 'Chuẩn bị áo ấm khô, chăn và kiểm tra chỗ ngủ kín gió', icon: '🧣' },
         { id: 'mac-ao-uot', label: 'Mặc một áo thật dày dù áo đang ướt, vì áo dày vẫn giữ nhiệt cơ thể', icon: '👕' },
       ],
       correctOptionId: 'chuan-bi-ao-am',
-      why: 'Áo ấm khô nhiều lớp và chỗ ngủ kín gió giữ nhiệt tốt. Đốt than trong phòng kín có thể gây ngạt khí độc.',
+      why: 'Áo ấm khô nhiều lớp và chỗ ngủ kín gió giữ nhiệt tốt; áo ướt làm cơ thể mất nhiệt nhanh, phải thay áo khô. Đốt than trong phòng kín sinh khí độc không màu, không mùi, có thể gây ngạt chết người mà không nhận ra.',
     },
     badgeTitle: 'Người giữ ấm vùng cao',
     sources: [chuaKiemChung('Vùng núi cao Lạng Sơn, gồm Mẫu Sơn, có thể xuất hiện băng giá và sương muối trong đợt lạnh mạnh.')],
@@ -293,7 +293,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Trời chưa mưa thêm nhưng triều vẫn đang lên. Con hẻm trũng sẽ thế nào?',
       options: [
-        { id: 'khong-ngap', label: 'Không ngập vì không có mưa, nước chỉ dâng khi mưa lớn kéo dài', icon: '☀️' },
+        { id: 'khong-ngap', label: 'Có thể không ngập vì không có mưa, nước chỉ dâng khi mưa lớn kéo dài', icon: '☀️' },
         { id: 'ngap-them', label: 'Vẫn ngập thêm do nước triều đẩy vào và cống thoát chậm', icon: '🌊' },
         { id: 'kho-ngay', label: 'Khô ngay khi mưa ngớt, triều không đẩy nước vào hẻm được', icon: '🏜️' },
       ],
@@ -309,10 +309,10 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'hem-quen', label: 'Đi con hẻm quen thuộc như mọi ngày', icon: '🚶', detail: 'Đường ngắn nhất, qua đoạn trũng gần miệng cống, vẫn đi như mọi buổi sáng.', quality: 0.15, consequence: 'Nước ngập che mất miệng cống và ổ gà, em phải quay lại khi nước đã sâu hơn.', sceneLevel: 0.9 },
         { id: 'cho-cot-dien', label: 'Đứng cạnh cột điện chờ nước rút rồi đi tiếp', icon: '⚡', detail: 'Chờ ngay bên cột điện và tủ điện trong vùng ngập, gần con hẻm quen thuộc.', quality: 0.08, consequence: 'Nước quanh tủ điện dâng thêm, người lớn phải gọi em rời khỏi khu vực đó ngay.', sceneLevel: 0.78 },
         { id: 'cho-noi-kho', label: 'Chờ ở nơi cao, khô ráo trong khu phố, gọi người lớn đón', icon: '🏫', detail: 'Ở lại nơi cao, khô, cùng nhóm bạn và báo cho gia đình.', quality: 0.92, consequence: 'Nhóm chờ trên nền khô trong lúc triều lên; người lớn đón khi nước bắt đầu rút.', sceneLevel: 0.12 },
-        { id: 'truc-duong-cao', label: 'Đi sớm theo trục đường lớn cao hơn', icon: '🛣️', detail: 'Đường dài hơn, mặt đường cao, xa bờ kênh, nhưng phải đi sớm hơn thường lệ.', quality: 0.58, consequence: 'Tuyến cao đỡ ngập hơn nhưng vài đoạn vẫn đọng nước bẩn, cần đi chậm và tránh miệng cống.', sceneLevel: 0.45 },
+        { id: 'truc-duong-cao', label: 'Đi sớm theo trục đường lớn cao, khô, người lớn xác nhận', icon: '🛣️', detail: 'Đường dài hơn, mặt đường cao, xa bờ kênh; đi sớm trước khi triều dâng và người lớn xác nhận tuyến còn khô.', quality: 0.58, consequence: 'Tuyến cao đỡ ngập hơn, nhưng gặp đoạn ngập hoặc nước đang chảy thì phải dừng ở nơi khô, không lội qua, và tránh xa miệng cống, cột điện.', sceneLevel: 0.45 },
       ],
       consequenceGood: 'Em ở nơi khô ráo, xa điện và miệng cống, người lớn biết vị trí để đón.',
-      consequenceMid: 'Em tránh được đoạn ngập sâu nhưng vẫn phải qua nước đọng và chỗ trơn trượt.',
+      consequenceMid: 'Em tránh được đoạn ngập sâu nhưng tuyến dài hơn và cần người lớn xác nhận còn khô trước khi đi.',
       consequenceBad: 'Nước ngập che mất hố ga, ổ gà và thiết bị điện; việc đi lại trở nên rủi ro.',
     },
     explain: {
@@ -327,7 +327,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'San lấp kênh rạch thoát nước làm giảm chỗ chứa và đường thoát của nước.',
       ],
       safetyActions: [
-        'Đi trục đường cao, tránh xa cột điện, tủ điện trong vùng ngập; ủng đi mưa không chống được điện.',
+        'Chỉ đi trục đường cao khi người lớn xác nhận tuyến còn khô, không có nước chảy; luôn tránh xa cột điện, tủ điện trong vùng ngập; ủng đi mưa không chống được điện.',
         'Không lội hoặc chạy xe qua đoạn ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu — biết độ sâu không phải điều kiện an toàn, vì sức chảy, miệng cống/hố ga bị nước che và điện rò mới là nguy hiểm. Chờ nơi khô ráo, gọi người lớn; chỉ đi lại khi nước đã rút và người lớn/chính quyền xác nhận tuyến.',
         'Rửa sạch chân tay sau khi tiếp xúc nước ngập; không xả rác xuống cống.',
       ],
@@ -375,7 +375,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Mặt đường ven sông còn mới nhưng xuất hiện vết nứt song song mép nước. Điều gì có thể đang xảy ra bên dưới?',
       options: [
-        { id: 'nen-chac', label: 'Nền chắc chắn còn tốt vì mặt đường mới làm, chưa thể hư hỏng được', icon: '🛣️' },
+        { id: 'nen-chac', label: 'Nền có thể chắc chắn còn tốt vì mặt đường mới làm, chưa hư hỏng được', icon: '🛣️' },
         { id: 'nen-rong', label: 'Nền dưới có thể đang rỗng, bị khoét; mặt đường chỉ là lớp vỏ trên', icon: '🕳️' },
         { id: 'nut-do-nang', label: 'Vết nứt chỉ do nắng nóng làm khô và co mặt đường, không đáng lo', icon: '☀️' },
       ],
@@ -386,7 +386,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'budget-inspect',
       mode: 'allocation',
       prompt: 'Em có 100 điểm ngân sách mô phỏng cho đoạn bờ này. Hãy chia cho ba biện pháp.',
-      hint: 'Kè giữ chân bờ, cây giữ đất ở vị trí ngoài thân đê/kè, biển nhắc và chỗ chờ tạm giúp người tránh xa đoạn yếu. Đây là một cách chia trong mô phỏng, không phải tỉ lệ ngân sách thật.',
+      hint: 'Hãy cân nhắc cả ba hạng mục cùng lúc trong ngân sách mô phỏng; đây không phải tỉ lệ ngân sách thật.',
       budget: 100,
       allocations: [
         { id: 'ke-giu-chan-bo', label: 'Kè giữ chân bờ đoạn bị khoét', icon: '🧱', min: 0, max: 60, initial: 10 },
@@ -445,7 +445,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Nêu đánh đổi khi đóng cống quá lâu.',
     ],
     intro:
-      'Bối cảnh bài là vùng hạ lưu, ven biển phía Sóc Trăng cũ trong thành phố Cần Thơ hợp nhất, nơi rủi ro mặn khác khu thượng nguồn sông Hậu. Mùa khô, nước kênh ngoài cống bắt đầu mặn dần theo triều; bên trong cống là ruộng lúa và bể trữ nước sinh hoạt của xóm.',
+      'Bối cảnh bài là vùng hạ lưu, ven biển phía Sóc Trăng cũ trong thành phố Cần Thơ hợp nhất, nơi rủi ro mặn khác khu thượng nguồn sông Hậu (hạ lưu là đoạn sông phía dưới, gần biển; thượng nguồn là đoạn phía trên). Mùa khô, nước kênh ngoài cống bắt đầu mặn dần theo triều; bên trong cống là ruộng lúa và bể trữ nước sinh hoạt của xóm.',
     watchFor: 'Quan sát toàn cảnh trước khi quyết định: mặt đất, nước, cây cối, nhà cửa và sinh hoạt thường ngày.',
     hotspots: [
       { id: 'la-lua-chay-mep', x: 52, y: 68, label: 'Lá lúa cháy mép dù ruộng đủ nước', isSignal: true, explain: 'Lúa cháy mép lá có thể do nước tưới bị mặn: ruộng đủ nước nhưng nước không còn ngọt.' },
@@ -458,7 +458,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Mùa khô kéo dài, nước từ thượng nguồn về ít, triều vẫn đẩy vào kênh. Nước trong kênh sẽ thế nào?',
       options: [
-        { id: 'ngot-hon', label: 'Ngọt hơn vì trời nắng làm nước trong lại và bốc hơi bớt phần mặn', icon: '☀️' },
+        { id: 'ngot-hon', label: 'Có thể ngọt hơn vì trời nắng làm nước trong lại và bốc hơi bớt phần mặn', icon: '☀️' },
         { id: 'man-hon', label: 'Mặn hơn vì nước biển theo triều lấn sâu vào nội đồng', icon: '🧂' },
         { id: 'khong-doi', label: 'Không đổi vì kênh luôn có nước, độ mặn giữ nguyên quanh năm', icon: '➖' },
       ],
@@ -469,7 +469,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'gate-control',
       mode: 'sliders',
       prompt: 'Kéo hai thanh để vận hành cửa cống mô phỏng trong đợt mặn này.',
-      hint: 'Một thanh là độ mở cống, một thanh là thời điểm mở lấy nước. Đóng kín mãi cũng có mặt trái.',
+      hint: 'Hãy xét cả hai thanh cùng lúc: độ mở cống và thời điểm lấy nước tác động qua lại thế nào?',
       sliders: [
         { id: 'do-mo-cong', label: 'Độ mở cửa cống khi nước ngoài kênh đang mặn', icon: '🚪', min: 0, max: 100, step: 5, unit: '% mô phỏng', initial: 80, lowLabel: 'Khép gần kín', highLabel: 'Mở rộng' },
         { id: 'thoi-diem-lay-nuoc', label: 'Mức ưu tiên mở lấy nước lúc nước ngoài kênh còn ngọt', icon: '🕐', min: 0, max: 100, step: 5, unit: 'mức mô phỏng', initial: 25, lowLabel: 'Lấy nước bất cứ lúc nào', highLabel: 'Canh lúc nước ngọt mới mở' },
@@ -502,7 +502,7 @@ export const GAME_LESSONS: GameLesson[] = [
     actionMission: {
       prompt: 'Ở nhà, việc nào em làm được cùng người lớn trong mùa khô?',
       options: [
-        { id: 'nem-nuoc-kenh', label: 'Nếm nước kênh để biết đã mặn chưa rồi mới quyết định lấy nước', icon: '👅' },
+        { id: 'nem-nuoc-kenh', label: 'Cùng người lớn nếm nước kênh để biết đã mặn chưa rồi mới quyết định lấy nước', icon: '👅' },
         { id: 'tiet-kiem-tru-nuoc', label: 'Đậy kín bể trữ, sửa vòi rò, dùng nước tiết kiệm', icon: '🪣' },
         { id: 'tu-mo-cong', label: 'Tự ra mở cửa cống gần nhà cho nước vào ruộng khi thấy kênh cạn', icon: '🚪' },
       ],
@@ -527,11 +527,11 @@ export const GAME_LESSONS: GameLesson[] = [
       'Giải thích cây là lá chắn giảm sóng ở ven biển và giữ đất mặt bờ ở ven sông, không phải tường chắn xóa hết rủi ro.',
     ],
     intro:
-      'Cảnh này gồm hai bối cảnh để so sánh: cảnh chính là ven biển phía Kiên Giang cũ của An Giang hợp nhất, nơi sóng và triều bào chân đê, hàng cây ngập mặn giúp giảm sóng; khung nhỏ góc cảnh là ven sông/kênh để so sánh, nơi dòng chảy khoét chân bờ thành hàm ếch. Đây không phải một bờ vừa sông vừa biển, không phải toàn tỉnh đều có bờ biển hay cùng một cơ chế; đê phía trong bảo vệ ruộng và nhà dân.',
+      'Cảnh này gồm hai bối cảnh để so sánh: cảnh chính là ven biển phía Kiên Giang cũ của An Giang hợp nhất, nơi sóng và triều bào chân đê, hàng cây ngập mặn giúp giảm sóng; khung nhỏ góc cảnh là ven sông/kênh để so sánh, nơi dòng chảy khoét chân bờ thành hàm ếch. Đây không phải một bờ vừa sông vừa biển, không phải toàn tỉnh đều có bờ biển hay cùng một cơ chế; đê phía trong bảo vệ ruộng và nhà dân. Cao độ triều là độ cao của bãi so với mực nước triều lên xuống.',
     watchFor: 'Quan sát toàn cảnh trước khi quyết định, tách hai bối cảnh để so sánh: cảnh chính ven biển phía Kiên Giang cũ (sóng/triều, rừng ngập mặn), khung nhỏ ven sông/kênh (hàm ếch do dòng chảy) để so sánh — không phải một bờ vừa sông vừa biển.',
     hotspots: [
       { id: 'ham-ech-bo-song', x: 42, y: 82, label: 'Chân bờ bị khoét thành hàm ếch', isSignal: true, explain: '[Ven sông] Dòng chảy sông/kênh khoét chân bờ thành hàm ếch; phần đất phía trên mất chỗ đỡ và dễ sụp từng mảng. Đây là cơ chế ven sông, khác sóng/triều ở cảnh ven biển.' },
-      { id: 'song-danh-chan-de', x: 54, y: 72, label: 'Sóng đánh lộ đất ở chân đê', isSignal: true, explain: '[Ven biển] Sóng và triều bào mòn chân đê biển phía Kiên Giang cũ; đê lộ đất là dấu hiệu lớp bảo vệ phía ngoài đã mỏng.' },
+      { id: 'song-danh-chan-de', x: 65, y: 88, label: 'Sóng đánh lộ đất ở chân đê', isSignal: true, explain: '[Ven biển] Sóng và triều bào mòn chân đê biển phía Kiên Giang cũ; đê lộ đất là dấu hiệu lớp bảo vệ phía ngoài đã mỏng.' },
       { id: 'khoang-trong-rung', x: 70, y: 56, label: 'Khoảng trống trong hàng cây ven bờ', isSignal: true, explain: '[Ven biển] Chỗ trống trong hàng cây ngập mặn là nơi sóng biển đi thẳng vào chân đê mà không bị giảm lực.' },
       { id: 'thuyen-ra-khoi', x: 88, y: 58, label: 'Thuyền đang ra khơi buổi sáng', isSignal: false, explain: '[Ven biển] Thuyền ra khơi là sinh hoạt thường ngày, không cho biết bờ biển đang xói nhanh hay chậm.' },
       { id: 'co-bien', x: 38, y: 60, label: 'Đàn cò bay trên bãi bồi', isSignal: false, explain: '[Ven biển] Cò bay trên bãi bồi ven biển không phải dấu hiệu trực tiếp của xói lở.' },
@@ -540,7 +540,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Nếu khoảng trống trong hàng cây ngập mặn cứ để nguyên qua mùa sóng, đoạn bờ sau khoảng trống sẽ thế nào?',
       options: [
-        { id: 'giu-nguyen', label: 'Giữ nguyên vì hai bên đã có cây che, khoảng trống không ảnh hưởng', icon: '🌳' },
+        { id: 'giu-nguyen', label: 'Có thể giữ nguyên vì hai bên đã có cây che, khoảng trống không ảnh hưởng', icon: '🌳' },
         { id: 'xoi-nhanh-hon', label: 'Xói nhanh hơn vì sóng đi thẳng qua khoảng trống vào chân bờ', icon: '🌊' },
         { id: 'boi-them', label: 'Bồi thêm đất nhanh hơn các đoạn khác vì sóng mang phù sa vào', icon: '🏖️' },
       ],
@@ -554,14 +554,14 @@ export const GAME_LESSONS: GameLesson[] = [
       hint: 'Nghĩ xem cây non cần mặt đất thế nào và nước triều ra vào ra sao để bén rễ được.',
       maxPlacements: 3,
       placements: [
-        { id: 'bai-boi-on-dinh-truoc-de', label: 'Bãi bồi ổn định trước đê, đúng cao độ triều', icon: '🌊', x: 66, y: 64, quality: 0.95, consequence: 'Bãi bồi ổn định, đúng cao độ triều giúp cây ngập mặn bén rễ; khi cây lớn, cụm cây có thể giảm lực sóng trước khi chạm chân đê, nhưng cần thời gian và không thay thế được kè khi chân bờ đã khoét sâu.', sceneLevel: 0.1 },
-        { id: 'khuc-quanh-bo-song', label: 'Mặt bờ khúc quanh sông, nền đất còn ổn định', icon: '🏞️', x: 26, y: 58, quality: 0.85, consequence: 'Rễ cây có thể giữ đất mặt bờ ở khúc quanh trong mô phỏng; cây trên mặt bờ không ngăn được dòng chảy khoét chân bờ thành hàm ếch, phần đó cần biện pháp kỹ thuật của cơ quan chuyên môn.', sceneLevel: 0.16 },
-        { id: 'khoang-trong-hang-cay', label: 'Khoảng trống giữa hàng cây, bãi bồi ổn định', icon: '🌱', x: 48, y: 44, quality: 0.88, consequence: 'Khoảng trống trên bãi bồi ổn định được lấp dần khi cây bén rễ, sóng có thể giảm lực trước khi vào bờ trong mô phỏng.', sceneLevel: 0.22 },
+        { id: 'bai-boi-on-dinh-truoc-de', label: 'Bãi bồi trước đê, đúng cao độ triều', icon: '🌊', x: 66, y: 64, quality: 0.95, consequence: 'Bãi bồi ổn định, đúng cao độ triều giúp cây ngập mặn bén rễ; khi cây lớn, cụm cây có thể giảm lực sóng trước khi chạm chân đê, nhưng cần thời gian và không thay thế được kè khi chân bờ đã khoét sâu.', sceneLevel: 0.1 },
+        { id: 'khuc-quanh-bo-song', label: 'Mặt bờ khúc quanh sông, đất còn chắc', icon: '🏞️', x: 26, y: 58, quality: 0.85, consequence: 'Rễ cây có thể giữ đất mặt bờ ở khúc quanh trong mô phỏng; cây trên mặt bờ không ngăn được dòng chảy khoét chân bờ thành hàm ếch, phần đó cần biện pháp kỹ thuật của cơ quan chuyên môn.', sceneLevel: 0.16 },
+        { id: 'khoang-trong-hang-cay', label: 'Khoảng trống giữa hàng cây trên bãi bồi', icon: '🌱', x: 48, y: 44, quality: 0.88, consequence: 'Khoảng trống trên bãi bồi ổn định được lấp dần khi cây bén rễ, sóng có thể giảm lực trước khi vào bờ trong mô phỏng.', sceneLevel: 0.22 },
         { id: 'sau-de', label: 'Phía trong đê, ngoài thân đê, cạnh đường đi', icon: '🛣️', x: 82, y: 36, quality: 0.5, consequence: 'Cây phía trong đê ít được nước triều tưới, lại không giảm được sóng đánh vào chân đê.', sceneLevel: 0.5 },
         { id: 'nuoc-sau-xa-bo', label: 'Vùng nước sâu xa bờ', icon: '⚓', x: 90, y: 84, quality: 0.15, consequence: 'Cây non ngập sâu, sóng cuốn bật gốc trước khi kịp bén rễ.', sceneLevel: 0.88 },
-        { id: 'song-manh-bai-chua-on-dinh', label: 'Nơi sóng đánh mạnh nhất, bãi chưa ổn định', icon: '🌊', x: 58, y: 86, quality: 0.2, consequence: 'Sóng mạnh nhất và bãi chưa ổn định cuốn cây non trước khi kịp bén rễ; đây không phải vị trí tối ưu dù sóng tác động mạnh nhất ở đó.', sceneLevel: 0.82 },
+        { id: 'song-manh-bai-chua-on-dinh', label: 'Nơi sóng đánh mạnh nhất, bãi chưa ổn định', icon: '🌊', x: 62, y: 92, quality: 0.2, consequence: 'Sóng mạnh nhất và bãi chưa ổn định cuốn cây non trước khi kịp bén rễ; đây không phải vị trí tối ưu dù sóng tác động mạnh nhất ở đó.', sceneLevel: 0.82 },
       ],
-      consequenceGood: 'Trong mô phỏng, ba cụm cây ở bãi bồi ổn định, đúng cao độ triều có thể bén rễ và giúp bờ giữ đất tốt hơn qua mùa sóng; ngoài đời cây cần thời gian, loài phù hợp và vẫn cần kiểm tra chân bờ.',
+      consequenceGood: 'Trong mô phỏng, cụm cây ven biển ở bãi bồi ổn định, đúng cao độ triều và cụm cây ven sông trên mặt bờ ổn định có thể bén rễ, giúp bờ giữ đất tốt hơn qua mùa sóng; ngoài đời cây cần thời gian, loài phù hợp và vẫn cần kiểm tra chân bờ.',
       consequenceMid: 'Một phần bờ được che nhưng vẫn còn đoạn trống cho sóng đánh thẳng vào chân đê.',
       consequenceBad: 'Cây trồng nơi sóng mạnh nhất trên bãi chưa ổn định, nước quá sâu hoặc không có nước triều đều khó bén rễ; chân đê và khúc quanh tiếp tục bị bào mòn trong mô phỏng.',
     },
@@ -625,7 +625,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Nếu khu dân cư tiếp tục bơm nước ngầm mạnh trong nhiều năm mô phỏng, mặt đất sẽ thế nào?',
       options: [
-        { id: 'cao-len', label: 'Cao lên vì đất khô và nhẹ hơn khi nước ngầm được rút bớt đi', icon: '⬆️' },
+        { id: 'cao-len', label: 'Có thể cao lên vì đất khô và nhẹ hơn khi nước ngầm được rút bớt đi', icon: '⬆️' },
         { id: 'ha-dan', label: 'Hạ dần vì lớp đất sét nén lại khi nước ngầm bị rút đi', icon: '⬇️' },
         { id: 'khong-doi', label: 'Không đổi vì nước ngầm ở sâu dưới đất, không liên quan mặt đất', icon: '➖' },
       ],
@@ -636,7 +636,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'balance',
       mode: 'sliders',
       prompt: 'Kéo ba thanh để cân bằng sinh hoạt của khu dân cư qua các năm mô phỏng.',
-      hint: 'Bơm quá mạnh và xây quá nặng làm đất hạ nhanh. Trữ nước mưa, nước mặt trên mặt đất giúp giảm nhu cầu bơm ngầm; đó là việc khác với bổ cập tới tầng nước ngầm sâu, vốn chậm và khó, nên không hứa mặt đất sẽ nâng lại. Vẫn phải đủ nước dùng hằng ngày.',
+      hint: 'Hãy xét cả ba thanh cùng lúc và nhớ nhu cầu nước dùng hằng ngày. Trữ nước trên mặt đất khác với bổ cập tầng nước ngầm sâu, vốn chậm và khó.',
       sliders: [
         { id: 'bom-nuoc-ngam', label: 'Mức bơm nước ngầm cho sinh hoạt và sản xuất', icon: '🚰', min: 0, max: 100, step: 5, unit: 'mức mô phỏng', initial: 85, lowLabel: 'Bơm ít', highLabel: 'Bơm mạnh' },
         { id: 'tru-nuoc-mat-thay-bom', label: 'Mức trữ nước mưa, nước mặt thay cho bơm ngầm', icon: '🌧️', min: 0, max: 100, step: 5, unit: 'mức mô phỏng', initial: 15, lowLabel: 'Ít trữ nước thay bơm', highLabel: 'Trữ nhiều nước thay bơm' },
@@ -668,7 +668,7 @@ export const GAME_LESSONS: GameLesson[] = [
     actionMission: {
       prompt: 'Ở nhà, việc nào em làm được cùng người lớn để giảm bơm nước ngầm?',
       options: [
-        { id: 'tu-dao-gieng', label: 'Tự đào thêm giếng cho nhiều nước, khỏi phụ thuộc nước mưa trữ', icon: '⛏️' },
+        { id: 'tu-dao-gieng', label: 'Cùng người lớn đào thêm giếng cho nhiều nước, khỏi phụ thuộc nước mưa trữ', icon: '⛏️' },
         { id: 'tiet-kiem-nuoc', label: 'Sửa vòi rò, trữ nước mưa có nắp, dùng nước tiết kiệm', icon: '🪣' },
         { id: 'nang-nen-nha', label: 'Tự nâng nền nhà cao hơn nhà bên cạnh để khỏi bị ngập nước', icon: '🧱' },
       ],
@@ -706,7 +706,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Quanh xóm vẫn còn nước kênh nhưng nước đã mặn. Lượng nước dùng được cho uống và tưới lúa sẽ thế nào?',
       options: [
-        { id: 'du-dung', label: 'Vẫn đủ vì kênh còn đầy nước, cứ lấy nước kênh dùng như thường', icon: '🏞️' },
+        { id: 'du-dung', label: 'Vẫn có thể đủ vì kênh còn đầy nước, cứ lấy nước kênh dùng như thường', icon: '🏞️' },
         { id: 'giam-manh', label: 'Giảm mạnh vì nước mặn không dùng được cho uống và tưới lúa', icon: '🧂' },
         { id: 'tang-len', label: 'Tăng lên vì nước mặn đậm đặc hơn nên dùng được lâu hơn nước ngọt', icon: '⬆️' },
       ],
@@ -717,7 +717,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'weekly-allocation',
       mode: 'allocation',
       prompt: 'Tuần này xóm có 20 phần nước ngọt mô phỏng. Hãy chia cho uống, lúa và tôm.',
-      hint: 'Nước uống là nhu cầu thiết yếu mỗi ngày. Tôm chịu được nước lợ nên không cần dồn nhiều nước ngọt nhất.',
+      hint: 'Hãy cân nhắc nhu cầu của cả ba nhóm trong lượng nước ngọt giới hạn của tuần này.',
       budget: 20,
       allocations: [
         { id: 'nuoc-uong', label: 'Nước uống và sinh hoạt', icon: '🥤', min: 0, max: 12, initial: 3 },
@@ -725,7 +725,7 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'tom', label: 'Nước ngọt bổ sung cho ao tôm', icon: '🦐', min: 0, max: 10, initial: 7 },
       ],
       idealAllocations: { 'nuoc-uong': 7, lua: 8, tom: 5 },
-      consequenceGood: 'Ưu tiên đủ nước uống cả tuần trước, lúa giữ được sức, ao tôm ổn định với lượng nước ngọt vừa phải.',
+      consequenceGood: 'Trong mô phỏng, ưu tiên đủ nước uống cả tuần trước, lúa giữ được sức, ao tôm ổn định với lượng nước ngọt vừa phải; ngoài đời nhu cầu thật theo loài, giai đoạn và hướng dẫn khuyến nông.',
       consequenceMid: 'Một nhu cầu bị hụt: hoặc sinh hoạt phải chắt chiu, hoặc lúa vàng lá, hoặc tôm chậm lớn.',
       consequenceBad: 'Một nhu cầu bị thiếu hụt rõ trong mô phỏng vì lượng nước ngọt giới hạn đã dồn lệch sang nhu cầu khác hoặc bị bỏ trắng.',
     },
@@ -757,7 +757,7 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'uong-nuoc-kenh', label: 'Uống nước kênh khi khát vì nước trông trong và không có mùi lạ', icon: '🥤' },
       ],
       correctOptionId: 'kiem-tra-ro-ri',
-      why: 'Sửa rò rỉ và đậy kín bể trữ giữ nước sạch, tránh muỗi và bụi bẩn. Nước kênh trông trong vẫn có thể mặn hoặc bẩn.',
+      why: 'Sửa rò rỉ và đậy kín bể trữ giữ nước sạch hơn, tránh muỗi và bụi bẩn; nước mưa trữ chưa xử lý không uống trực tiếp. Nước kênh trông trong vẫn có thể mặn hoặc bẩn.',
     },
     badgeTitle: 'Người giữ chum nước ngọt',
     sources: [chuaKiemChung('Hạn, mặn và thiếu nước ngọt mùa khô khác nhau giữa vùng núi/vùng cao phía An Giang cũ và ven biển/cửa sông phía Kiên Giang cũ; đóng cống/trữ nước có đánh đổi.')],
@@ -777,7 +777,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Nhận diện nguy cơ ẩn khi ngập: điện, hố ga, bờ bao nứt, nước bẩn.',
     ],
     intro:
-      'Bối cảnh bài là khu dân cư ven sông/kênh thuộc tiểu vùng Tứ giác Long Xuyên của An Giang, nơi ngập gắn chủ yếu với mùa nước nổi, lũ thượng nguồn sông Tiền–Hậu và mưa tại chỗ; hạ lưu, ven biển phía Kiên Giang cũ có cơ chế triều khác hẳn. Mức ảnh hưởng triều ở nội đồng Tứ giác Long Xuyên cần kiểm chứng thủy văn địa phương, nên bài không gán cơ chế triều ven biển cho nội đồng. Chiều nay mực nước sông/kênh đang cao đúng lúc mưa lớn đổ xuống, nước trong đồng thoát chậm và gặp nước ngoài sông ở cửa cống.',
+      'Bối cảnh bài là khu dân cư ven sông/kênh thuộc tiểu vùng Tứ giác Long Xuyên của An Giang, nơi ngập gắn chủ yếu với mùa nước nổi, lũ thượng nguồn sông Tiền–Hậu và mưa tại chỗ; hạ lưu, ven biển phía Kiên Giang cũ có cơ chế triều khác hẳn. Mức ảnh hưởng triều ở nội đồng Tứ giác Long Xuyên cần kiểm chứng thủy văn địa phương, nên bài không gán cơ chế triều ven biển cho nội đồng. Chiều nay mực nước sông/kênh đang cao đúng lúc mưa lớn đổ xuống, nước trong đồng thoát chậm và gặp nước ngoài sông ở cửa cống. Bờ bao là bờ đất đắp quanh đồng để ngăn nước sông tràn vào.',
     watchFor: 'Quan sát toàn cảnh trước khi quyết định: mặt đất, nước, cây cối, nhà cửa và sinh hoạt thường ngày.',
     hotspots: [
       { id: 'nuoc-sat-meo-bo-bao', x: 34, y: 56, label: 'Nước sông cao sát mép bờ bao', isSignal: true, explain: 'Mực nước sông/kênh đang cao mùa nước lên, sát mép bờ bao, khiến nước mưa trong đồng thoát chậm; mức ảnh hưởng triều tại tiểu vùng này cần kiểm chứng thủy văn địa phương.' },
@@ -790,7 +790,7 @@ export const GAME_LESSONS: GameLesson[] = [
     predict: {
       prompt: 'Mưa vừa ngớt nhưng mực nước sông/kênh vẫn đang cao. Nước trong khu dân cư sẽ thế nào?',
       options: [
-        { id: 'rut-ngay', label: 'Rút ngay vì mưa đã ngớt, nước trong đồng sẽ tự chảy ra sông', icon: '☀️' },
+        { id: 'rut-ngay', label: 'Có thể rút ngay vì mưa đã ngớt, nước trong đồng sẽ tự chảy ra sông', icon: '☀️' },
         { id: 'dang-them', label: 'Vẫn có thể dâng thêm vì nước ngoài sông cao, nước trong đồng thoát chậm', icon: '🌊' },
         { id: 'khong-doi', label: 'Đứng nguyên vì hai nguồn nước cân bằng nhau, không bên nào dâng', icon: '➖' },
       ],
@@ -801,7 +801,7 @@ export const GAME_LESSONS: GameLesson[] = [
       kind: 'dual-control',
       mode: 'sliders',
       prompt: 'Kéo hai thanh để điều tiết cống và bơm mô phỏng trong buổi chiều mực nước sông cao, mưa lớn.',
-      hint: 'Mở cống rộng lúc nước ngoài sông đang cao có thể đón nước sông vào. Bơm xả nước trong đồng, nhưng bơm quá mạnh tốn điện, xói cửa xả và dồn nước xuống khu thấp phía dưới.',
+      hint: 'Hãy xét cả hai thanh cùng lúc: độ mở cống khi nước ngoài sông đang cao và mức bơm xả trong đồng tác động qua lại thế nào?',
       sliders: [
         { id: 'do-mo-cong-trieu', label: 'Độ mở cửa cống lúc nước ngoài sông đang cao', icon: '🚪', min: 0, max: 100, step: 5, unit: '% mô phỏng', initial: 90, lowLabel: 'Khép gần kín', highLabel: 'Mở rộng' },
         { id: 'muc-bom', label: 'Mức bơm xả nước trong đồng', icon: '⚙️', min: 0, max: 100, step: 5, unit: 'mức mô phỏng', initial: 20, lowLabel: 'Bơm yếu', highLabel: 'Bơm mạnh' },
@@ -814,7 +814,7 @@ export const GAME_LESSONS: GameLesson[] = [
     explain: {
       objectiveCauses: [
         'Mực nước sông/kênh cao trong mùa nước lên, lũ thượng nguồn sông Tiền–Hậu gặp mưa cực đoan làm nước mưa trong đồng thoát chậm; mức ảnh hưởng triều ở nội đồng Tứ giác Long Xuyên cần kiểm chứng thủy văn địa phương, khác cơ chế triều ở hạ lưu ven biển.',
-        'Địa hình thấp, trũng và mặt đất hạ dần làm vùng ngập sâu và lâu hơn.',
+        'Địa hình thấp, trũng làm vùng ngập sâu và lâu hơn; nơi nền hạ thấp theo quan trắc địa phương (nếu có) càng dễ đọng nước, không suy cơ chế lún ven biển cho nội đồng.',
         'Nước biển dâng theo thời gian có thể làm mực nước ở hạ lưu ven biển cao hơn; ảnh hưởng lan tới nội đồng Tứ giác Long Xuyên tới đâu cần kiểm chứng thủy văn địa phương, không suy trực tiếp.',
         'Mưa trùng lúc mực nước ngoài sông cao làm thoát chậm, nhưng độ sâu không cộng tuyến tính đơn giản; phân loại mưa lớn theo lượng mưa không phải ngưỡng ngập, và lũ mùa vụ có kiểm soát khác ngập đô thị gây hại.',
       ],
@@ -825,7 +825,7 @@ export const GAME_LESSONS: GameLesson[] = [
       ],
       safetyActions: [
         'Theo dõi thông báo mực nước, mưa của địa phương và nhà trường.',
-        'Đi trục đường cao, tránh điện, hố ga và nước sâu; chờ nơi khô ráo cùng nhóm, gọi người lớn.',
+        'Chỉ đi trục đường cao khi người lớn xác nhận tuyến còn khô, không có nước chảy; tránh điện, hố ga và nước sâu; chờ nơi khô ráo cùng nhóm, gọi người lớn.',
         'Không tự vận hành cống, bơm thật; thấy bờ bao rỉ nước thì tránh xa và báo người lớn.',
       ],
       simulationLimit:
@@ -839,7 +839,7 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'tu-van-hanh-bom', label: 'Tự vận hành máy bơm của xóm khi nước dâng để xả nước nhanh', icon: '⚙️' },
       ],
       correctOptionId: 'don-rac-kenh',
-      why: 'Rãnh và miệng cống thông thoáng giúp nước mưa thoát nhanh hơn. Vận hành cống, bơm và kiểm tra bờ bao là việc của người lớn và cơ quan chức năng.',
+      why: 'Rãnh và miệng cống thông thoáng giúp nước mưa thoát nhanh hơn. Chỉ dọn khi trời khô, cùng người lớn, không mở nắp cống, không thò tay vào cống, tránh xa thiết bị điện và rửa tay sạch sau khi làm. Vận hành cống, bơm và kiểm tra bờ bao là việc của người lớn và cơ quan chức năng.',
     },
     badgeTitle: 'Người điều tiết hai nguồn nước',
     sources: [chuaKiemChung('Ở tiểu vùng ven sông/kênh Tứ giác Long Xuyên, ngập có thể nặng hơn khi mực nước sông/kênh cao mùa nước lên, lũ thượng nguồn gặp mưa lớn và nước trong đồng thoát chậm; mức ảnh hưởng triều tại đây cần kiểm chứng thủy văn địa phương, không gán cơ chế triều ven biển cho nội đồng và không suy cho toàn tỉnh An Giang.')],

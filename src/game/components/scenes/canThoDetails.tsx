@@ -365,10 +365,13 @@ export function SalinityDetails({ t: rawT }: { t: number }) {
       {/* NHAN MAN + CHU GIAI ve LOP TREN CUNG cua canh (truoc day nhan o
           SceneStage bi lop phu dat trung tinh o tren che mat): nuoc man
           khong mau, nhin mat khong biet — phai do moi biet, cot do la
-          mo phong hoc tap khong phai nguong do ngoai doi */}
-      <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="19" fill="#1e3a4c" textAnchor="middle">
-        <rect x="108" y="402" width="584" height="38" rx="19" fill="#ffffff" opacity="0.95" stroke="#64748b" strokeWidth="1.8" />
-        <text x="400" y="427">Đất ẩm nước lợ (mô phỏng): mặn không màu, phải đo mới biết</text>
+          mo phong hoc tap khong phai nguong do ngoai doi.
+          0.3.9 muc 3: banner cu 648x42 + chu dai che day canh va tran
+          chu tren mobile -> thu con 470x36, rut chu, textLength khoa
+          chu trong khung du font he thong render rong hon du kien. */}
+      <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="20" fill="#1e3a4c" textAnchor="middle">
+        <rect x="165" y="406" width="470" height="36" rx="18" fill="#ffffff" opacity="0.95" stroke="#64748b" strokeWidth="1.8" />
+        <text x="400" y="430" textLength="430" lengthAdjust="spacingAndGlyphs">Mặn không màu — phải đo mới biết (mô phỏng)</text>
       </g>
     </g>
   );

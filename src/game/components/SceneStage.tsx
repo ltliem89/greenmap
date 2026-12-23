@@ -283,12 +283,11 @@ function Frost({ t }: { t: number }): ReactNode {
     <rect width="800" height="450" fill={t > 0.55 ? '#c7d8ea' : '#dcebf5'} /><Clouds dark={t * 0.4} y={44} />
     <path d="M-40 450 L240 90 L470 450 Z" fill="#7d94a8" />
     <path d="M300 450 L560 130 L820 450 Z" fill="#93aabd" />
-    {/* vet bang bam suon nui râm (duoi dinh, lech mot ben) — khong chom trang tren dinh */}
-    <g fill="#cfe3ee" opacity={ice * 0.75}>
-      <path d="M206 168 q26 -10 44 4 q-20 12 -44 8 Z" />
-      <path d="M232 214 q30 -8 48 6 q-24 12 -48 6 Z" />
-      <path d="M516 222 q28 -8 46 6 q-22 12 -46 6 Z" />
-      <path d="M548 268 q32 -8 50 8 q-26 12 -50 6 Z" />
+    {/* KHONG mang trang tren suon/dinh nui (doc thanh tuyet phu dinh Mau Son):
+        bang gia chi bam mai/canh/co o chan nui, kem nhan chu tai cho */}
+    <g fontFamily="system-ui, sans-serif" fontWeight="700" fill="#1e3a4c" textAnchor="middle">
+      <rect x="196" y="56" width="408" height="40" rx="20" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
+      <text x="400" y="84" fontSize="21">Băng bám mái/cành — không phải tuyết</text>
     </g>
     {/* ruộng bậc thang: vệt băng mỏng trong bám mép ruộng, không dải trắng phủ */}
     {[0, 1, 2].map((i) => (
@@ -499,9 +498,10 @@ function Salinity({ t }: { t: number }): ReactNode {
 function CoastalErosion({ t }: { t: number }): ReactNode {
   // 0.3.8 (lan canh/nhan): bo vach chia thang dung hai nua — toa do hotspot
   // xen ke (nha 152/co 304 nhan ven bien o trai, ham-ech 336 ven song,
-  // song 432 ven bien) nen moi vach thang deu dat sai boi canh it nhat mot
+  // song 520 ven bien) nen moi vach thang deu dat sai boi canh it nhat mot
   // diem. Bo cuc moi: canh chinh VEN BIEN Kien Giang cu (nha trong de trai,
-  // bai boi am duoi dan co, de cheo, chan de 432,324 o mep nuoc, hang ngap
+  // bai boi am duoi dan co, de cheo, tam song 520,396 tren bai boi tien canh
+  // phia bien cua chan de, hang ngap
   // man + khoang trong 560,252, thuyen 704,261 tren bien) + KHUNG INSET
   // ven song/kenh o duoi-giua chua ham-ech 336,369 (ve o CoastalDetails).
   const waveY = lerp(18, -26, t);
@@ -525,8 +525,8 @@ function CoastalErosion({ t }: { t: number }): ReactNode {
     <path d="M0 450 L0 312 Q120 300 220 308 L260 450 Z" fill="#d9c9a8" />
     <path d="M0 312 Q120 300 220 308" fill="none" stroke="#7fae7a" strokeWidth="10" />
     {/* than de cheo: dinh de 286,306-400,246, suon phia bien xuong chan de
-        ~452,342; tam song-danh 432,324 nam sat mep chan de phia nuoc,
-        song ve phia bien cua suon de, khong nam trong than de */}
+        ~452,342 roi 440,450; tam song-danh 520,396 va diem dat song manh
+        496,414 deu tren bai boi tien canh phia bien, ngoai than/chan de */}
     <path d="M240 450 L286 306 L400 246 L452 342 L440 450 Z" fill="#8b7355" />
     <path d="M286 306 L400 246 L416 270 L308 326 Z" fill="#7fae7a" />
     <path d="M400 246 L452 342" fill="none" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
@@ -534,12 +534,13 @@ function CoastalErosion({ t }: { t: number }): ReactNode {
         ve tren chan suon de phia trong de de doc la bai boi ven bien */}
     <ellipse cx="292" cy="312" rx="88" ry="17" fill="#a58e74" opacity="0.95" />
     <ellipse cx="292" cy="307" rx="64" ry="10" fill="#7fb0cc" opacity="0.7" />
-    {/* dat lo o chan de (duoi tam hotspot song-danh, phia nuoc) */}
+    {/* dat lo o chan de phia bien (trai-duoi tam hotspot song-danh) */}
     <ellipse className="gm-scene-anim" cx="462" cy="376" rx={lerp(20, 36, t)} ry="13" fill="#a58e74" opacity={lerp(0.5, 0.95, t)} />
-    {/* song cuon tien canh phai, to theo intensity, khong che khoang-trong/thuyen */}
-    <g className="gm-scene-anim gm-scene-grow-r" style={scl(lerp(0.6, 1.25, t), lerp(0.65, 1.3, t))}>
-      <path d="M648 404 q-44 -48 6 -70 q42 -17 51 20 q6 26 -22 31 q-23 3 -24 -18"
-        fill="none" stroke="#f0f9ff" strokeWidth="14" strokeLinecap="round" />
+    {/* song bien tien canh phai: ngon song cong don gian (khong vet xoan oc
+        doc thanh ky hieu la o goc phai-duoi), dam dan theo intensity */}
+    <g fill="none" stroke="#f0f9ff" strokeLinecap="round" opacity={lerp(0.45, 0.95, t)}>
+      <path className="gm-scene-anim" d="M566 424 q26 -20 52 0 q26 -20 52 0 q26 -20 52 0" strokeWidth="8" />
+      <path className="gm-scene-anim" d="M596 442 q24 -16 48 0 q24 -16 48 0 q24 -16 48 0" strokeWidth="7" />
     </g>
     <CoastalDetails t={t} />
     {/* nguoi quan sat trong de, tren san nha, xa chan de/bai boi */}
@@ -586,11 +587,11 @@ function Subsidence({ t }: { t: number }): ReactNode {
       <path d="M-9 -96 h18 M-9 -64 h18 M-9 -32 h18" stroke="#b91c1c" strokeWidth="5" />
       <path d="M-30 0 h60" stroke="#475569" strokeWidth="8" strokeLinecap="round" />
     </g>
-    <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="13.5" fill="#7f1d1d" textAnchor="middle">
-      <rect x="76" y="136" width="214" height="44" rx="12" fill="#ffffff" opacity="0.94" stroke="#b91c1c" strokeWidth="1.6" />
-      <text x="183" y="155">Cột mốc cố định (không lún)</text>
-      <text x="183" y="173" fontWeight="600">so với mặt đất hạ dần ↓</text>
-      <path d="M92 180 L72 196" stroke="#b91c1c" strokeWidth="2.4" strokeLinecap="round" />
+    <g fontFamily="system-ui, sans-serif" fontWeight="700" fill="#7f1d1d" textAnchor="middle">
+      <rect x="60" y="112" width="356" height="70" rx="16" fill="#ffffff" opacity="0.96" stroke="#b91c1c" strokeWidth="2" />
+      <text x="238" y="142" fontSize="23">Cột mốc cố định (không lún)</text>
+      <text x="238" y="170" fontSize="21" fontWeight="600">so với mặt đất hạ dần ↓</text>
+      <path d="M84 182 L70 200" stroke="#b91c1c" strokeWidth="3" strokeLinecap="round" />
     </g>
     {/* giếng + máy bơm neo tren be be tong mat dat, lun CUNG khoi nen
         (truoc day may bom treo tren cot cao 132px, lo lung muc cao) */}
@@ -728,14 +729,15 @@ export function displayPos(
 /* Diem neo hien thi placement tren canh (toa do % goc trong gameData co
  * diem nam tren troi/bien: khoang-trong 48,44; sau-de 82,36). Canh neo
  * lai vao mat dat/bai boi dung boi canh cua tung vi tri; khong doi du lieu
- * co che/diem. Vi tri nuoc sau/song manh giu o vung nuoc (cay con ngap). */
+ * co che/diem. Song manh 62,92 khop gameData: tren bai boi tien canh phia
+ * bien cua de (496,414 px), khong tren than/chan de; nuoc sau o vung nuoc. */
 const PLACEMENT_ANCHORS: Record<string, { x: number; y: number }> = {
   'bai-boi-on-dinh-truoc-de': { x: 74, y: 87 },
   'khuc-quanh-bo-song': { x: 30, y: 78 },
   'khoang-trong-hang-cay': { x: 70, y: 80 },
   'sau-de': { x: 16, y: 71 },
   'nuoc-sau-xa-bo': { x: 90, y: 84 },
-  'song-manh-bai-chua-on-dinh': { x: 52, y: 88 },
+  'song-manh-bai-chua-on-dinh': { x: 62, y: 92 },
 };
 export function placementPos(p: ScenePlacement): { x: number; y: number } {
   const a = PLACEMENT_ANCHORS[p.id];
@@ -931,7 +933,8 @@ function HotspotObject({ h, hazard, t }: { h: SceneHotspot; hazard?: HazardKind;
         <circle cx="30" cy="-8" r="2.4" fill="#1e293b" /></>);
       case 'sun': return (<>
         {/* nang tren mai nha: mat troi nhe phia tren mai, khong dia nang
-            nam giua suon nui/dat (nhan nang-nhe/nang-chieu deu tren mai) */}
+            nam giua suon nui/dat (chi con nhan nang-chieu tren mai;
+            canh bang gia ls-bang-gia khong co phan tu nang) */}
         <path d="M-38 30 L0 6 L38 30 Z" fill="#7a5c48" {...OUT} />
         <path d="M-24 22 L0 8 L24 22" fill="none" stroke="#5d4634" strokeWidth="3" strokeLinecap="round" />
         <g transform="translate(0 -16)">
@@ -1082,8 +1085,10 @@ function HotspotObject({ h, hazard, t }: { h: SceneHotspot; hazard?: HazardKind;
   })();
   return (
     <g transform={`translate(${x * 8} ${y * 4.5})`} aria-hidden="true">
-      <circle r="40" fill="#ffffff" opacity="0.34" />
-      <circle r="40" fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.55" />
+      {/* Đĩa pictogram thu 40 -> 30 và nhạt hơn (P1 T3-01): bớt che
+          người/cảnh thật phía sau; vùng chạm là nút HTML riêng, không đổi. */}
+      <circle r="30" fill="#ffffff" opacity="0.22" />
+      <circle r="30" fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.45" />
       {body}
     </g>
   );

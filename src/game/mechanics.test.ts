@@ -467,24 +467,75 @@ test('0.3.8 ag-han-man: hậu quả phân bổ theo phân bổ thật, không b�
   assert.equal(empty.quality, 0);
 });
 
-test('0.3.8 ct-xam-nhap-man: đóng cống 0% không còn chất lượng tối đa', () => {
+test('0.3.8+0.3.9 ct-xam-nhap-man: đóng cống 0% bị trần quality dưới ngưỡng sao, hậu quả khớp lựa chọn', () => {
   const lesson = GAME_LESSONS.find((l) => l.id === 'ct-xam-nhap-man');
   assert.ok(lesson, 'ct-xam-nhap-man exists');
-  const gate = (doMo: number, thoiDiem = 100) =>
+  const outcome = (doMo: number, thoiDiem = 100) =>
     evaluateMechanic(lesson, {
       sliders: { 'do-mo-cong': doMo, 'thoi-diem-lay-nuoc': thoiDiem },
-    }).quality;
+    });
+  const gate = (doMo: number, thoiDiem = 100) => outcome(doMo, thoiDiem).quality;
 
   // Đóng kín hoàn toàn khi nước mặn: bị trừ vì cản tiêu nước/trao đổi,
   // không còn 1,0 như khoảng lý tưởng [0,25] cũ.
   assert.ok(gate(0) < 1, `đóng cống 0% quality ${gate(0)} phải < 1`);
   assert.ok(gate(0) < gate(15), 'khép gần kín phải tốt hơn đóng kín hoàn toàn');
-  // Khép gần kín trong khoảng lý tưởng mô phỏng vẫn đạt tối đa khi canh
-  // đúng thời điểm lấy nước ngọt.
+  // 0.3.9 mục 3: 0% từng đạt quality 0,833 (good, qua cổng huy hiệu
+  // >= 0,75) — nay bị trần 0,44, dưới ngưỡng 0,45 của engine (0 sao,
+  // không huy hiệu; khóa ở engine.test), level bad.
+  assert.ok(gate(0) <= 0.44, `đóng cống 0% quality ${gate(0)} phải <= trần 0,44`);
+  assert.ok(gate(0) < 0.45, `đóng cống 0% quality ${gate(0)} phải < ngưỡng 1 sao 0,45`);
+  assert.equal(outcome(0).level, 'bad');
+  // Hậu quả sinh theo lựa chọn đóng kín thật: nêu rõ đóng kín 0%, mặn
+  // đã vào kênh/ruộng phía trong không được tiêu/rửa, bể trữ hụt —
+  // không còn consequenceGood mô tả khép gần kín.
+  const closed = outcome(0);
+  assert.ok(closed.detail.includes('đóng kín hoàn toàn cửa cống (0%)'), closed.detail);
+  assert.ok(closed.detail.includes('mặn đã vào kênh và ruộng'), closed.detail);
+  assert.ok(closed.detail.includes('bể trữ không được bổ sung'), closed.detail);
+  assert.notEqual(closed.detail, lesson.mechanic.consequenceGood);
+  assert.ok(!closed.detail.includes('khép gần kín (không đóng kín'), closed.detail);
+  // Khép gần kín trong khoảng lý tưởng mô phỏng [5,25] vẫn đạt tối đa
+  // khi canh đúng thời điểm lấy nước ngọt, hậu quả tốt như cũ.
   assert.equal(gate(5), 1);
   assert.equal(gate(15), 1);
   assert.equal(gate(25), 1);
+  assert.equal(outcome(15).level, 'good');
+  assert.equal(outcome(15).detail, lesson.mechanic.consequenceGood);
   // Nhưng đóng kín vẫn tốt hơn mở rộng đón nước mặn vào.
   assert.ok(gate(0) > gate(100), 'đóng kín vẫn phải tốt hơn mở rộng khi nước mặn');
   assert.ok(gate(100) < 0.45, `mở rộng khi mặn quality ${gate(100)} phải ở mức xấu`);
+});
+
+test('P1 T1-01: hậu quả thanh kéo theo thanh lệch thật, không câu tĩnh sai nguyên nhân', () => {
+  const byId = (id: string) => {
+    const l = GAME_LESSONS.find((x) => x.id === id);
+    assert.ok(l, `${id} exists`);
+    return l;
+  };
+  // ag-sut-lun bơm 0 (thiếu nước dùng) từng báo "mặt đất hạ nhanh".
+  const sut = evaluateMechanic(byId('ag-sut-lun'), {
+    sliders: { 'bom-nuoc-ngam': 0, 'tru-nuoc-mat-thay-bom': 100, 'tai-trong': 0 },
+  });
+  assert.ok(sut.detail.includes('Mức bơm nước ngầm'), sut.detail);
+  assert.ok(sut.detail.includes('thấp hơn khoảng cân bằng'), sut.detail);
+  assert.ok(!sut.detail.includes('hạ nhanh'), sut.detail);
+  // Bơm quá mạnh thì mới nêu phía cao.
+  const sutHigh = evaluateMechanic(byId('ag-sut-lun'), {
+    sliders: { 'bom-nuoc-ngam': 100, 'tru-nuoc-mat-thay-bom': 100, 'tai-trong': 0 },
+  });
+  assert.ok(sutHigh.detail.includes('cao hơn khoảng cân bằng'), sutHigh.detail);
+  // ct-xam đóng cống 0%: hậu quả khớp lựa chọn đóng kín thật, không
+  // báo mặn tràn vào như mở rộng cống.
+  const xam = evaluateMechanic(byId('ct-xam-nhap-man'), {
+    sliders: { 'do-mo-cong': 0, 'thoi-diem-lay-nuoc': 100 },
+  });
+  assert.ok(xam.detail.includes('đóng kín hoàn toàn'), xam.detail);
+  assert.ok(!xam.detail.includes('Nước mặn tràn vào'), xam.detail);
+  // Mọi thanh trong khoảng cân bằng: hậu quả tốt tĩnh như cũ.
+  const ideal = evaluateMechanic(byId('ag-sut-lun'), {
+    sliders: { 'bom-nuoc-ngam': 30, 'tru-nuoc-mat-thay-bom': 80, 'tai-trong': 20 },
+  });
+  assert.equal(ideal.quality, 1);
+  assert.equal(ideal.detail, byId('ag-sut-lun').mechanic.consequenceGood);
 });

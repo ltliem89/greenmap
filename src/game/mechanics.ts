@@ -137,13 +137,51 @@ function sliderScore(distance: number, span: number): number {
   return clamp01(Math.max(steep, tail));
 }
 
-function evaluateSliders(mechanic: MechanicConfig, decision: DecisionValue): Outcome {
+/**
+ * Hậu quả thanh kéo sinh theo thanh THẬT đang lệch khỏi khoảng cân bằng
+ * mô phỏng, không dùng câu tĩnh theo level: câu tĩnh từng báo "mặt đất hạ
+ * nhanh" cho ag-sut-lun khi bơm = 0 (lệch phía thiếu nước dùng, không phải
+ * bơm quá mạnh). Mọi thanh trong khoảng -> null, dùng consequenceGood.
+ */
+function sliderConsequence(
+  off: Array<{ label: string; direction: 'thấp' | 'cao' }>
+): string | null {
+  if (off.length === 0) return null;
+  const parts = off.map(
+    (o) => `${o.label} đang ${o.direction} hơn khoảng cân bằng mô phỏng`
+  );
+  return `Trong mô phỏng, ${parts.join('; ')}. Phần còn lệch này là nguyên nhân chính khiến kết quả của lượt này chưa tốt; hãy chỉnh riêng phần lệch rồi xem lại.`;
+}
+
+/**
+ * ct-xam-nhap-man (0.3.9, mục 3): đóng kín hoàn toàn cửa cống (độ mở 0%)
+ * khi nước ngoài kênh đang mặn là lựa chọn sai của bài — khoảng lý tưởng
+ * mô phỏng là khép gần kín [5,25]%, không phải đóng kín. Công thức
+ * sliderScore chung chỉ trừ khoảng cách 5 điểm nên 0% + canh đúng thời
+ * điểm từng đạt quality 0,833 (level good, qua cổng huy hiệu >= 0,75 của
+ * engine) và hiện consequenceGood mô tả "khép gần kín (không đóng kín
+ * hoàn toàn)" — hậu quả không khớp lựa chọn thật. Sửa riêng bài này:
+ * quality bị trần 0,44 (dưới ngưỡng 0,45 của engine -> 0 sao, không huy
+ * hiệu, cùng idiom trần lựa chọn nguy hiểm ở placement/allocation) và
+ * hậu quả sinh theo lựa chọn đóng kín thật. Chỉ áp cho đúng bài này;
+ * các bài sliders khác (kể cả cống triều ideal [0,30]) không đổi.
+ */
+const SALINITY_CLOSED_GATE_CAP = 0.44;
+const SALINITY_CLOSED_GATE_CONSEQUENCE =
+  'Trong mô phỏng, đóng kín hoàn toàn cửa cống (0%) khi nước ngoài kênh đang mặn khiến mặn đã vào kênh và ruộng phía trong, cùng mặn ngấm trong đất, rễ và nước ngầm, không được tiêu thoát hay rửa trôi; cống đóng kín cũng cản trao đổi nước và thủy sản, bể trữ không được bổ sung nước ngọt nên lúa vẫn vàng cháy mép lá và sinh hoạt thiếu nước dần.';
+
+function evaluateSliders(
+  mechanic: MechanicConfig,
+  decision: DecisionValue,
+  lessonId?: string
+): Outcome {
   const sliders = Array.isArray(mechanic.sliders) ? mechanic.sliders : [];
   if (sliders.length === 0) return badOutcome(mechanic);
   const values = decision?.sliders ?? {};
   const idealRanges = mechanic.idealRanges ?? {};
 
   let quality = 1;
+  const off: Array<{ label: string; direction: 'thấp' | 'cao' }> = [];
   for (const slider of sliders) {
     const range = slider ? idealRanges[slider.id] : undefined;
     const value = slider ? values[slider.id] : undefined;
@@ -168,9 +206,36 @@ function evaluateSliders(mechanic: MechanicConfig, decision: DecisionValue): Out
           ? hi - lo
           : 1;
     quality *= sliderScore(distance, span);
+    if (distance > 0) {
+      off.push({
+        label:
+          typeof slider.label === 'string' && slider.label.trim()
+            ? slider.label
+            : slider.id,
+        direction: value < lo ? 'thấp' : 'cao',
+      });
+    }
   }
   quality = clamp01(quality);
-  return makeOutcome(mechanic, quality, 1 - quality);
+  // Đóng kín hoàn toàn (0%) ở ct-xam-nhap-man: trần quality + hậu quả
+  // riêng khớp lựa chọn thật, ưu tiên trên sliderConsequence chung
+  // (xem SALINITY_CLOSED_GATE_CAP ở trên).
+  const gateOpening = values['do-mo-cong'];
+  if (
+    lessonId === 'ct-xam-nhap-man' &&
+    typeof gateOpening === 'number' &&
+    Number.isFinite(gateOpening) &&
+    gateOpening <= 0
+  ) {
+    quality = Math.min(quality, SALINITY_CLOSED_GATE_CAP);
+    return makeOutcome(
+      mechanic,
+      quality,
+      1 - quality,
+      SALINITY_CLOSED_GATE_CONSEQUENCE
+    );
+  }
+  return makeOutcome(mechanic, quality, 1 - quality, sliderConsequence(off));
 }
 
 // --- allocation -----------------------------------------------------------
@@ -301,7 +366,7 @@ export function evaluateMechanic(lesson: GameLesson, decision: DecisionValue): O
       case 'placement':
         return evaluatePlacement(mechanic, decision ?? {});
       case 'sliders':
-        return evaluateSliders(mechanic, decision ?? {});
+        return evaluateSliders(mechanic, decision ?? {}, lesson.id);
       case 'allocation':
         return evaluateAllocation(mechanic, decision ?? {});
       default:

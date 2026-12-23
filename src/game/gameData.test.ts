@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GAME_LESSONS, lessonById, lessonsByProvince } from './gameData';
 import type { GameLesson } from './gameTypes';
 
@@ -239,7 +240,7 @@ test('subregion cluster and placement/slider logic fixes (0.3.2)', () => {
   const coastal = byId('ag-sat-bo-bien');
   assert.ok(coastal, 'ag-sat-bo-bien exists');
   const placements = coastal.mechanic.placements ?? [];
-  const stable = placements.find((pl) => pl.label.includes('Bãi bồi ổn định') && pl.label.includes('cao độ triều'));
+  const stable = placements.find((pl) => pl.id === 'bai-boi-on-dinh-truoc-de' && pl.label.includes('cao độ triều'));
   const strongestWave = placements.find((pl) => pl.label.includes('sóng đánh mạnh nhất'));
   assert.ok(stable, 'ag-sat-bo-bien: stable tidal-flat placement exists');
   assert.ok(strongestWave, 'ag-sat-bo-bien: strongest-wave placement exists');
@@ -284,8 +285,10 @@ test('Hotspot coordinates sit on the drawn scene objects (0.3.5 audit)', () => {
     // ct-ngap-do-thi: kênh phải, cống trái-dưới, tủ điện giữa
     'nuoc-tran-bo-kenh': [88, 100, 70, 95], 'cong-trao-nguoc': [20, 42, 78, 95],
     'cot-dien-trong-nuoc': [48, 66, 62, 88],
-    // ls-bang-gia: chuồng trái, bể băng giữa-dưới, khói bếp phải
+    // ls-bang-gia: chuồng trái, bể băng giữa-dưới, khói bếp phải,
+    // mây mù đúng dải sương thung lũng (ellipse 305,240 trong FrostDetails)
     'vat-nuoi-run': [4, 22, 76, 95], 'bang-vung-nuoc': [40, 58, 84, 96], 'khoi-bep': [74, 90, 42, 68],
+    'may-mu-thung-lung': [30, 46, 48, 62],
     // ct-sat-bo-song: nứt mép bờ, hàm ếch, cây nghiêng trong bờ, ghe trên sông
     'nut-song-song': [40, 54, 46, 66], 'ham-ech': [54, 70, 62, 84],
     'cay-nghieng-song': [30, 46, 42, 62], 'ghe-dau-ben': [70, 94, 78, 96],
@@ -395,6 +398,53 @@ test('P0 đội Mỹ 0.3.7 + 0.3.8: ag-sat-bo-bien tách nửa ven sông / ven b
   }
 });
 
+test('0.3.9 mục 1: ag-sat-bo-bien điểm sóng mạnh + tâm sóng trên bãi bồi phía biển, ngoài thân đê, placement vẽ khớp', () => {
+  const coastal = byId('ag-sat-bo-bien');
+  assert.ok(coastal, 'ag-sat-bo-bien exists');
+  const waveHotspot = coastal.hotspots.find((h) => h.id === 'song-danh-chan-de');
+  const wavePlacement = (coastal.mechanic.placements ?? []).find((p) => p.id === 'song-manh-bai-chua-on-dinh');
+  assert.ok(waveHotspot, 'song-danh-chan-de hotspot exists');
+  assert.ok(wavePlacement, 'song-manh-bai-chua-on-dinh placement exists');
+
+  // Thân đê vẽ trong SceneStage (viewBox 800x450): đa giác
+  // M240 450 L286 306 L400 246 L452 342 L440 450 Z. Biên phía biển theo y (px):
+  // sườn 400,246 -> 452,342 rồi chân đê 452,342 -> 440,450. Điểm phía biển
+  // phải có x(px) lớn hơn biên này; khóa dư >= 32px để vòng neo (rx 30px)
+  // của placement không còn đè lên thân/chân đê.
+  const dikeSeaEdgePx = (yPx: number): number =>
+    yPx <= 342 ? 400 + (52 * (yPx - 246)) / 96 : 452 - (12 * (yPx - 342)) / 108;
+  // Bãi bồi tiền cảnh phía biển (anGiangDetails): path
+  // M472 450 Q496 380 580 382 Q700 388 800 412 V450 Z — vùng trong bãi bồi
+  // quanh vệt bọt sóng M486 404 Q540 390 600 402, quy ra % cảnh.
+  const onSeaSideMudflat = (pt: { x: number; y: number }, name: string) => {
+    const xPx = pt.x * 8;
+    const yPx = pt.y * 4.5;
+    assert.ok(
+      xPx >= dikeSeaEdgePx(yPx) + 32,
+      `${name} at ${pt.x},${pt.y} (${xPx},${yPx}px) must sit >=32px sea-side of the dike body edge ${dikeSeaEdgePx(yPx).toFixed(1)}px at that y`
+    );
+    assert.ok(
+      pt.x >= 60 && pt.x <= 80 && pt.y >= 86 && pt.y <= 94,
+      `${name} at ${pt.x},${pt.y} must sit on the sea-side foreground mudflat zone x 60-80, y 86-94`
+    );
+  };
+  onSeaSideMudflat(waveHotspot, 'ag-sat-bo-bien/song-danh-chan-de tâm sóng');
+  onSeaSideMudflat(wavePlacement, 'ag-sat-bo-bien/song-manh-bai-chua-on-dinh điểm đặt');
+
+  // Placement vẽ lên cảnh (PLACEMENT_ANCHORS trong SceneStage) phải khớp
+  // đúng tọa độ gameData của điểm sóng mạnh, không neo lệch về thân đê.
+  const sceneStage = readFileSync(new URL('./components/SceneStage.tsx', import.meta.url), 'utf8');
+  const anchor = sceneStage.match(/'song-manh-bai-chua-on-dinh': \{ x: ([\d.]+), y: ([\d.]+) \}/);
+  assert.ok(anchor, 'SceneStage PLACEMENT_ANCHORS has song-manh-bai-chua-on-dinh');
+  const drawn = { x: Number(anchor[1]), y: Number(anchor[2]) };
+  assert.deepEqual(
+    drawn,
+    { x: wavePlacement.x, y: wavePlacement.y },
+    `placement vẽ ${drawn.x},${drawn.y} must match gameData ${wavePlacement.x},${wavePlacement.y}`
+  );
+  onSeaSideMudflat(drawn, 'ag-sat-bo-bien/song-manh-bai-chua-on-dinh placement vẽ');
+});
+
 test('P0 đội Mỹ 0.3.7: mọi neo SGK trong greenmapData có nhãn CHƯA KIỂM CHỨNG bản in', async () => {
   const { LOCAL_ASSIGNMENTS } = await import('../data/greenmapData');
   const label = '(neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang)';
@@ -442,5 +492,75 @@ test('P0 đội Mỹ 0.3.7: không cấm có điều kiện "chưa rõ độ sâ
       assert.ok(joined.includes(marker), `${id} safetyActions missing "${marker}"`);
     }
     assert.ok(!joined.includes('chưa rõ độ sâu'), `${id} safetyActions still carries conditional ban`);
+  }
+});
+
+test('ls-bang-gia: không còn phần tử nắng trong cảnh băng giá (0.3.9 mục 2)', () => {
+  const frost = byId('ls-bang-gia');
+  assert.ok(frost, 'ls-bang-gia exists');
+  // Dữ liệu bài: không hotspot nắng (id/label/explain), decoy thay thế là mây mù.
+  for (const h of frost.hotspots) {
+    assert.doesNotMatch(`${h.id} ${h.label} ${h.explain}`, /nắng|nang-|☀/i,
+      `ls-bang-gia/${h.id}: sun element must not return to the frost scene`);
+  }
+  assert.ok(frost.hotspots.some((h) => h.id === 'may-mu-thung-lung' && !h.isSignal),
+    'ls-bang-gia: fog decoy on the valley mist band replaces the sun decoy');
+  // Mã vẽ cảnh: hàm Frost (SceneStage) + FrostDetails (langSonDetails)
+  // không chứa marker nắng/mặt trời; icon 'sun' chỉ còn cho bài khác.
+  const stage = readFileSync(new URL('./components/SceneStage.tsx', import.meta.url), 'utf8');
+  const frostScene = stage.slice(stage.indexOf('function Frost('), stage.indexOf('function UrbanFlood('));
+  assert.ok(frostScene.length > 0, 'Frost scene slice found');
+  assert.doesNotMatch(frostScene, /sun|nắng|#fbbf24|#f59e0b/i,
+    'SceneStage Frost: no sun element in the frost scene');
+  assert.doesNotMatch(stage, /nang-nhe/, 'SceneStage: nang-nhe marker fully removed');
+  const details = readFileSync(new URL('./components/scenes/langSonDetails.tsx', import.meta.url), 'utf8');
+  const frostDetails = details.slice(details.indexOf('export function FrostDetails'));
+  assert.ok(frostDetails.length > 0, 'FrostDetails slice found');
+  assert.doesNotMatch(frostDetails, /sun|nắng|nang-/i,
+    'langSonDetails FrostDetails: no sun element in the frost scene');
+});
+
+test('P1 T2-01/T2-03: từ khóa dè dặt/người lớn không còn là dấu hiệu một phía', () => {
+  let predCorrect = 0, predWrong = 0, actCorrect = 0, actWrong = 0;
+  for (const l of GAME_LESSONS) {
+    for (const o of l.predict.options) {
+      if (!o.label.toLowerCase().includes('có thể')) continue;
+      if (o.id === l.predict.correctOptionId) predCorrect += 1; else predWrong += 1;
+    }
+    for (const o of l.actionMission.options) {
+      if (!/người lớn|thầy cô/.test(o.label)) continue;
+      if (o.id === l.actionMission.correctOptionId) actCorrect += 1; else actWrong += 1;
+    }
+  }
+  // Tỉ lệ "có thể" ở đáp án đúng (x/10) không vượt tỉ lệ ở đáp án sai (x/20).
+  assert.ok(predCorrect / 10 <= predWrong / 20 + 0.001,
+    `có thể: đúng ${predCorrect}/10 vs sai ${predWrong}/20`);
+  // "Người lớn/thầy cô" xuất hiện cả ở hành động sai (có mặt người lớn
+  // không làm việc nguy hiểm thành an toàn): ít nhất 8/20 phương án sai.
+  assert.ok(actWrong >= 8, `người lớn ở hành động sai ${actWrong}/20 (đúng ${actCorrect}/10)`);
+});
+
+test('P1 T1-02/T2-05/T2-06: tuyến ct-ngap khô có xác nhận, nhãn đặt cây, hint không nói hướng', () => {
+  const ct = byId('ct-ngap-do-thi');
+  assert.ok(ct, 'ct-ngap-do-thi exists');
+  const route = ct.mechanic.choices?.find((c) => c.id === 'truc-duong-cao');
+  assert.ok(route, 'truc-duong-cao exists');
+  assert.ok(route.label.includes('người lớn xác nhận'), route.label);
+  assert.ok(!/nước bẩn|qua nước đọng/.test(route.consequence), route.consequence);
+  assert.ok(route.consequence.includes('không lội qua'), route.consequence);
+  assert.ok(!ct.mechanic.consequenceMid.includes('qua nước đọng'), ct.mechanic.consequenceMid);
+
+  const ag = byId('ag-sat-bo-bien');
+  assert.ok(ag, 'ag-sat-bo-bien exists');
+  const good = (ag.mechanic.placements ?? []).filter((p) => p.quality >= 0.8);
+  assert.equal(good.length, 3);
+  assert.ok(good.filter((p) => p.label.includes('ổn định')).length <= 1,
+    `nhãn vị trí tốt còn lặp "ổn định": ${good.map((p) => p.label).join(' | ')}`);
+  assert.equal(new Set(good.map((p) => p.label.length)).size, 3,
+    'ba nhãn vị trí tốt không còn cùng độ dài');
+
+  for (const l of GAME_LESSONS) {
+    assert.ok(!/quá mạnh|không cần dồn|đóng kín mãi|dồn hết cho một nhóm/i.test(l.mechanic.hint),
+      `${l.id}: hint còn nói hướng đáp án: "${l.mechanic.hint}"`);
   }
 });

@@ -784,17 +784,16 @@ test('0.3.2: cổng sao/huy hiệu theo hành vi + learnedReady + thành phần 
   assert.equal(oneSignal.badgeEarned, false);
   assert.ok(oneSignal.stars <= 1);
 
-  // learnedReady theo vế OR: quality >= 0,75 + hành động đúng dù tổng
-  // điểm chưa tới 2 sao (dự đoán sai + dấu hiệu yếu) vẫn đạt chuẩn học;
-  // ngược lại 1 sao do mid thì chưa.
+  // Dự đoán sai chặn learnedReady/huy hiệu (P1 T4-03) dù quality >= 0,75
+  // + hành động đúng: tối đa 1 sao, chưa khẳng định "Điều em đã học".
   const learnedByBehavior = gate(0.8, {
     tapped: ['h1', 'h2', 'h4'],
     predictionId: 'p2',
   });
   assert.ok(learnedByBehavior.score < 65);
   assert.equal(learnedByBehavior.stars, 1);
-  assert.equal(learnedByBehavior.learnedReady, true);
-  assert.equal(learnedByBehavior.badgeEarned, false); // huy hiệu vẫn cần >= 65 điểm
+  assert.equal(learnedByBehavior.learnedReady, false);
+  assert.equal(learnedByBehavior.badgeEarned, false);
 
   // starsForResult khớp gate; view result mang gate, view trước result null.
   assert.equal(starsForResult(lesson, stateWith(0.15)), 0);
@@ -960,4 +959,41 @@ test('0.3.8 ct-xam-nhap-man: dòng chảy ngược là điểm nhiễu, 2 signal
     `chỉ chạm dòng ngược điểm ${reverseOnly.score} phải thấp hơn chạm đúng signal ít nhất 20`
   );
   assert.equal(reverseOnly.signalTapped, 0);
+});
+
+test('0.3.9 ct-xam-nhap-man: đóng cống 0% không sao/không huy hiệu dù phần còn lại hoàn hảo, [5,25]% vẫn đạt', () => {
+  const real = GAME_LESSONS.find((l) => l.id === 'ct-xam-nhap-man');
+  assert.ok(real, 'ct-xam-nhap-man exists');
+  const stateWithGate = (doMo: number): GameState => ({
+    ...createGameState(real, 5),
+    stage: 'result',
+    tappedHotspotIds: ['la-lua-chay-mep', 'be-tru-can'],
+    predictionId: real.predict.correctOptionId,
+    predictionLocked: true,
+    decision: { sliders: { 'do-mo-cong': doMo, 'thoi-diem-lay-nuoc': 100 } },
+    decisionConfirmed: true,
+    outcome: evaluateMechanic(real, {
+      sliders: { 'do-mo-cong': doMo, 'thoi-diem-lay-nuoc': 100 },
+    }),
+    actionId: real.actionMission.correctOptionId,
+    actionLocked: true,
+  });
+
+  // Đóng kín 0%: quality bị trần dưới ngưỡng 0,45 nên 0 sao, không huy
+  // hiệu, badgeTitle null — điểm bù phần còn lại không cứu được.
+  const closed = evaluateResultGate(real, stateWithGate(0));
+  assert.ok(closed.quality < 0.45, `0% quality ${closed.quality} phải < 0,45`);
+  assert.equal(closed.stars, 0);
+  assert.equal(closed.badgeGateMet, false);
+  assert.equal(closed.badgeEarned, false);
+  assert.equal(selectStageView(real, stateWithGate(0)).badgeTitle, null);
+
+  // Khép gần kín trong khoảng lý tưởng [5,25]% + canh đúng thời điểm:
+  // vẫn quality tối đa, đủ sao và huy hiệu như trước.
+  for (const doMo of [5, 15, 25]) {
+    const g = evaluateResultGate(real, stateWithGate(doMo));
+    assert.equal(g.quality, 1, `${doMo}% quality phải = 1`);
+    assert.ok(g.stars >= 2, `${doMo}% phải >= 2 sao, được ${g.stars}`);
+    assert.equal(g.badgeEarned, true, `${doMo}% phải đạt huy hiệu`);
+  }
 });
