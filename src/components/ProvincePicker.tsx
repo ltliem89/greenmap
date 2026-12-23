@@ -1,0 +1,258 @@
+import { useState } from 'react';
+import { BookOpen, ChevronDown, ChevronRight, ChevronUp, CloudRain, Lock, Navigation, Radar } from 'lucide-react';
+import {
+  getProvinceAssignments,
+  LOCKED_PROVINCES,
+  OPEN_PROVINCES,
+} from '../data/greenmapData';
+import type { AssignmentProgress, OpenProvinceId, Province } from '../types';
+import { GreenMapLogo } from './GreenMapLogo';
+import { VietnamAtlasSvg } from './VietnamAtlasSvg';
+
+interface ProvincePickerProps {
+  onOpenProvince: (id: OpenProvinceId) => void;
+  activeSessionProvinceName?: string | null;
+  onStopActiveSession?: () => void;
+  assignmentProgress: Record<string, AssignmentProgress>;
+}
+
+export function ProvincePicker({
+  onOpenProvince,
+  activeSessionProvinceName,
+  onStopActiveSession,
+  assignmentProgress,
+}: ProvincePickerProps) {
+  const [lockedDialog, setLockedDialog] = useState<string | null>(null);
+  const [showAllLocked, setShowAllLocked] = useState(false);
+
+  const handleOpen = (p: Province) => {
+    if (p.status === 'open') {
+      onOpenProvince(p.id as OpenProvinceId);
+    } else {
+      setLockedDialog(p.name);
+    }
+  };
+
+  return (
+    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
+      {/* Faithful GreenMap Brand Header */}
+      <header className="mb-4 sm:mb-5 flex flex-col gap-2.5 border-b border-[#e8dbc4] pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <GreenMapLogo />
+          <a
+            href="/assets/aistudio/B_n____Vi_t_Nam_GreenMap_0305f120.html"
+            target="_blank"
+            rel="noreferrer"
+            className="min-h-[40px] px-4 py-2 rounded-lg border border-[#1e6b3a] bg-[#fffdf7] text-[#1e6b3a] text-sm font-semibold hover:bg-[#eaf4ec] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
+            Xem GreenMap gốc
+          </a>
+        </div>
+
+        <div className="max-w-[820px]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#4a2c14] tracking-tight text-balance">
+            Bản đồ an toàn đường đi học & phòng tránh sạt lở
+          </h1>
+          <p className="mt-1.5 text-sm sm:text-base text-[#6b4423] leading-relaxed">
+            Chọn vị trí tại <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để bật đề nghị cảm biến &amp; GPS, nhận cảnh báo sạt lở, đường trơn trượt, mưa tại chỗ/lân cận và bài tập tình huống dự phòng của địa phương.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#4a2c14] pt-1">
+          <span className="inline-flex items-center gap-1.5">
+            <Navigation className="w-4 h-4 text-[#1e6b3a]" aria-hidden="true" />
+            GPS &amp; cảm biến độ dốc
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CloudRain className="w-4 h-4 text-[#0284c7]" aria-hidden="true" />
+            Cảnh báo mưa tại chỗ &amp; lân cận
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Radar className="w-4 h-4 text-[#c40000]" aria-hidden="true" />
+            Cảnh báo sạt lở &amp; trơn trượt
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <BookOpen className="w-4 h-4 text-[#7c3aed]" aria-hidden="true" />
+            Bài tập dự phòng địa phương
+          </span>
+        </div>
+      </header>
+
+      {activeSessionProvinceName && onStopActiveSession && (
+        <div
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-[#fff7ed] border border-[#d95f00] rounded-xl px-4 py-3 text-sm text-[#4a2c14]"
+          role="status"
+        >
+          <span>
+            Phiên theo dõi tại <strong>{activeSessionProvinceName}</strong> đang hoạt động.
+          </span>
+          <button
+            type="button"
+            onClick={onStopActiveSession}
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#d95f00] text-white font-semibold hover:bg-[#b44c00] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Tắt phiên ngay
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left: Exact GreenMap Vietnam 34-province SVG */}
+        <div className="lg:col-span-6 flex">
+          <VietnamAtlasSvg
+            onOpenProvince={onOpenProvince}
+            onSelectLocked={(label) => setLockedDialog(label ?? 'Tỉnh/thành này')}
+          />
+        </div>
+
+        {/* Right: 3 Hero Province Cards matching GreenMap HTML accent colors + 31 locked */}
+        <div className="lg:col-span-6 flex flex-col gap-5">
+          <section aria-labelledby="open-provinces-heading">
+            <h2 id="open-provinces-heading" className="text-lg font-extrabold text-[#4a2c14] mb-3">
+              3 tỉnh/thành trọng điểm đang mở
+            </h2>
+            <div className="flex flex-col gap-3.5">
+              {OPEN_PROVINCES.map((p) => {
+                const accent = p.theme?.accent ?? '#1e6b3a';
+                const soft = p.theme?.soft ?? '#eaf4ec';
+                const assignments = getProvinceAssignments(p.id);
+                const doneCount = assignments.filter((a) => assignmentProgress[a.id]?.completed).length;
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleOpen(p)}
+                    style={{ borderColor: accent }}
+                    className="w-full text-left bg-[#fffdf7] border-2 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all cursor-pointer group"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                        <span
+                          className="text-lg font-extrabold leading-tight"
+                          style={{ color: accent }}
+                        >
+                          {p.name}
+                        </span>
+                        <span className="text-xs font-semibold text-[#6b4423]">
+                          · {p.regionLabel}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-medium text-[#4a2c14] leading-snug">
+                        {p.hazardSummary}
+                      </p>
+                      <p className="mt-1.5 text-xs text-[#6b4423] leading-relaxed">
+                        {p.localNote}
+                      </p>
+                      <div className="mt-2.5 text-xs font-semibold" style={{ color: accent }}>
+                        Đề nghị bật cảm biến &amp; GPS · {assignments.length} bài tập dự phòng
+                        {doneCount > 0 ? ` (đã hoàn thành ${doneCount}/${assignments.length})` : ''}
+                      </div>
+                    </div>
+                    <span
+                      className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center transition-transform group-hover:translate-x-0.5"
+                      style={{ backgroundColor: soft, color: accent }}
+                      aria-hidden="true"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 31 locked provinces */}
+          <section
+            aria-labelledby="locked-provinces-heading"
+            className="bg-[#f7efe0] border border-[#dfcfb2] rounded-2xl p-4 sm:p-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="locked-provinces-heading"
+                  className="text-base font-bold text-[#4a2c14] flex items-center gap-2"
+                >
+                  <Lock className="w-4 h-4 text-[#6b4423] shrink-0" aria-hidden="true" />
+                  <span>{LOCKED_PROVINCES.length} tỉnh/thành khác — đang khóa</span>
+                </h2>
+                <p className="mt-1 text-sm text-[#6b4423] leading-snug">
+                  Chưa có gói dữ liệu sạt lở &amp; bài tập địa phương trong bản này. Không có nghĩa là địa phương không có nguy cơ thiên tai.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllLocked((prev) => !prev)}
+                aria-expanded={showAllLocked}
+                className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#fffdf7] border border-[#d6c2a1] text-sm font-semibold text-[#4a2c14] hover:bg-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {showAllLocked ? 'Thu gọn' : 'Xem 31 tỉnh'}
+                {showAllLocked ? (
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            {showAllLocked && (
+              <div className="mt-4 pt-3 border-t border-[#e2d2b6] grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {LOCKED_PROVINCES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setLockedDialog(p.name)}
+                    aria-disabled="true"
+                    className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#fffdf7] border border-dashed border-[#c9b38f] text-left text-xs sm:text-sm text-[#6b4423] hover:bg-white inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 shrink-0 text-[#8a6a4a]" aria-hidden="true" />
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="text-xs text-[#6b4423] leading-relaxed px-1 space-y-1">
+            <p>
+              Khi học sinh mở <strong>Lạng Sơn, An Giang</strong> hoặc <strong>Cần Thơ</strong>, ứng dụng sẽ đề nghị cấp quyền <strong>GPS và cảm biến chuyển động/độ nghiêng</strong> để tính toán cảnh báo ngay trên thiết bị, không lưu hoặc gửi tọa độ lên máy chủ.
+            </p>
+            <p>
+              Vùng nguy cơ và tọa độ mô phỏng chỉ phục vụ mục đích học tập &amp; thực hành phòng tránh thiên tai, <strong>không phải cảnh báo chính thức</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Locked province explanation dialog */}
+      {lockedDialog && (
+        <div
+          className="fixed inset-0 z-[1200] bg-[#2b1a0c]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="locked-dialog-title"
+        >
+          <div className="bg-[#fffdf7] border-2 border-[#d6c2a1] rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 id="locked-dialog-title" className="text-lg font-extrabold text-[#4a2c14] flex items-center gap-2">
+              <Lock className="w-5 h-5 text-[#6b4423] shrink-0" aria-hidden="true" />
+              <span>{lockedDialog} — đang khóa</span>
+            </h3>
+            <p className="mt-3 text-sm sm:text-base text-[#6b4423] leading-relaxed">
+              Hiện tại GreenMap mở đầy đủ tính năng cảnh báo cảm biến, GPS, thời tiết mưa và bài tập địa phương tại <strong>Lạng Sơn, An Giang</strong> và <strong>Cần Thơ</strong>. Các tỉnh khác đang khóa không có nghĩa là không có nguy cơ thiên tai.
+            </p>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setLockedDialog(null)}
+                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1e6b3a] text-white font-semibold hover:bg-[#17552e] cursor-pointer"
+              >
+                Đã hiểu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

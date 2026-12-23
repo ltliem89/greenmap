@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  background-color: #fffaf0;
+  color: #4a2c14;
+}
+
+.safe-landmark-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+@keyframes lockshake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-13deg); }
+  45% { transform: rotate(11deg); }
+  70% { transform: rotate(-7deg); }
+  88% { transform: rotate(4deg); }
+}
+
+.lock-shake {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lockshake 0.45s ease;
+}
+
+/* Sticky safety banner sits above Leaflet panes (max ~700) */
+.safety-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+}
+
+/* Map container explicit height + schematic hatched fallback when tiles fail */
+.map-shell {
+  position: relative;
+  width: 100%;
+  z-index: 0;
+}
+
+.map-container {
+  width: 100%;
+  height: 44dvh;
+  min-height: 300px;
+  background-color: #e9ecef;
+  background-image:
+    linear-gradient(to right, rgba(71, 85, 105, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(71, 85, 105, 0.08) 1px, transparent 1px),
+    repeating-linear-gradient(-45deg, transparent 0 18px, rgba(100, 116, 139, 0.06) 18px 20px);
+  background-size: 32px 32px, 32px 32px, auto;
+  z-index: 0;
+}
+
+@media (min-width: 1024px) {
+  .map-container {
+    height: calc(100vh - 150px);
+    min-height: 520px;
+    max-height: 760px;
+  }
+}
+
+/* Never hide or obscure OSM attribution */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-attribution {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #1e293b !important;
+  padding: 2px 6px !important;
+  max-width: calc(100% - 8px);
+}
+
+.leaflet-control-attribution a {
+  color: #0f172a !important;
+  text-decoration: underline !important;
+}
+
+/* Subtle diagonal hatch patterns for colorblind-safe level & locked distinction */
+.hatch-locked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(100, 116, 139, 0.1),
+    rgba(100, 116, 139, 0.1) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
+.hatch-warn {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(234, 88, 12, 0.09),
+    rgba(234, 88, 12, 0.09) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.hatch-strong {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(220, 38, 38, 0.12),
+    rgba(220, 38, 38, 0.12) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
+.hatch-danger {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(153, 27, 27, 0.18),
+    rgba(153, 27, 27, 0.18) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+/* Student marker custom divIcon (avoids Leaflet default PNG 404 in Vite) */
+.student-div-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+.zone-label-icon {
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  pointer-events: none;
+}
+
+/* Accessible focus ring across all controls */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #9a3412;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
