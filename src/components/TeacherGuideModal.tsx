@@ -68,9 +68,9 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
               Chỉ ghi tên bài định hướng để đối chiếu — <strong>chưa kiểm chứng sách giáo khoa in, không ghi số trang</strong>:
             </p>
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs">
-              <li>Lịch sử và Địa lí 6 — Bài 17 (tác động ngoại lực lên địa hình).</li>
-              <li>Lịch sử và Địa lí 8 — Bài 4, 6, 8 (khí hậu, thủy văn và ứng phó thiên tai địa phương).</li>
-              <li>Hoạt động trải nghiệm, hướng nghiệp — chủ đề kỹ năng ứng phó mùa mưa lũ.</li>
+              <li>Lịch sử và Địa lí 6 — Bài 17 (tác động ngoại lực lên địa hình) (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).</li>
+              <li>Lịch sử và Địa lí 8 — Bài 4, 6, 8 (khí hậu, thủy văn và ứng phó thiên tai địa phương) (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).</li>
+              <li>Hoạt động trải nghiệm, hướng nghiệp — chủ đề kỹ năng ứng phó mùa mưa lũ (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).</li>
             </ul>
           </section>
 

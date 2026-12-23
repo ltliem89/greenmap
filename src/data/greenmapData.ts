@@ -394,7 +394,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
     contextLocation: 'Sườn dốc, chân taluy (vách đất cắt cạnh đường) — minh họa',
     summary: 'Bốn tình huống mô phỏng: dấu hiệu sớm, đường vòng, điểm tập kết và thiếu dữ liệu.',
     realEventNote: 'Tình huống giả định học tập — không phải sự kiện đã kiểm chứng.',
-    sgkAnchor: 'Lịch sử và Địa lí 6 — Bài 17; Hoạt động trải nghiệm phòng tránh thiên tai.',
+    sgkAnchor: 'Lịch sử và Địa lí 6 — Bài 17 (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang); Hoạt động trải nghiệm phòng tránh thiên tai.',
     learningObjectives: [
       'Nhận diện nước khe đục và sỏi lăn trước sạt lở.',
       'Chọn đường vòng cao khi có mưa lân cận.',
@@ -559,7 +559,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
     contextLocation: 'Bờ sông phù sa, kênh rạch mùa nước nổi — minh họa',
     summary: 'Bốn tình huống mô phỏng: vết nứt bờ sông, lối nội đồng, cây giữ bờ và xác minh ghim.',
     realEventNote: 'Tình huống giả định học tập — không phải sự kiện đã kiểm chứng.',
-    sgkAnchor: 'Lịch sử và Địa lí 8 — Đồng bằng sông Cửu Long; Hoạt động trải nghiệm.',
+    sgkAnchor: 'Lịch sử và Địa lí 8 — Đồng bằng sông Cửu Long; Hoạt động trải nghiệm (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).',
     learningObjectives: [
       'Nhận diện vết nứt song song mép nước và cây nghiêng.',
       'Chọn đường bê tông phía trong đê.',
@@ -724,7 +724,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
     contextLocation: 'Đường ven sông ngập triều cường (nước sông dâng theo trăng) — minh họa',
     summary: 'Bốn tình huống mô phỏng: cột điện ngập nước, đường rỗng nền, điểm chờ và giới hạn mô hình mưa.',
     realEventNote: 'Tình huống giả định học tập — không phải mực nước hay sự kiện thật.',
-    sgkAnchor: 'Lịch sử và Địa lí 8 — chế độ nước sông và triều hạ lưu; Hoạt động trải nghiệm.',
+    sgkAnchor: 'Lịch sử và Địa lí 8 — chế độ nước sông và triều hạ lưu; Hoạt động trải nghiệm (neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang).',
     learningObjectives: [
       'Nhận diện nguy cơ rò điện và hố ga dưới nước đục.',
       'Hiểu đường bê tông mới vẫn có thể rỗng nền dưới.',

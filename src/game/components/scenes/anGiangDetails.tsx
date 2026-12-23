@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
  * An Giang sau hợp nhất: ven biển Kiên Giang cũ (rừng ngập mặn) + núi Sam/đồng
  * bằng sông Hậu. t 0.34..1 (sàn hậu quả tốt). Vật lớn đặt cách tâm hotspot
  * ≥55px (viewBox 800×450), không che nhân vật, không người chỗ nguy hiểm,
- * không chữ/số/logo, không màu phán xét. ≤60 phần tử/cảnh.
+ * không màu phán xét. ≤60 phần tử/cảnh. Riêng cảnh ven biển có nhãn chữ hai bối cảnh (P0 0.3.7).
  */
 const clampT = (t: number): number =>
   Number.isNaN(t) ? 0.45 : Math.min(1, Math.max(0.34, t));
@@ -24,21 +24,6 @@ function Mangrove({ x, y, s = 1, t, leaf = '#2f7d5b' }:
         <circle cx="-22" cy="-92" r="22" fill={leaf} />
         <circle cx="20" cy="-98" r="24" fill={leaf} opacity="0.92" />
         <circle cx="0" cy="-114" r="25" fill={leaf} />
-      </g>
-    </g>
-  );
-}
-
-/* Thốt nốt An Giang: thân cao thẳng, tán lá quạt xòe. */
-function ThotNot({ x, y, s = 1, t }: { x: number; y: number; s?: number; t: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 3.5, t))}>
-        <path d="M0 0 L-3 -128" stroke="#6d5640" strokeWidth="9" strokeLinecap="round" />
-        <path d="M-4 -34 h7 M-4 -66 h7 M-4 -98 h7" stroke="#8b7355" strokeWidth="3.4" strokeLinecap="round" />
-        <path d="M-3 -128 Q-44 -152 -62 -132 M-3 -128 Q-34 -166 -52 -158 M-3 -128 Q-8 -170 -24 -176 M-3 -128 Q14 -168 30 -172 M-3 -128 Q38 -158 54 -146 M-3 -128 Q46 -140 60 -122"
-          fill="none" stroke="#4f7d4a" strokeWidth="7" strokeLinecap="round" />
-        <circle cx="-8" cy="-119" r="8" fill="#6d5640" />
       </g>
     </g>
   );
@@ -75,50 +60,58 @@ export function CoastalDetails({ t: rawT }: { t: number }) {
   const t = clampT(rawT);
   return (
     <g aria-hidden="true">
-      {/* hàng đước xa trên mặt biển/bãi bồi (tán tâm ~628/290, ~768/272) */}
-      <Mangrove x={628} y={386} s={0.72} t={t} leaf="#359268" />
-      <Mangrove x={768} y={372} s={0.62} t={t} leaf="#359268" />
-      {/* bãi bồi bùn lộ khi triều rút: mảng bùn nâu xám tiền cảnh phải */}
-      <path d="M470 450 Q560 404 680 418 Q770 428 800 414 V450 Z" fill="#a58e74" opacity="0.85" />
-      <ellipse cx="586" cy="434" rx="58" ry="10" fill="#8b7355" opacity="0.55" />
-      {/* đê biển đất tiền cảnh: sườn cỏ + mặt đê đất nện (tâm ~200/415) */}
-      <path d="M0 450 L0 400 Q130 376 252 380 Q348 384 420 412 L448 450 Z" fill="#8b7355" />
-      <path d="M0 400 Q130 376 252 380 Q348 384 420 412" fill="none" stroke="#7fae7a" strokeWidth="13" strokeLinecap="round" />
-      <path d="M24 428 Q150 406 300 410" fill="none" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" opacity="0.6" />
-      {/* vuông tôm phía trong đê: mặt nước lợ + bờ bao nhỏ (tâm ~84/352) */}
-      <ellipse cx="70" cy="344" rx="58" ry="16" fill="#7fb0cc" opacity="0.9" />
-      <ellipse cx="70" cy="341" rx="44" ry="10" fill="#8fc3dd" opacity="0.8" />
-      <path d="M14 352 Q70 366 128 352" fill="none" stroke="#6d5640" strokeWidth="6" strokeLinecap="round" />
-      {/* chòi canh vuông tôm trên cọc, phía trong đê (tâm ~54/282) */}
-      <g transform="translate(54 322)">
-        <path d="M-20 0 V-34 M20 0 V-34" stroke="#6d5640" strokeWidth="6" strokeLinecap="round" />
-        <rect x="-30" y="-66" width="60" height="34" rx="3" fill="#e7d8b8" stroke="#8b7355" strokeWidth="2.4" />
-        <path d="M-38 -64 L0 -90 L38 -64 Z" fill="#0f766e" />
-        <rect x="-9" y="-58" width="18" height="26" rx="2" fill="#475569" />
+      {/* ===== NUA TRAI ven song/kenh: ban ven bo, hang rao san nha trong de, luc binh ===== */}
+      <g transform="translate(38 316)">
+        <path d="M0 -44 L-18 2 M0 -44 L10 2 M0 -44 V-80" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <circle cx="-20" cy="-88" r="21" fill="#3d7d5b" />
+        <circle cx="18" cy="-94" r="22" fill="#359268" />
+        <circle cx="0" cy="-112" r="23" fill="#3d7d5b" />
+        <path d="M-30 6 v-16 M26 6 v-14" stroke="#6d5640" strokeWidth="4.4" strokeLinecap="round" />
       </g>
-      {/* thuyền cá nhỏ đậu trên bãi bùn, không ra khơi (tâm ~128/398) */}
-      <g transform="translate(128 404)">
-        <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(-2, 3, t))}>
-          <path d="M-58 -14 L58 -14 L40 12 Q0 24 -40 12 Z" fill="#b45309" stroke="#92400e" strokeWidth="2.6" />
-          <path d="M-58 -14 H58" stroke="#78350f" strokeWidth="6" strokeLinecap="round" />
-          <rect x="-16" y="-36" width="34" height="22" rx="3" fill="#f8fafc" stroke="#94a3b8" strokeWidth="2" />
-          <path d="M24 -14 V-52 M24 -52 L44 -16" stroke="#6d5640" strokeWidth="4.4" strokeLinecap="round" fill="none" />
-          <circle cx="-38" cy="-4" r="7" fill="none" stroke="#f8fafc" strokeWidth="4" />
-        </g>
+      {/* hang rao san nha phia trong de song (giua nha 152,270 va co 304,270) */}
+      <g stroke="#8b7355" strokeLinecap="round">
+        <path d="M202 314 V292 M224 314 V292 M246 314 V294" strokeWidth="5" />
+        <path d="M198 298 H252 M198 308 H252" strokeWidth="3.6" fill="none" />
       </g>
-      {/* cây mắm non trên bãi bồi giữa cảnh (tâm ~386/392) */}
-      <Mangrove x={386} y={428} s={0.42} t={t} leaf="#4f9d74" />
-      {/* cọc tre chắn sóng hai hàng so le phía biển (tâm nhóm ~600/392) */}
-      <g stroke="#a98a5f" strokeWidth="6" strokeLinecap="round">
-        <path d="M548 408 V372 M576 412 V376 M604 410 V374 M632 414 V378" />
-        <path d="M562 428 V396 M590 432 V400 M618 430 V398" />
+      {/* luc binh troi theo dong chay chan bo */}
+      <g className="gm-scene-anim" style={tr(lerp(0, 30, t), 0)} fill="#5d9c59">
+        <ellipse cx="96" cy="422" rx="30" ry="9" opacity="0.9" />
+        <ellipse cx="128" cy="415" rx="19" ry="7" opacity="0.8" />
+        <circle cx="90" cy="412" r="5" fill="#c4b5fd" />
       </g>
-      <path d="M544 388 Q590 380 636 392" fill="none" stroke="#8b7355" strokeWidth="4" strokeLinecap="round" />
-      {/* đước gần tiền cảnh phải: rễ chùm lớn giữ bãi (tâm ~700/392) */}
-      <Mangrove x={700} y={446} s={0.95} t={t} />
-      {/* vệt bọt sóng chạm bãi, đậm dần theo t */}
-      <path className="gm-scene-anim" d="M452 424 Q520 408 592 422" fill="none" stroke="#f0f9ff"
-        strokeWidth="6" strokeLinecap="round" opacity={lerp(0.35, 0.95, t)} />
+      {/* ===== NUA PHAI ven bien: choi canh tren de, rung ngap man quanh khoang trong,
+             bai boi + coc tre chan song + mam non ===== */}
+      <g transform="translate(420 254) scale(0.78)">
+        <path d="M-18 0 V-30 M18 0 V-30" stroke="#6d5640" strokeWidth="6" strokeLinecap="round" />
+        <rect x="-27" y="-60" width="54" height="32" rx="3" fill="#e7d8b8" stroke="#8b7355" strokeWidth="2.4" />
+        <path d="M-34 -58 L0 -82 L34 -58 Z" fill="#0f766e" />
+        <rect x="-8" y="-52" width="16" height="24" rx="2" fill="#475569" />
+      </g>
+      {/* hang duoc/mam hai ben khoang trong (tam 560,252 trong, khong che tam) */}
+      <Mangrove x={498} y={358} s={0.68} t={t} leaf="#359268" />
+      <Mangrove x={646} y={358} s={0.68} t={t} />
+      {/* bai boi bun tien canh phai + mam non + coc tre chan song */}
+      <path d="M472 450 Q496 380 580 382 Q700 388 800 412 V450 Z" fill="#a58e74" opacity="0.88" />
+      <ellipse cx="600" cy="436" rx="54" ry="9" fill="#8b7355" opacity="0.5" />
+      <Mangrove x={736} y={444} s={0.4} t={t} leaf="#4f9d74" />
+      <Mangrove x={540} y={446} s={0.34} t={t} leaf="#4f9d74" />
+      <g stroke="#a98a5f" strokeWidth="5.4" strokeLinecap="round">
+        <path d="M584 424 V392 M610 428 V396 M636 426 V394" />
+        <path d="M596 440 V414 M622 442 V416" />
+      </g>
+      <path d="M580 404 Q610 398 640 406" fill="none" stroke="#8b7355" strokeWidth="3.6" strokeLinecap="round" />
+      {/* bot song cham bai boi/chan de, dam dan theo t */}
+      <path className="gm-scene-anim" d="M486 404 Q540 390 600 402" fill="none" stroke="#f0f9ff"
+        strokeWidth="5.4" strokeLinecap="round" opacity={lerp(0.35, 0.95, t)} />
+      {/* ===== VACH CHIA + NHAN HAI BOI CANH (lop tren cung cua canh, duoi hotspot) ===== */}
+      <rect x="378" y="0" width="12" height="450" fill="#f8fafc" />
+      <path d="M378 0 V450 M390 0 V450" stroke="#64748b" strokeWidth="2.6" />
+      <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="19" fill="#1e3a4c" textAnchor="middle">
+        <rect x="52" y="96" width="174" height="34" rx="17" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
+        <text x="139" y="119">Ven sông/kênh</text>
+        <rect x="450" y="96" width="290" height="34" rx="17" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
+        <text x="595" y="119">Ven biển (Kiên Giang cũ)</text>
+      </g>
     </g>
   );
 }
@@ -129,10 +122,10 @@ export function CoastalDetails({ t: rawT }: { t: number }) {
    cột bê tông phải, giếng khoan + ống, đường bê tông tiền cảnh, nứt theo t. */
 export function SubsidenceDetails({ t: rawT }: { t: number }) {
   const t = clampT(rawT);
-  const sink = lerp(0, 16, t); // chái/sân lún nhẹ theo khối đất
+  const sink = lerp(0, 52, t); // cung muc lun voi khoi mat dat/nha/de o SceneStage
   return (
-    <g aria-hidden="true">
-      {/* cây xoài mép trái, cạnh cột mốc (tán tâm ~26/158) */}
+    <g aria-hidden="true" className="gm-scene-anim" style={tr(0, sink)}>
+      {/* cay xoai mep trai tren mat dat, canh cot moc (tan tam ~26/158) */}
       <g transform="translate(14 302)">
         <path d="M0 0 L-3 -104 M-2 -70 L-22 -96 M-2 -82 L18 -108" stroke="#5d4037" strokeWidth="8" strokeLinecap="round" fill="none" />
         <circle cx="-26" cy="-112" r="27" fill="#4f7d4a" />
@@ -143,42 +136,38 @@ export function SubsidenceDetails({ t: rawT }: { t: number }) {
           <circle cx="-4" cy="-130" r="5" /><circle cx="26" cy="-94" r="5" />
         </g>
       </g>
-      {/* sân gạch tiền cảnh trái-giữa (tâm ~150/378), lún nhẹ theo t */}
-      <g className="gm-scene-anim" style={tr(0, sink * 0.5)}>
-        <path d="M14 392 L64 356 H268 L308 392 L268 420 H48 Z" fill="#c08a6a" />
-        <path d="M40 378 H286 M62 402 H282 M110 358 L96 418 M176 358 L176 420 M238 358 L254 418"
-          stroke="#9a6b52" strokeWidth="3.4" fill="none" opacity="0.75" />
-        <SmallCrack t={t} d="M96 404 l24 -10 l18 8 l26 -6" />
-        <SmallCrack t={t} w={2.6} d="M196 388 l20 8 l16 -4" />
-      </g>
-      {/* hàng rào lưới/gỗ sau sân, phải bệ người đứng (tâm ~398/348) */}
+      {/* san gach tren mat dat truoc nha (tam ~160/345), nut theo t, lun cung nen */}
+      <path d="M14 356 L64 318 H268 L308 356 L268 384 H48 Z" fill="#c08a6a" />
+      <path d="M40 342 H286 M62 366 H282 M110 320 L96 382 M176 320 L176 384 M238 320 L254 382"
+        stroke="#9a6b52" strokeWidth="3.4" fill="none" opacity="0.75" />
+      <SmallCrack t={t} d="M96 368 l24 -10 l18 8 l26 -6" />
+      <SmallCrack t={t} w={2.6} d="M196 352 l20 8 l16 -4" />
+      {/* hang rao sau san, tren mat dat (tam ~392/318) */}
       <g stroke="#8b7355" strokeLinecap="round">
-        <path d="M330 366 V330 M366 366 V330 M402 366 V330 M438 366 V330 M470 366 V332" strokeWidth="6" />
-        <path d="M324 338 H476 M324 356 H476" strokeWidth="4.4" fill="none" />
+        <path d="M336 336 V302 M372 336 V302 M408 336 V302 M444 336 V304" strokeWidth="6" />
+        <path d="M330 310 H452 M330 326 H452" strokeWidth="4.4" fill="none" />
       </g>
-      {/* chái nhà mái tôn cột bê tông tiền cảnh phải, lún theo t (tâm ~550/358) */}
-      <g className="gm-scene-anim" style={tr(0, sink)}>
-        <g transform="translate(550 404)">
-          <rect x="-52" y="-64" width="11" height="64" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
-          <rect x="41" y="-64" width="11" height="64" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
-          <rect x="-44" y="-62" width="88" height="46" rx="3" fill="#f1e6d2" stroke="#b49a7e" strokeWidth="2.4" />
-          <path d="M-62 -60 L0 -92 L62 -60 Z" fill="#94a3b8" />
-          <path d="M-40 -72 L-14 -86 M-8 -76 L16 -88 M22 -70 L42 -80" stroke="#64748b" strokeWidth="3.4" strokeLinecap="round" />
-          <rect x="-11" y="-46" width="22" height="30" rx="2" fill="#475569" />
-          <rect x="-36" y="-52" width="16" height="16" rx="2" fill="#93c5fd" stroke="#64748b" strokeWidth="1.6" />
-        </g>
+      {/* chai nha mai ton cot be tong tren nen dat tien canh phai (tam ~550/306) */}
+      <g transform="translate(550 352)">
+        <rect x="-52" y="-64" width="11" height="64" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+        <rect x="41" y="-64" width="11" height="64" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+        <rect x="-44" y="-62" width="88" height="46" rx="3" fill="#f1e6d2" stroke="#b49a7e" strokeWidth="2.4" />
+        <path d="M-62 -60 L0 -92 L62 -60 Z" fill="#94a3b8" />
+        <path d="M-40 -72 L-14 -86 M-8 -76 L16 -88 M22 -70 L42 -80" stroke="#64748b" strokeWidth="3.4" strokeLinecap="round" />
+        <rect x="-11" y="-46" width="22" height="30" rx="2" fill="#475569" />
+        <rect x="-36" y="-52" width="16" height="16" rx="2" fill="#93c5fd" stroke="#64748b" strokeWidth="1.6" />
       </g>
-      {/* giếng khoan nhỏ + ống dẫn về sân (tâm ~472/392) */}
-      <g transform="translate(472 404)">
+      {/* gieng khoan nho + ong dan tren mat dat (tam ~472/330) */}
+      <g transform="translate(472 352)">
         <rect x="-8" y="-34" width="16" height="34" rx="3" fill="#94a3b8" stroke="#64748b" strokeWidth="2" />
         <rect x="-16" y="-46" width="32" height="14" rx="5" fill="#b44c00" />
         <path d="M-8 -18 Q-52 -8 -84 4" fill="none" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
       </g>
-      {/* đường bê tông nông thôn tiền cảnh dưới (tâm ~306/428) */}
-      <path d="M0 450 L0 424 Q220 404 430 416 Q540 422 612 434 L612 450 Z" fill="#b6c2cf" />
-      <path d="M16 436 Q220 418 430 428" fill="none" stroke="#f8fafc" strokeWidth="5" strokeDasharray="26 18" strokeLinecap="round" />
-      <SmallCrack t={t} d="M368 442 l26 -8 l20 6 l24 -4" />
-      <SmallCrack t={t} w={2.6} d="M120 444 l22 -6 l18 5" />
+      {/* duong be tong nong thon tien canh, lun cung nen (tam ~306/424) */}
+      <path d="M0 450 L0 402 Q220 384 430 394 Q540 400 612 412 L612 450 Z" fill="#b6c2cf" />
+      <path d="M16 416 Q220 398 430 406" fill="none" stroke="#f8fafc" strokeWidth="5" strokeDasharray="26 18" strokeLinecap="round" />
+      <SmallCrack t={t} d="M368 430 l26 -8 l20 6 l24 -4" />
+      <SmallCrack t={t} w={2.6} d="M120 432 l22 -6 l18 5" />
     </g>
   );
 }
@@ -190,12 +179,25 @@ export function SubsidenceDetails({ t: rawT }: { t: number }) {
    kênh cạn trơ đáy dưới phải, nứt đất theo t. */
 export function DroughtDetails({ t: rawT }: { t: number }) {
   const t = clampT(rawT);
+  // Mot tieu vung nhat quan: cua song Kien Giang cu (ao tom, cong, kenh can,
+  // vet muoi lo, dua nuoc/dua ven kenh). Khong thot not Bay Nui (Tri Ton/Tinh Bien).
   return (
     <g aria-hidden="true">
-      {/* thốt nốt xa trái + thốt nốt giữa (tán tâm ~64/150, ~452/168) */}
-      <ThotNot x={64} y={322} s={0.98} t={t} />
-      <ThotNot x={452} y={332} s={0.82} t={t} />
-      {/* nhà sàn mái tôn xa trái trên bờ ruộng (tâm ~252/262) */}
+      {/* dua nuoc ven kenh trai: bui la dai xoe sat mat dat */}
+      <g transform="translate(52 324)" fill="none" stroke="#4f7d4a" strokeWidth="6" strokeLinecap="round">
+        <path d="M0 0 Q-34 -44 -52 -52 M0 0 Q-22 -62 -34 -84 M0 0 Q-4 -70 -10 -98 M0 0 Q16 -64 30 -86 M0 0 Q34 -42 50 -50" />
+      </g>
+      {/* dua ven kenh giua: than cong, tan la ru, trai dua (khong phai thot not) */}
+      <g transform="translate(452 332)">
+        <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 3, t))}>
+          <path d="M0 0 Q-14 -66 -6 -124" fill="none" stroke="#6d5640" strokeWidth="9" strokeLinecap="round" />
+          <path d="M-6 -124 Q-48 -142 -64 -120 M-6 -124 Q-38 -156 -58 -150 M-6 -124 Q-10 -162 -28 -168 M-6 -124 Q16 -158 34 -160 M-6 -124 Q40 -146 56 -130"
+            fill="none" stroke="#4f7d4a" strokeWidth="6.4" strokeLinecap="round" />
+          <circle cx="-14" cy="-114" r="7" fill="#6d8a5f" />
+          <circle cx="2" cy="-112" r="7" fill="#7fae7a" />
+        </g>
+      </g>
+      {/* nha san mai ton xa trai tren bo ruong (tam ~252/262) */}
       <g transform="translate(252 314)">
         <path d="M-36 0 V-30 M36 0 V-30 M0 0 V-30" stroke="#6d5640" strokeWidth="6" strokeLinecap="round" />
         <rect x="-48" y="-80" width="96" height="52" rx="4" fill="#f8f3e6" stroke="#b49a7e" strokeWidth="2.4" />
@@ -204,14 +206,27 @@ export function DroughtDetails({ t: rawT }: { t: number }) {
         <rect x="-11" y="-62" width="22" height="34" rx="3" fill="#475569" />
         <path d="M-40 -70 h17 v17 h-17 Z M24 -70 h17 v17 h-17 Z" fill="#fde9c8" stroke="#b49a7e" strokeWidth="1.6" />
       </g>
-      {/* đồng lúa vàng khô tiền cảnh trái + phải (tâm ~84/420, ~756/424) */}
+      {/* ao tom vuong bo bao trai-gua: nuoc lo thap dan, quat nuoc dung yen mua kho */}
+      <ellipse cx="150" cy="394" rx="94" ry="21" fill="#7fb0cc" opacity="0.9" />
+      <ellipse className="gm-scene-anim" cx="150" cy="392" rx={lerp(78, 44, t)} ry="15" fill="#a8c8dc" opacity={lerp(0.95, 0.55, t)} />
+      <path d="M58 402 Q150 424 242 402" fill="none" stroke="#6d5640" strokeWidth="7" strokeLinecap="round" />
+      <g transform="translate(96 388)">
+        <path d="M-22 8 L22 8 M-14 8 V-12 M14 8 V-12" stroke="#475569" strokeWidth="4.4" strokeLinecap="round" fill="none" />
+        <path d="M-18 -12 h36 M-18 -4 h36" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
+      </g>
+      {/* vet muoi lo trang mong tren bo ao/kenh can (muoi ket tinh, khong mau day man) */}
+      <g fill="#f4f1e6" opacity={lerp(0.35, 0.9, t)}>
+        <ellipse cx="216" cy="406" rx="24" ry="5" />
+        <ellipse cx="84" cy="410" rx="18" ry="4.4" />
+        <ellipse cx="676" cy="424" rx="28" ry="5" />
+      </g>
+      {/* dong lua vang kho tien canh trai + phai (tam ~84/420, ~756/424) */}
       <RiceTuft x={44} y={442} s={0.95} t={t} yellow />
       <RiceTuft x={92} y={448} s={1.05} t={t} yellow />
       <RiceTuft x={140} y={440} s={0.85} t={t} yellow />
       <RiceTuft x={738} y={446} s={0.95} t={t} yellow />
-      {/* bờ ruộng nứt khô chạy ngang tiền cảnh */}
       <path d="M8 428 Q180 412 330 424" fill="none" stroke="#a58e74" strokeWidth="9" strokeLinecap="round" />
-      {/* xe chở nước nhỏ trên sân khô an toàn trái-giữa (tâm ~244/402) */}
+      {/* xe cho nuoc nho tren san kho an toan trai-gua (tam ~244/402) */}
       <g transform="translate(244 428)">
         <rect x="-52" y="-58" width="104" height="42" rx="20" fill="#7fb0cc" stroke="#5e8fb0" strokeWidth="3" />
         <path d="M-52 -38 H52" stroke="#5e8fb0" strokeWidth="4" opacity="0.7" />
@@ -222,7 +237,7 @@ export function DroughtDetails({ t: rawT }: { t: number }) {
         <path className="gm-scene-anim" d="M78 -12 q12 14 6 30" fill="none" stroke="#334155"
           strokeWidth="5" strokeLinecap="round" opacity={lerp(0.45, 1, t)} />
       </g>
-      {/* gáo dừa treo miệng chum trái (tâm ~338/330) + xô dưới chân chum phải */}
+      {/* gao dua treo mieng chum trai (tam ~338/330) + xo duoi chan chum phai */}
       <g transform="translate(338 336)">
         <path d="M6 -22 L-8 6" stroke="#8b7355" strokeWidth="5" strokeLinecap="round" />
         <path d="M-24 4 A17 15 0 0 0 10 4 Z" fill="#6d5640" />
@@ -233,7 +248,14 @@ export function DroughtDetails({ t: rawT }: { t: number }) {
         <ellipse className="gm-scene-anim" cx="0" cy="-20" rx={lerp(16, 9, t)} ry="4.4" fill="#7fb0cc"
           opacity={lerp(0.95, 0.4, t)} />
       </g>
-      {/* kênh cạn trơ đáy dưới phải: lòng kênh nứt, vũng sót nhỏ dần (tâm ~624/434) */}
+      {/* cong nho dau kenh phai: khung be tong + cua cong khép giu nuoc ngot */}
+      <g transform="translate(612 396)">
+        <rect x="-26" y="-64" width="52" height="64" rx="4" fill="#cbd5e1" stroke="#64748b" strokeWidth="2.6" />
+        <rect className="gm-scene-anim" x="-17" y={lerp(-34, -8, t)} width="34" height="42" rx="3" fill="#475569" />
+        <circle cx="0" cy="-76" r="11" fill="none" stroke="#334155" strokeWidth="4.4" />
+        <path d="M-11 -76 h22 M0 -87 v22" stroke="#334155" strokeWidth="3.6" />
+      </g>
+      {/* kenh can tro day duoi phai: long kenh nut, vung sot nho dan (tam ~624/434) */}
       <path d="M536 450 Q560 420 640 416 Q712 414 724 434 L724 450 Z" fill="#a58e74" />
       <path d="M552 438 Q630 426 708 436" fill="none" stroke="#8b7355" strokeWidth="6" strokeLinecap="round" opacity="0.8" />
       <ellipse className="gm-scene-anim" cx="628" cy="436" rx={lerp(44, 13, t)} ry="6" fill="#7fb0cc"
@@ -290,15 +312,19 @@ export function TideRainDetails({ t: rawT }: { t: number }) {
         <ellipse cx="176" cy="384" rx="22" ry="8" opacity="0.8" />
         <circle cx="132" cy="380" r="6" fill="#c4b5fd" />
       </g>
-      {/* đá hộc sườn đê phía đồng, dưới trạm bơm (tâm ~521/368) */}
-      <g fill="#94a3b8">
-        <circle cx="512" cy="356" r="11" /><circle cx="534" cy="368" r="12" />
-        <circle cx="518" cy="380" r="10" />
+      {/* bao cat chan bo bao phia dong, duoi tram bom (dong bang khong da hoc) */}
+      <g fill="#d9c9a8" stroke="#b49a7e" strokeWidth="2">
+        <rect x="498" y="348" width="30" height="15" rx="7" />
+        <rect x="524" y="362" width="30" height="15" rx="7" />
+        <rect x="504" y="374" width="30" height="15" rx="7" />
       </g>
-      {/* đá hộc chân đê phía đồng + cỏ bờ bao (tâm ~330/424) */}
-      <g fill="#94a3b8">
-        <circle cx="306" cy="430" r="13" /><circle cx="332" cy="420" r="15" />
-        <circle cx="360" cy="432" r="12" />
+      {/* cu tram + bao cat chan bo bao phia dong (tam ~330/424) */}
+      <g stroke="#6d5640" strokeWidth="5" strokeLinecap="round">
+        <path d="M302 442 V414 M324 444 V416 M346 442 V414 M368 444 V418" />
+      </g>
+      <g fill="#d9c9a8" stroke="#b49a7e" strokeWidth="2">
+        <rect x="296" y="428" width="32" height="15" rx="7" />
+        <rect x="332" y="432" width="32" height="15" rx="7" />
       </g>
       <path d="M292 402 q6 -18 -4 -28 M316 406 q8 -16 2 -28" fill="none" stroke="#4f7d4a" strokeWidth="5" strokeLinecap="round" />
       {/* cọc nhà sàn cao + thang xuống nước (tâm ~728/380) */}

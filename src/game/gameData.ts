@@ -39,7 +39,7 @@ export const GAME_LESSONS: GameLesson[] = [
     hotspots: [
       { id: 'mua-keo-dai', x: 18, y: 16, label: 'Sườn núi còn ướt đẫm sau mưa kéo dài', isSignal: true, explain: 'Mưa lớn kéo dài làm đất no nước, nước mưa sau đó chảy tràn nhanh xuống suối.' },
       { id: 'nuoc-duc-xiet', x: 38, y: 73, label: 'Nước suối đục, chảy xiết, cuốn cành rác', isSignal: true, explain: 'Nước đổi đục và mang theo cành rác cho thấy dòng chảy đang mạnh lên, sức cuốn lớn.' },
-      { id: 'nuoc-cham-mep-duong', x: 55, y: 86, label: 'Mực nước đã chạm mép mặt đường', isSignal: true, explain: 'Nước chạm mép đường nghĩa là đoạn thấp sắp ngập; độ sâu và sức chảy khó nhìn thấy từ trên bờ.' },
+      { id: 'nuoc-cham-mep-duong', x: 55, y: 86, label: 'Mực nước đã chạm mép mặt đường', isSignal: true, explain: 'Nước chạm mép đường nghĩa là đoạn thấp sắp ngập; độ sâu và sức chảy không đo được bằng mắt hay thước tại chỗ — tuyệt đối không ra bờ đo thử.' },
       { id: 'bang-hieu-truong', x: 70, y: 68, label: 'Bảng hiệu trường còn sáng đèn', isSignal: false, explain: 'Đèn trường sáng không cho biết mực nước suối đang lên hay xuống.' },
       { id: 'cay-xanh-ben-duong', x: 22, y: 52, label: 'Hàng cây bên đường lá còn xanh', isSignal: false, explain: 'Lá cây xanh là cảnh thường ngày, không phải dấu hiệu của nước dâng.' },
       { id: 'xe-dap-dung-yen', x: 20, y: 84, label: 'Chiếc xe đạp dựng yên cạnh quán', isSignal: false, explain: 'Xe dựng yên không liên quan tới tốc độ dâng của nước suối.' },
@@ -81,7 +81,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Rác và vật liệu lấp rãnh thoát nước khiến nước tràn lên đường nhanh hơn.',
       ],
       safetyActions: [
-        'Không qua tràn, cầu hoặc đoạn đường đã ngập mà chưa rõ độ sâu và sức chảy.',
+        'Không qua đoạn tràn/đường ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu — biết độ sâu không phải điều kiện an toàn, vì sức chảy và nền đường bị khoét mới là nguy hiểm. Tuyệt đối không ra bờ suối đo độ sâu hay lội thử, kể cả cùng người lớn. Dừng ở nền cao, báo người lớn; chỉ đi lại khi nước đã rút và người lớn/chính quyền xác nhận tuyến.',
         'Dừng ở nền cao, phẳng, xa bờ suối và chân dốc; báo thầy cô hoặc người lớn.',
         'Theo dõi thông báo của nhà trường và chính quyền địa phương.',
       ],
@@ -91,12 +91,12 @@ export const GAME_LESSONS: GameLesson[] = [
     actionMission: {
       prompt: 'Cuối tuần này, việc nào em làm được cùng người lớn để chuẩn bị cho mùa mưa?',
       options: [
-        { id: 'tu-do-suoi', label: 'Cùng người lớn ra bờ suối đo thử độ sâu nước ở đoạn tràn thấp', icon: '📏' },
+        { id: 'tu-do-suoi', label: 'Cùng người lớn ra bờ suối, dùng thước đo thử độ sâu nước ở đoạn tràn thấp khi nước đang chảy', icon: '📏' },
         { id: 've-duong-di-hoc', label: 'Cùng người lớn vẽ đường đi học, đánh dấu đoạn thấp, điểm dừng cao', icon: '🗺️' },
         { id: 'qua-tran-thu', label: 'Đi qua đoạn tràn một lần cho quen đường khi nước còn chảy để nhớ lối', icon: '👣' },
       ],
       correctOptionId: 've-duong-di-hoc',
-      why: 'Vẽ trước đường đi và điểm dừng trên nền cao cùng người lớn giúp em biết phải dừng ở đâu khi nước dâng, mà không cần tới gần dòng chảy.',
+      why: 'Vẽ trước đường đi và điểm dừng trên nền cao cùng người lớn giúp em biết phải dừng ở đâu khi nước dâng, mà không cần tới gần dòng chảy. TUYỆT ĐỐI không ra bờ suối đo độ sâu kể cả cùng người lớn khi nước đang dâng hoặc đang chảy: độ sâu và sức chảy không đo được bằng mắt hay thước tại chỗ, bờ trơn và nước dâng nhanh có thể cuốn ngã cả người lớn. Cũng không lội thử qua đoạn tràn để nhớ lối.',
     },
     badgeTitle: 'Người canh nước thượng nguồn',
     sources: [chuaKiemChung('Mưa ở thượng nguồn và đất đã ẩm có thể làm suối vùng núi Lạng Sơn dâng sau khi tại chỗ đã tạnh; không suy ra ngưỡng mưa hay mực nước an toàn.')],
@@ -285,7 +285,7 @@ export const GAME_LESSONS: GameLesson[] = [
     hotspots: [
       { id: 'nuoc-tran-bo-kenh', x: 92, y: 84, label: 'Nước kênh dâng sát mép bờ, bắt đầu tràn', isSignal: true, explain: 'Triều làm nước sông, kênh dâng cao; khi tràn bờ, phố trũng ngập dù mưa không lớn.' },
       { id: 'cong-trao-nguoc', x: 30, y: 87, label: 'Miệng cống trào nước ngược lên mặt đường', isSignal: true, explain: 'Cống trào ngược cho thấy hệ thống thoát nước không kịp tiêu, nước sẽ còn dâng thêm.' },
-      { id: 'cot-dien-trong-nuoc', x: 57, y: 76, label: 'Cột điện và tủ điện đứng trong vùng ngập', isSignal: true, explain: 'Thiết bị điện trong nước ngập có thể rò điện; cần tránh xa khu vực này.' },
+      { id: 'cot-dien-trong-nuoc', x: 57, y: 76, label: 'Cột điện và tủ điện đứng trong vùng ngập', isSignal: true, explain: 'Khi nước ngập chạm tới thiết bị điện hoặc phần mang điện, điện có thể rò lan trong nước quanh đó. Không phải mọi tủ điện trong vùng ngập đều đang rò, nhưng học sinh không tự nhận biết được tủ nào an toàn — tránh xa tuyệt đối, không chạm vào, báo người lớn hoặc đơn vị điện.' },
       { id: 'den-duong-sang', x: 78, y: 70, label: 'Đèn đường còn sáng', isSignal: false, explain: 'Đèn sáng không cho biết mực nước trên phố đang lên hay xuống.' },
       { id: 'quan-ca-phe', x: 14, y: 72, label: 'Quán cà phê mở cửa đón khách', isSignal: false, explain: 'Quán mở cửa là sinh hoạt thường ngày, không phải dấu hiệu của mực triều.' },
       { id: 'cay-bang', x: 44, y: 70, label: 'Cây bàng lá xanh trước trường', isSignal: false, explain: 'Lá cây xanh không liên quan tới tốc độ ngập của con hẻm.' },
@@ -328,7 +328,7 @@ export const GAME_LESSONS: GameLesson[] = [
       ],
       safetyActions: [
         'Đi trục đường cao, tránh xa cột điện, tủ điện trong vùng ngập; ủng đi mưa không chống được điện.',
-        'Không lội hoặc chạy xe qua nước ngập chưa rõ độ sâu; chờ nơi khô ráo và gọi người lớn.',
+        'Không lội hoặc chạy xe qua đoạn ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu — biết độ sâu không phải điều kiện an toàn, vì sức chảy, miệng cống/hố ga bị nước che và điện rò mới là nguy hiểm. Chờ nơi khô ráo, gọi người lớn; chỉ đi lại khi nước đã rút và người lớn/chính quyền xác nhận tuyến.',
         'Rửa sạch chân tay sau khi tiếp xúc nước ngập; không xả rác xuống cống.',
       ],
       simulationLimit:
@@ -339,10 +339,10 @@ export const GAME_LESSONS: GameLesson[] = [
       options: [
         { id: 'don-rac-cong', label: 'Cùng người lớn dọn rác quanh miệng cống, rãnh thoát trước nhà', icon: '🧹' },
         { id: 'thu-loi-nuoc', label: 'Lội thử qua đoạn ngập để biết độ sâu rồi chỉ đường cho bạn bè', icon: '🦶' },
-        { id: 'cham-tu-dien', label: 'Cùng người lớn kiểm tra tủ điện khi trời mưa xem có rò điện không', icon: '🔌' },
+        { id: 'cham-tu-dien', label: 'Cùng người lớn chạm tay kiểm tra tủ điện khi trời mưa xem có rò điện không', icon: '🔌' },
       ],
       correctOptionId: 'don-rac-cong',
-      why: 'Cống và rãnh thông thoáng giúp nước thoát nhanh hơn. Chỉ dọn khi trời khô, cùng người lớn, không mở nắp cống, không thò tay vào cống, tránh xa thiết bị điện và rửa tay sạch sau khi làm.',
+      why: 'Cống và rãnh thông thoáng giúp nước thoát nhanh hơn. Chỉ dọn khi trời khô, cùng người lớn, không mở nắp cống, không thò tay vào cống, tránh xa thiết bị điện và rửa tay sạch sau khi làm. TUYỆT ĐỐI không chạm vào hay kiểm tra tủ điện khi trời mưa hoặc đang ngập, kể cả cùng người lớn, vì điện rò trong nước không nhìn thấy được; thấy cột điện, tủ điện trong vùng ngập thì tránh xa và báo người lớn hoặc đơn vị điện xử lý. Ủng đi mưa không chống được điện.',
     },
     badgeTitle: 'Người canh triều qua phố',
     sources: [chuaKiemChung('Ngập ở khu trung tâm cũ ven sông Hậu/kênh đô thị Cần Thơ gắn với tổ hợp mưa, triều và thoát nước chậm; không suy cho toàn thành phố hợp nhất.')],
@@ -522,20 +522,20 @@ export const GAME_LESSONS: GameLesson[] = [
     difficulty: 2,
     durationMin: 5,
     learningObjectives: [
-      'Phân biệt xói bờ sông do dòng chảy và xói bờ biển do sóng, triều qua dấu hiệu trong cảnh.',
-      'Đặt cây ngập mặn vào bãi bồi ổn định, đúng cao độ triều, thay vì nơi sóng đánh mạnh nhất.',
-      'Giải thích cây là lá chắn giảm sóng, không phải tường chắn xóa hết rủi ro.',
+      'Phân biệt hai bối cảnh đặt cạnh nhau để so sánh: nửa ven sông/kênh (hàm ếch do dòng chảy khoét chân bờ) và nửa ven biển phía Kiên Giang cũ (sóng, triều bào chân đê, rừng ngập mặn giảm sóng).',
+      'Đặt cây ngập mặn ở nửa ven biển vào bãi bồi ổn định, đúng cao độ triều, thay vì nơi sóng đánh mạnh nhất.',
+      'Giải thích cây là lá chắn giảm sóng ở ven biển và giữ đất mặt bờ ở ven sông, không phải tường chắn xóa hết rủi ro.',
     ],
     intro:
-      'Bối cảnh bài gồm đoạn ven sông/kênh và đoạn ven biển phía Kiên Giang cũ của An Giang hợp nhất; không phải toàn tỉnh đều có bờ biển hay cùng một cơ chế. Sóng và dòng chảy đang bào mòn chân bờ, trong khi đê phía trong bảo vệ ruộng và nhà dân.',
-    watchFor: 'Quan sát toàn cảnh trước khi quyết định: mặt đất, nước, cây cối, nhà cửa và sinh hoạt thường ngày.',
+      'Cảnh học tập này đặt hai bối cảnh cạnh nhau để so sánh, không phải một bờ vừa sông vừa biển: nửa ven sông/kênh, nơi dòng chảy khoét chân bờ thành hàm ếch; và nửa ven biển phía Kiên Giang cũ của An Giang hợp nhất, nơi sóng và triều bào chân đê, hàng cây ngập mặn giúp giảm sóng, không phải toàn tỉnh đều có bờ biển hay cùng một cơ chế; đê phía trong bảo vệ ruộng và nhà dân.',
+    watchFor: 'Quan sát toàn cảnh trước khi quyết định, tách hai nửa cảnh: nửa ven sông/kênh (hàm ếch do dòng chảy) và nửa ven biển phía Kiên Giang cũ (sóng/triều, rừng ngập mặn) — hai bối cảnh đặt cạnh nhau để so sánh, không phải một bờ vừa sông vừa biển.',
     hotspots: [
-      { id: 'ham-ech-bo-song', x: 42, y: 82, label: 'Chân bờ sông bị khoét thành hàm ếch', isSignal: true, explain: 'Dòng chảy sông khoét chân bờ; phần đất phía trên mất chỗ đỡ và dễ sụp từng mảng.' },
-      { id: 'song-danh-chan-de', x: 54, y: 72, label: 'Sóng đánh lộ đất ở chân đê biển', isSignal: true, explain: 'Sóng và triều bào mòn chân đê; đê lộ đất là dấu hiệu lớp bảo vệ phía ngoài đã mỏng.' },
-      { id: 'khoang-trong-rung', x: 70, y: 56, label: 'Khoảng trống trong hàng cây ngập mặn', isSignal: true, explain: 'Chỗ trống trong hàng cây là nơi sóng đi thẳng vào bờ mà không bị giảm lực.' },
-      { id: 'thuyen-ra-khoi', x: 88, y: 58, label: 'Thuyền đang ra khơi buổi sáng', isSignal: false, explain: 'Thuyền ra khơi là sinh hoạt thường ngày, không cho biết bờ đang xói nhanh hay chậm.' },
-      { id: 'co-bien', x: 38, y: 60, label: 'Đàn cò bay trên bãi bồi', isSignal: false, explain: 'Cò bay trên bãi bồi không phải dấu hiệu trực tiếp của xói lở.' },
-      { id: 'nha-dan-trong-de', x: 19, y: 60, label: 'Nhà dân phía trong đê còn nguyên vẹn', isSignal: false, explain: 'Nhà còn nguyên vẹn hôm nay không cho biết chân đê phía ngoài đang bị sóng bào mòn.' },
+      { id: 'ham-ech-bo-song', x: 42, y: 82, label: '[Ven sông] Chân bờ sông bị khoét thành hàm ếch', isSignal: true, explain: '[Ven sông] Dòng chảy sông/kênh khoét chân bờ thành hàm ếch; phần đất phía trên mất chỗ đỡ và dễ sụp từng mảng. Đây là cơ chế ven sông, khác sóng/triều ở nửa ven biển.' },
+      { id: 'song-danh-chan-de', x: 54, y: 72, label: '[Ven biển] Sóng đánh lộ đất ở chân đê biển', isSignal: true, explain: '[Ven biển] Sóng và triều bào mòn chân đê biển phía Kiên Giang cũ; đê lộ đất là dấu hiệu lớp bảo vệ phía ngoài đã mỏng.' },
+      { id: 'khoang-trong-rung', x: 70, y: 56, label: '[Ven biển] Khoảng trống trong hàng cây ngập mặn', isSignal: true, explain: '[Ven biển] Chỗ trống trong hàng cây ngập mặn là nơi sóng biển đi thẳng vào chân đê mà không bị giảm lực.' },
+      { id: 'thuyen-ra-khoi', x: 88, y: 58, label: '[Ven biển] Thuyền đang ra khơi buổi sáng', isSignal: false, explain: '[Ven biển] Thuyền ra khơi là sinh hoạt thường ngày, không cho biết bờ biển đang xói nhanh hay chậm.' },
+      { id: 'co-bien', x: 38, y: 60, label: '[Ven biển] Đàn cò bay trên bãi bồi', isSignal: false, explain: '[Ven biển] Cò bay trên bãi bồi ven biển không phải dấu hiệu trực tiếp của xói lở.' },
+      { id: 'nha-dan-trong-de', x: 19, y: 60, label: '[Ven biển] Nhà dân phía trong đê còn nguyên vẹn', isSignal: false, explain: '[Ven biển] Nhà phía trong đê biển còn nguyên vẹn hôm nay không cho biết chân đê phía ngoài đang bị sóng bào mòn.' },
     ],
     predict: {
       prompt: 'Nếu khoảng trống trong hàng cây ngập mặn cứ để nguyên qua mùa sóng, đoạn bờ sau khoảng trống sẽ thế nào?',
@@ -567,7 +567,7 @@ export const GAME_LESSONS: GameLesson[] = [
     },
     explain: {
       objectiveCauses: [
-        'Đất phù sa và đất mềm ven biển dễ bị dòng chảy, sóng và triều cuốn mất dần.',
+        'Hai cơ chế khác nhau: ở nửa ven sông/kênh, dòng chảy khoét chân bờ thành hàm ếch; ở nửa ven biển, sóng và triều bào mòn chân đê. Đất phù sa và đất mềm ven biển đều dễ bị cuốn mất dần.',
         'Phù sa bồi đắp giảm có thể làm bờ thiếu trầm tích để bù phần đã xói; phía biển còn có sóng theo mùa, dòng ven bờ và triều đưa trầm tích đi nơi khác.',
         'Nước biển dâng theo thời gian làm sóng đánh cao và sâu hơn vào bờ.',
       ],

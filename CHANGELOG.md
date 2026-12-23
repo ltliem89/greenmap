@@ -7,6 +7,30 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.7] — 2026-12-24
+
+### Đã sửa (4 P0 đội Mỹ + 6 P0 đồ họa/tiểu vùng đội ltliem)
+
+- An toàn nước: bỏ cấm có điều kiện "chưa rõ độ sâu" (hở suy luận biết độ
+  sâu thì được qua) ở bài mưa lũ Lạng Sơn và ngập Cần Thơ; cấm tuyệt đối
+  qua đoạn tràn/đường ngập khi nước chảy/dâng kể cả tưởng đã biết độ sâu,
+  cấm ra bờ suối đo độ sâu và chạm/kiểm tra tủ điện khi mưa/ngập kể cả
+  cùng người lớn; explain tủ điện đúng điều kiện nước chạm phần mang điện.
+- An Giang bờ tách rõ hai nửa ven sông/kênh và ven biển Kiên Giang cũ
+  (chữ + cảnh + nhãn hotspot); sụt lún chi tiết lún cùng nền; hạn chọn
+  một tiểu vùng nhất quán, bỏ trộn thốt nốt Bảy Núi với cửa sông.
+- Cần Thơ sạt sửa thành đường ven sông/kênh đô thị trong đê (bỏ khuôn
+  làng nhà sàn/cầu khỉ); mặn hạ lưu Sóc Trăng cũ, nhà trên bờ có cọc, dừa
+  về bờ kênh, lúa cháy mép, bỏ màu tím (nước mặn không màu); ngập rõ
+  sông Hậu/kênh/hẻm trũng/trục cao, ghe trong kênh.
+- Lạng Sơn băng giá bỏ chỏm/dải trắng đọc thành tuyết, sương muối/băng
+  đúng vật; neo SGK Bài 17 và các neo khác gắn nhãn CHƯA KIỂM CHỨNG
+  bản in ngay tại điểm dùng.
+- Vùng chạm hotspot thu 48→44px giảm chồng tâm chạm khung nhỏ, thêm test
+  khoảng cách hotspot và test khóa copy an toàn/neo SGK/tách sông-biển.
+- Nhãn MÔ PHỎNG HỌC TẬP giữ nguyên, không GPS; hiệu quả học tập/điện
+  thoại thật CHƯA ĐO, nguồn 10 bài CHƯA KIỂM CHỨNG.
+
 ## [0.3.6] — 2026-12-24
 
 ### Đã thêm (đồ họa đa dạng, chân thật theo tỉnh/tiểu vùng)

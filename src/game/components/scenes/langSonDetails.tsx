@@ -16,9 +16,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const tr = (x: number, y: number): CSSProperties => ({ transform: `translate(${x}px, ${y}px)` });
 
 /** Cây hồi/quế: tán tháp nhọn nhiều tầng, thân thẳng — cây đặc sản vùng núi Lạng Sơn. */
-function ConicalTree({ x, y, s = 1, leaf = '#4a6b52' }: { x: number; y: number; s?: number; leaf?: string }): ReactNode {
+function ConicalTree({ x, y, s = 1, leaf = '#4a6b52', flip = false }: { x: number; y: number; s?: number; leaf?: string; flip?: boolean }): ReactNode {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <path d="M0 0 V-34" stroke="#5d4037" strokeWidth="5" strokeLinecap="round" />
       <path
         d="M0 -104 L13 -76 L6 -76 L19 -50 L10 -50 L23 -24 L-23 -24 L-10 -50 L-19 -50 L-6 -76 L-13 -76 Z"
@@ -33,26 +33,30 @@ function ConicalTree({ x, y, s = 1, leaf = '#4a6b52' }: { x: number; y: number; 
  * frost: độ phủ băng trắng trên mái 0..1 (cảnh Frost), mặc định không phủ.
  */
 function RammedEarthHouse(
-  { x, y, s = 1, frost = 0 }: { x: number; y: number; s?: number; frost?: number },
+  { x, y, s = 1, frost = 0, wall = '#c8a87e', roof = '#7a5c48' }:
+  { x: number; y: number; s?: number; frost?: number; wall?: string; roof?: string },
 ): ReactNode {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <rect x="-36" y="-46" width="72" height="46" fill="#c8a87e" stroke="#9a7b55" strokeWidth="2" />
+      <rect x="-36" y="-46" width="72" height="46" fill={wall} stroke="#9a7b55" strokeWidth="2" />
       <path d="M-36 -34 h72 M-36 -22 h72 M-36 -11 h72" stroke="#a98a5f" strokeWidth="2.4" opacity="0.8" />
       <rect x="-8" y="-30" width="16" height="30" fill="#4e3a28" />
       <rect x="-28" y="-38" width="13" height="13" fill="#6d5640" />
       <rect x="16" y="-38" width="13" height="13" fill="#6d5640" />
-      <path d="M-48 -44 Q-24 -72 0 -74 Q24 -72 48 -44 Q24 -54 0 -54 Q-24 -54 -48 -44 Z" fill="#7a5c48" />
+      <path d="M-48 -44 Q-24 -72 0 -74 Q24 -72 48 -44 Q24 -54 0 -54 Q-24 -54 -48 -44 Z" fill={roof} />
       <path
         d="M-34 -52 q6 -9 12 -13 M-14 -58 q3 -8 8 -12 M8 -58 q5 -6 10 -9 M26 -54 q6 -5 11 -6"
         fill="none" stroke="#5d4634" strokeWidth="2.4" strokeLinecap="round"
       />
       {frost > 0 && (
-        <path
-          className="gm-scene-anim"
-          d="M-48 -44 Q-24 -72 0 -74 Q24 -72 48 -44 Q24 -54 0 -54 Q-24 -54 -48 -44 Z"
-          fill="#ffffff" opacity={frost}
-        />
+        /* bang gia bam mai: vet trong xam-xanh nam TRONG long mai, doc do doc mai,
+           khong phu trang toan mai (doc thanh tuyet) */
+        <g className="gm-scene-anim" fill="none" stroke="#cfe3ee" strokeLinecap="round" opacity={frost}>
+          <path d="M-38 -50 Q-20 -64 -4 -66" strokeWidth="5" />
+          <path d="M-24 -52 Q-12 -62 2 -64" strokeWidth="3.6" />
+          <path d="M38 -50 Q20 -64 6 -66" strokeWidth="5" />
+          <path d="M24 -52 Q12 -62 -2 -64" strokeWidth="3.6" />
+        </g>
       )}
     </g>
   );
@@ -97,14 +101,14 @@ export function MountainFloodDetails({ t: rawT }: { t: number }): ReactNode {
       />
       {/* nhà trình tường trên sườn đồi trái + rào tre quanh sân */}
       <path d="M12 162 L104 162 L114 180 L4 180 Z" fill="#a08b6d" />
-      <RammedEarthHouse x={58} y={162} s={0.8} />
+      <RammedEarthHouse x={58} y={162} s={0.8} wall="#d3b48c" roof="#8a5a3b" />
       <path
         d="M16 180 v-13 M34 180 v-13 M82 180 v-13 M100 180 v-13 M10 172 h30 M76 172 h30 M10 179 h30 M76 179 h30"
         stroke="#8a7a52" strokeWidth="3.2" strokeLinecap="round"
       />
       {/* cây hồi/quế tán tháp: sườn đồi giữa và ven đường trái */}
-      <ConicalTree x={238} y={218} s={0.8} leaf="#52755a" />
-      <ConicalTree x={118} y={344} s={0.92} />
+      <ConicalTree x={238} y={218} s={0.74} leaf="#52755a" flip />
+      <ConicalTree x={118} y={344} s={0.98} leaf="#435f4e" />
       {/* cột điện bê tông ven đường đèo + dây võng thêm khi mưa gió (t) */}
       <g>
         <path d="M216 374 L222 270 L228 374 Z" fill="#b6bcc2" />
@@ -159,20 +163,20 @@ export function LandslideDetails({ t: rawT }: { t: number }): ReactNode {
         stroke="#5d4630" strokeWidth="3" strokeLinecap="round" opacity="0.85"
       />
       {/* taluy đường cắt: mặt đường phẳng cắt vào sườn + vách đá phân lớp */}
-      <path d="M188 222 L332 222 L332 236 L188 236 Z" fill="#b9a888" />
-      <path d="M188 236 L332 236 L318 286 L202 286 Z" fill="#a8a49b" />
+      <path d="M200 228 L318 228 L318 240 L200 240 Z" fill="#b9a888" opacity="0.9" />
+      <path d="M200 240 L318 240 L308 280 L210 280 Z" fill="#a8a49b" opacity="0.82" />
       <path
-        d="M194 250 h132 M198 264 h124 M202 278 h116"
-        stroke="#8b877d" strokeWidth="3.4" opacity="0.9"
+        d="M206 252 h104 M210 264 h96 M214 274 h88"
+        stroke="#8b877d" strokeWidth="3" opacity="0.8"
       />
       <path
-        d="M228 236 l10 18 l-8 14 l12 18 M282 236 l-8 16 l10 14 l-6 20"
-        fill="none" stroke="#6f6a60" strokeWidth="3.2" strokeLinecap="round"
+        d="M234 240 l8 14 l-6 12 l10 14 M282 240 l-6 13 l8 11 l-5 16"
+        fill="none" stroke="#6f6a60" strokeWidth="3" strokeLinecap="round" opacity="0.85"
       />
       {/* vệt nước rỉ trên vách taluy, đậm dần theo t */}
       <path
         className="gm-scene-anim"
-        d="M246 238 q3 22 -2 44 M300 238 q4 20 0 42"
+        d="M252 242 q3 18 -2 36 M296 242 q3 16 0 34"
         fill="none" stroke="#7c5636" strokeWidth="5" strokeLinecap="round" opacity={lerp(0.15, 0.8, t)}
       />
       {/* rãnh thoát nước mặt sườn dạng bậc, nước chảy mạnh dần theo t */}
@@ -191,19 +195,20 @@ export function LandslideDetails({ t: rawT }: { t: number }): ReactNode {
         d="M8 208 Q70 196 128 206 M14 332 Q110 318 214 330"
         fill="none" stroke="#5f7a63" strokeWidth="2.6" strokeDasharray="7 7" opacity="0.65"
       />
-      <ConicalTree x={36} y={204} s={0.62} />
-      <ConicalTree x={84} y={200} s={0.56} leaf="#52755a" />
-      <ConicalTree x={58} y={330} s={0.78} />
-      <ConicalTree x={208} y={336} s={0.7} leaf="#52755a" />
+      <ConicalTree x={36} y={204} s={0.66} leaf="#435f4e" />
+      <ConicalTree x={84} y={200} s={0.5} leaf="#5d8069" flip />
+      <ConicalTree x={58} y={330} s={0.84} leaf="#52755a" flip />
+      <ConicalTree x={208} y={336} s={0.62} leaf="#46685c" />
       {/* mặt cắt đá vôi nứt ở chân dốc trái: phân lớp + khe nứt */}
-      <path d="M0 450 L0 368 L196 368 L238 450 Z" fill="#9aa5a1" opacity="0.55" />
+      {/* mat cat chan doc thu nho o goc trai-duoi, mo nhe: khong phu che canh/hotspot */}
+      <path d="M0 450 L0 398 L150 398 L182 450 Z" fill="#9aa5a1" opacity="0.38" />
       <path
-        d="M0 392 h212 M0 418 h226"
-        stroke="#75827d" strokeWidth="3.4" opacity="0.7"
+        d="M0 418 h162 M0 436 h172"
+        stroke="#75827d" strokeWidth="3" opacity="0.55"
       />
       <path
-        d="M52 368 l12 26 l-10 22 l14 34 M128 368 l-10 24 l12 20 l-8 38 M186 372 l10 24 l-8 20"
-        fill="none" stroke="#5f6b66" strokeWidth="3.4" strokeLinecap="round" opacity="0.85"
+        d="M44 398 l10 20 l-8 18 l10 14 M108 398 l-8 18 l9 16 l-6 18"
+        fill="none" stroke="#5f6b66" strokeWidth="3" strokeLinecap="round" opacity="0.7"
       />
       {/* đá tảng lăn: chân dốc trái và giữa sườn (bị mảng trượt phủ khi t cao) */}
       <path d="M282 420 L300 392 L330 390 L344 416 L330 434 L296 434 Z" fill="#8f9791" stroke="#6f7a74" strokeWidth="3" />
@@ -226,7 +231,7 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
     <g aria-hidden="true">
       {/* nhà trình tường trên sườn núi trái, mái âm dương phủ băng theo t */}
       <path d="M170 224 L238 224 L244 236 L164 236 Z" fill="#8d9aa5" />
-      <RammedEarthHouse x={203} y={224} s={0.92} frost={lerp(0.1, 0.75, t)} />
+      <RammedEarthHouse x={203} y={224} s={0.92} frost={lerp(0.15, 0.9, t)} wall="#cbb086" roof="#6d5240" />
       {/* củi xếp cạnh nhà trình tường */}
       <g fill="#a97c50" stroke="#7a5636" strokeWidth="2">
         <circle cx="256" cy="216" r="7" /><circle cx="270" cy="216" r="7" />
@@ -254,14 +259,15 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
         d="M388 328 V284 M388 302 L366 278 M388 294 L410 270 M388 284 L378 258 M388 284 L400 256"
         fill="none" stroke="#5d4037" strokeWidth="5" strokeLinecap="round"
       />
-      <g fill="#c98a7a" opacity="0.85">
-        <circle cx="304" cy="272" r="4" /><circle cx="348" cy="264" r="4" /><circle cx="340" cy="250" r="3.6" />
-        <circle cx="368" cy="276" r="4" /><circle cx="408" cy="268" r="4" /><circle cx="400" cy="254" r="3.6" />
+      {/* dao/hong mua ret: canh tro + nu nho mau nau-xam, KHONG cham hong (sai mua) */}
+      <g fill="#8a6b52" opacity="0.9">
+        <circle cx="304" cy="272" r="2.8" /><circle cx="348" cy="264" r="2.8" /><circle cx="340" cy="250" r="2.4" />
+        <circle cx="368" cy="276" r="2.8" /><circle cx="408" cy="268" r="2.8" /><circle cx="400" cy="254" r="2.4" />
       </g>
       <path
         className="gm-scene-anim"
-        d="M302 274 L326 300 L350 266 M366 278 L388 302 L410 270"
-        fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity={ice}
+        d="M308 280 L326 298 M344 272 L330 294 M372 284 L388 300 M404 276 L392 296"
+        fill="none" stroke="#cfe3ee" strokeWidth="3.4" strokeLinecap="round" opacity={ice}
       />
       {/* chuồng trâu quây bạt: mảng bạt phủ sườn mái trái + dây buộc
           (chỉ sườn trái để né tâm hotspot ngay trên nóc chuồng) */}
@@ -273,7 +279,7 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
       <path
         className="gm-scene-anim"
         d="M34 318 L68 300"
-        fill="none" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" opacity={ice}
+        fill="none" stroke="#cfe3ee" strokeWidth="3.4" strokeLinecap="round" opacity={ice}
       />
       {/* luống rau cải phủ nilon che sương (trái) */}
       <path d="M236 436 L242 404 L328 404 L334 436 Z" fill="#8a6b4a" />
@@ -284,7 +290,7 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
       <path
         className="gm-scene-anim"
         d="M240 408 Q285 376 330 408 L330 416 Q285 388 240 416 Z"
-        fill="#e8f2f8" opacity={lerp(0.4, 0.78, t)}
+        fill="#dbe9f2" opacity={lerp(0.35, 0.66, t)}
       />
       {/* luống rau cải phủ nilon (phải, trước hiên nhà) */}
       <path d="M604 440 L610 412 L694 412 L700 440 Z" fill="#8a6b4a" />
@@ -295,7 +301,7 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
       <path
         className="gm-scene-anim"
         d="M608 416 Q651 388 696 416 L696 423 Q651 398 608 423 Z"
-        fill="#e8f2f8" opacity={lerp(0.4, 0.78, t)}
+        fill="#dbe9f2" opacity={lerp(0.35, 0.66, t)}
       />
       {/* củi xếp hiên nhà chính */}
       <g fill="#a97c50" stroke="#7a5636" strokeWidth="2.2">
@@ -312,11 +318,11 @@ export function FrostDetails({ t: rawT }: { t: number }): ReactNode {
         d="M574 300 q10 -14 22 -22 M600 306 V276 M626 300 q-10 -14 -22 -22"
         fill="none" stroke="#5d4634" strokeWidth="3" strokeLinecap="round" opacity="0.55"
       />
-      <path
-        className="gm-scene-anim"
-        d="M552 304 L600 268 L648 304 L636 304 L600 280 L564 304 Z"
-        fill="#ffffff" opacity={lerp(0.1, 0.8, t)}
-      />
+      {/* vet bang trong long mai nha chinh (dinh 600,291; mep 538/662,330), khong phu trang/lo lung */}
+      <g className="gm-scene-anim" fill="none" stroke="#d7e8f2" strokeLinecap="round" opacity={lerp(0.15, 0.85, t)}>
+        <path d="M556 326 L590 304" strokeWidth="5" />
+        <path d="M644 326 L612 304" strokeWidth="5" />
+      </g>
     </g>
   );
 }

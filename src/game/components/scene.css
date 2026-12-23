@@ -1,5 +1,10 @@
 /* GreenMap game — cảnh động SVG/CSS thuần (làn C). Prefix gm-scene- tránh đụng CSS cũ. */
-.gm-scene-wrap { width: 100%; max-width: 100%; box-sizing: border-box; }
+.gm-scene-wrap {
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  /* container để vùng chạm hotspot co theo bề rộng KHUNG CẢNH thật,
+     không chỉ viewport (khung hẹp trong cột desktop vẫn được xử lý) */
+  container-type: inline-size;
+}
 .gm-scene-stage {
   position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
   border-radius: 14px; background: #e2e8f0; box-sizing: border-box;
@@ -26,10 +31,15 @@
   font: 500 13px/1.45 system-ui, sans-serif; overflow-wrap: anywhere;
 }
 /* Hotspot: mọi nút giống hệt nhau trước khi chạm — không màu/nhấp nháy lộ đáp án (P0).
-   Vùng chạm 48x48px (>=44) nhưng vòng visual chỉ 32px (::before) để không che
-   nhân vật/cảnh; nút thật trong suốt. Đã chạm = vòng liền + chấm đặc màu slate
-   trung tính cho MỌI điểm (kể cả điểm nhiễu): chỉ nói "đã ghi nhận", không
-   xanh/đỏ, không dấu tick phán quyết đúng/sai trước hậu quả. */
+   Vùng chạm 48x48px ở khung rộng, thu xuống tối thiểu 44x44px (chuẩn chạm
+   >=44, không xuống thấp hơn) khi khung cảnh <=400px: ở khung 332px, cặp
+   tâm <48px giảm 15 -> 9 cặp <44px (đo trong hotspotSpacing.test.ts).
+   CSS thuần không biết khoảng cách từng cặp nên 9 cặp tâm <44px vẫn chồng
+   một phần; muốn hết hẳn cần SceneStage chọn tâm gần nhất khi chạm (việc
+   điều phối, ngoài file này). Không dùng clip-path: nhãn đã-chạm nằm trong
+   nút sẽ bị cắt. Vòng visual 34px (28px khung hẹp) để không che cảnh; nút
+   thật trong suốt. Đã chạm = vòng liền + chấm đặc màu slate trung tính cho
+   MỌI điểm (kể cả điểm nhiễu): chỉ nói "đã ghi nhận", không xanh/đỏ. */
 .gm-scene-hotspot {
   position: absolute; z-index: 8; width: 48px; height: 48px; min-width: 48px; min-height: 48px;
   transform: translate(-50%, -50%); margin: 0; padding: 0; cursor: pointer;
@@ -120,10 +130,21 @@
 @keyframes gm-scene-pump { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.9); } }
 
 @media (max-width: 400px) {
+  .gm-scene-hotspot { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
   .gm-scene-hotspot::before { width: 28px; height: 28px; }
-  .gm-scene-badge { font-size: 8.5px; padding: 2px 6px; }
-  .gm-scene-province { font-size: 10px; }
+  /* badge/province gọn lại: đáy badge ~20px, vòng visual điểm bị đẩy
+     xuống y=21% (tâm ~39px ở khung 332x187, mép vòng ~25px) không bị che;
+     cả hai pointer-events:none và z-index dưới hotspot nên không chặn chạm */
+  .gm-scene-badge { top: 5px; left: 5px; font-size: 8px; padding: 1px 6px; }
+  .gm-scene-province { top: 5px; right: 5px; font-size: 9.5px; padding: 1px 6px; }
   .gm-scene-caption { font-size: 12.5px; }
+}
+/* Khung cảnh hẹp dù viewport rộng (cột/sidebar): cùng mức tối thiểu 44px. */
+@container (max-width: 400px) {
+  .gm-scene-hotspot { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .gm-scene-hotspot::before { width: 28px; height: 28px; }
+  .gm-scene-badge { top: 5px; left: 5px; font-size: 8px; padding: 1px 6px; }
+  .gm-scene-province { top: 5px; right: 5px; font-size: 9.5px; padding: 1px 6px; }
 }
 /* Reduced-motion: tắt hạt/chuyển động lớn, trạng thái intensity (vị trí tĩnh) vẫn thấy. */
 @media (prefers-reduced-motion: reduce) {

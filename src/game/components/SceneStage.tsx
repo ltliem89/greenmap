@@ -91,13 +91,14 @@ function WaterBody({ y, fill = '#6489a6', fill2 = '#5e8fb0', opacity = 0.92 }: {
     </g>
   );
 }
-function Tree({ x, y, s = 1, lean = 0, leaf = '#4f6d5a', bare = false }: { x: number; y: number; s?: number; lean?: number; leaf?: string; bare?: boolean }) {
+function Tree({ x, y, s = 1, lean = 0, leaf = '#4f6d5a', bare = false, v = 0 }: { x: number; y: number; s?: number; lean?: number; leaf?: string; bare?: boolean; v?: number }) {
+  const cx = [-17, -22, -12][v % 3], cy = [-52, -60, -46][v % 3], r1 = [19, 15, 22][v % 3], r2 = [21, 24, 16][v % 3];
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <g className="gm-scene-anim gm-scene-lean" style={rot(lean)}>
         <path d="M0 0 L-3 -44 M0 -26 L-16 -42 M0 -32 L15 -48" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" fill="none" />
         {!bare && (<>
-          <circle cx="-17" cy="-52" r="19" fill={leaf} /><circle cx="16" cy="-58" r="21" fill={leaf} />
+          <circle cx={cx} cy={cy} r={r1} fill={leaf} /><circle cx={-cx - 1} cy={cy - 6} r={r2} fill={leaf} />
           <circle cx="0" cy="-72" r="23" fill={leaf} opacity="0.92" />
         </>)}
       </g>
@@ -204,7 +205,7 @@ function MountainFlood({ t }: { t: number }): ReactNode {
     <path d="M0 450 L0 90 L250 210 L360 320 L360 450 Z" fill="#8b7355" />
     <path d="M0 450 L0 170 L190 270 L300 360 L300 450 Z" fill="#6d5640" opacity="0.85" />
     <path d="M560 450 L800 200 L800 450 Z" fill="#a8b8a2" opacity="0.8" />
-    <Tree x={90} y={215} s={0.9} /><Tree x={175} y={262} s={0.75} /><Tree x={700} y={300} />
+    <Tree x={90} y={215} s={0.9} leaf="#46685c" v={1} /><Tree x={175} y={262} s={0.72} leaf="#5d7d5a" v={2} /><Tree x={700} y={300} s={1.05} leaf="#4f6d5a" v={1} />
     {/* khe suối đục chảy xuống */}
     <path d="M120 130 L300 330 L360 450 L250 450 L190 320 Z" fill="#9a6b44" opacity="0.55" />
     <g className="gm-scene-flow" stroke="#e7d8c3" strokeWidth="5" strokeLinecap="round" opacity="0.8">
@@ -234,7 +235,7 @@ function MountainFlood({ t }: { t: number }): ReactNode {
 }
 
 function Landslide({ t }: { t: number }): ReactNode {
-  const slide = lerp(0, 92, Math.max(0, t - 0.25) / 0.75); // mảng đất trượt xuống chân dốc
+  const slide = lerp(0, 58, Math.max(0, t - 0.25) / 0.75); // dung truoc tam hoa (464,414)/nuoc-khe (576,392) // mảng đất trượt xuống chân dốc
   return (<>
     <rect width="800" height="450" fill="#e2e8f0" /><Clouds dark={t * 0.85} />
     {/* mặt cắt sườn dốc */}
@@ -245,8 +246,9 @@ function Landslide({ t }: { t: number }): ReactNode {
     <g stroke="#3e2723" strokeWidth="3" fill="none" opacity="0.7">
       <path d="M120 140 q-8 34 -22 48 M120 140 q4 36 18 52 M250 150 q-6 32 -20 46 M250 150 q6 34 20 48" />
     </g>
-    <Tree x={120} y={142} lean={lerp(0, 15, t)} /><Tree x={252} y={152} s={0.9} lean={lerp(0, 19, t)} />
-    <Tree x={398} y={238} s={0.8} lean={lerp(0, 24, t)} />
+    <Tree x={120} y={142} s={1.02} leaf="#46685c" v={1} lean={lerp(0, 15, t)} />
+    <Tree x={252} y={152} s={0.82} leaf="#5d7d5a" v={2} lean={lerp(0, 19, t)} />
+    <Tree x={398} y={238} s={0.68} leaf="#52755a" v={0} lean={lerp(0, 24, t)} />
     {/* vết nứt đỉnh dốc mở dần */}
     <g transform="translate(300 140)"><Crack t={t} w={5} d="M0 0 l16 26 l-10 22 l20 30 l-8 26" /></g>
     <g transform="translate(352 178)"><Crack t={t} w={3.4} d="M0 0 l12 20 l-8 18 l14 22" /></g>
@@ -260,7 +262,7 @@ function Landslide({ t }: { t: number }): ReactNode {
     <ellipse className="gm-scene-anim" cx="575" cy="392" rx={lerp(26, 92, t)} ry="13" fill="#9a6b44" opacity={lerp(0.25, 0.9, t)} />
     <rect x="520" y="380" width="280" height="70" fill="#b49a7e" />
     <path d="M540 418 h240" stroke="#f8fafc" strokeWidth="6" strokeDasharray="26 18" opacity={lerp(1, 0.25, t)} />
-    <House x={652} y={380} s={0.9} lean={lerp(0, 2.2, t)} />
+    <House x={652} y={380} s={0.9} wall="#f3e9d2" roof="#8a5a3b" lean={lerp(0, 2.2, t)} />
     {/* xa chân dốc: mép phải đường, ngoài vùng mảng trượt/vũng đục */}
     <LandslideDetails t={t} />
     <People x={738} y={384} t={t} variant={1} flip umbrella={t > 0.45} />
@@ -269,35 +271,49 @@ function Landslide({ t }: { t: number }): ReactNode {
 }
 
 function Frost({ t }: { t: number }): ReactNode {
-  const ice = lerp(0.12, 1, t);
+  const ice = lerp(0.12, 1, t); // bang gia: vet trong/xam-xanh bam be mat, KHONG phai tuyet phu trang dinh
   return (<>
     <rect width="800" height="450" fill={t > 0.55 ? '#c7d8ea' : '#dcebf5'} /><Clouds dark={t * 0.4} y={44} />
     <path d="M-40 450 L240 90 L470 450 Z" fill="#7d94a8" />
     <path d="M300 450 L560 130 L820 450 Z" fill="#93aabd" />
-    {/* lớp băng mỏng bám sườn núi — không phải tuyết phủ đỉnh */}
-    <g fill="#ffffff" opacity={ice}>
-      <path d="M240 90 L196 150 L224 140 L240 162 L258 138 L286 152 Z" />
-      <path d="M560 130 L524 182 L548 172 L560 190 L574 170 L598 184 Z" />
+    {/* vet bang bam suon nui râm (duoi dinh, lech mot ben) — khong chom trang tren dinh */}
+    <g fill="#cfe3ee" opacity={ice * 0.75}>
+      <path d="M206 168 q26 -10 44 4 q-20 12 -44 8 Z" />
+      <path d="M232 214 q30 -8 48 6 q-24 12 -48 6 Z" />
+      <path d="M516 222 q28 -8 46 6 q-22 12 -46 6 Z" />
+      <path d="M548 268 q32 -8 50 8 q-26 12 -50 6 Z" />
     </g>
-    {/* ruộng bậc thang phủ băng */}
+    {/* ruộng bậc thang: vệt băng mỏng trong bám mép ruộng, không dải trắng phủ */}
     {[0, 1, 2].map((i) => (
       <g key={i}>
         <path d={`M${30 + i * 26} ${348 + i * 34} h${300 - i * 44} l22 26 h-${322 - i * 44} Z`} fill="#a8b8a2" />
-        <path className="gm-scene-anim" d={`M${30 + i * 26} ${348 + i * 34} h${300 - i * 44} l10 12 h-${310 - i * 44} Z`}
-          fill="#ffffff" opacity={ice} />
+        <path className="gm-scene-anim" d={`M${44 + i * 26} ${352 + i * 34} h${120 - i * 20} M${210 + i * 10} ${356 + i * 34} h${70 - i * 14}`}
+          fill="none" stroke="#d7e8f2" strokeWidth="5" strokeLinecap="round" opacity={ice * 0.8} />
       </g>
     ))}
-    <rect x="0" y="424" width="800" height="26" fill="#ffffff" opacity={lerp(0.35, 1, t)} />
-    <House x={600} y={392} s={1.1} roof="#7c3aed" />
-    <path className="gm-scene-anim" d="M546 306 L600 264 L654 306 L640 306 L600 276 L560 306 Z" fill="#ffffff" opacity={ice} />
+    {/* mặt đất lạnh: nền xám-xanh nhạt + vệt sương muối trên cỏ (khác băng giá trên mái/cành) */}
+    <rect x="0" y="424" width="800" height="26" fill="#b9c9c2" opacity={lerp(0.5, 0.9, t)} />
+    <g stroke="#eef6fb" strokeWidth="3.4" strokeLinecap="round" opacity={ice}>
+      <path d="M150 366 q3 -12 -3 -20 M172 368 q2 -13 -4 -22 M214 366 q4 -11 10 -17 M120 392 q3 -10 -2 -17" fill="none" />
+    </g>
+    <House x={600} y={392} s={1.1} wall="#f3e9d2" roof="#7a5c48" />
+    {/* băng mái khớp đúng trong tam giác mái nhà chính (đỉnh 600,291; mép 538/662,330):
+        vệt trong xám-xanh dọc theo độ dốc mái, không phủ trắng, không lơ lửng trên mái */}
+    <g className="gm-scene-anim" fill="none" stroke="#cfe3ee" strokeLinecap="round" opacity={ice}>
+      <path d="M562 322 L594 302" strokeWidth="7" />
+      <path d="M580 326 L604 310" strokeWidth="5" />
+      <path d="M638 322 L606 302" strokeWidth="7" />
+      <path d="M620 326 L600 312" strokeWidth="5" />
+    </g>
     {/* khói bếp mỏng dần khi rét sâu */}
-    <g className="gm-scene-anim" fill="#f8fafc" opacity={lerp(0.85, 0.25, t)}>
+    <g className="gm-scene-anim" fill="#eef2f5" opacity={lerp(0.8, 0.25, t)}>
       <circle cx="648" cy="272" r="11" /><circle cx="664" cy="250" r="15" /><circle cx="686" cy="224" r="19" />
     </g>
-    <Tree x={462} y={398} bare /><Tree x={712} y={400} s={0.9} bare />
-    <g fill="#ffffff" opacity={ice}>
-      <circle cx="446" cy="330" r={lerp(3, 10, t)} /><circle cx="480" cy="322" r={lerp(3, 11, t)} />
-      <circle cx="698" cy="338" r={lerp(3, 9, t)} /><circle cx="728" cy="330" r={lerp(3, 10, t)} />
+    <Tree x={462} y={398} bare /><Tree x={712} y={400} s={0.9} bare v={2} />
+    {/* băng bám cành: vệt mỏng xám-xanh dọc cành, không cục trắng như tuyết đọng */}
+    <g fill="none" stroke="#cfe3ee" strokeLinecap="round" opacity={ice}>
+      <path d="M448 356 L462 330 M476 350 L462 326" strokeWidth="4" />
+      <path d="M700 362 L712 340 M726 356 L714 334" strokeWidth="3.6" />
     </g>
     {/* chuồng trâu */}
     <g transform="translate(96 392)">
@@ -308,12 +324,12 @@ function Frost({ t }: { t: number }): ReactNode {
       <path d="M30 -46 q-10 -12 -20 -10 M46 -46 q10 -12 20 -10" stroke="#cbd5e1" strokeWidth="4" fill="none" strokeLinecap="round" />
       <path d="M-22 -8 v10 M22 -8 v10" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
     </g>
-    {/* chậu nước đóng băng */}
+    {/* vũng nước đóng băng mỏng (hotspot bang-vung-nuoc 392,414) */}
     <ellipse cx="392" cy="424" rx="34" ry="10" fill="#64748b" />
-    <ellipse className="gm-scene-anim" cx="392" cy="421" rx={lerp(10, 30, t)} ry="7" fill="#e0f2fe" opacity={ice} />
+    <ellipse className="gm-scene-anim" cx="392" cy="421" rx={lerp(10, 30, t)} ry="7" fill="#cfe3ee" opacity={ice} />
     <FrostDetails t={t} />
     <People x={498} y={400} t={t} variant={2} coat />
-    {/* băng giá bám cành/mái/đường — không vẽ tuyết rơi để khỏi lẫn sương muối/băng giá */}
+    {/* băng giá bám cành/mái — không tuyết rơi, không phủ trắng đỉnh để khỏi lẫn sương muối/băng giá */}
   </>);
 }
 
@@ -451,12 +467,17 @@ function Salinity({ t }: { t: number }): ReactNode {
     <rect x="292" y="316" width="508" height="18" fill="#7fae7a" />
     {/* lưỡi mặn dưới đất lan ngang */}
     <g className="gm-scene-anim gm-scene-grow-l" style={scl(tongue, 1)}>
-      <path d="M196 386 Q420 356 760 392 L760 436 Q420 452 196 432 Z" fill="#c4b5fd" opacity="0.85" />
-      <path d="M196 400 Q420 376 720 404" fill="none" stroke="#7c3aed" strokeWidth="5" strokeDasharray="16 12" opacity="0.75" />
+      <path d="M196 386 Q420 356 760 392 L760 436 Q420 452 196 432 Z" fill="#8fa8a0" opacity="0.8" />
+      <path d="M196 400 Q420 376 720 404" fill="none" stroke="#5f7a72" strokeWidth="5" strokeDasharray="16 12" opacity="0.8" />
     </g>
     {/* nước mặn tràn mặt ruộng khi cao */}
     <rect className="gm-scene-anim" x="292" y="330" width="508" height="16" fill="#7fb0cc" opacity={lerp(0, 0.75, Math.max(0, t - 0.45) / 0.55)} />
     <RiceField x={330} y={330} w={300} t={t} yellow />
+    {/* nhan mo phong: nuoc lo khong mau, chi dat am xam-xanh + chu chi ro */}
+    <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="15" fill="#334155" textAnchor="middle">
+      <rect x="204" y="410" width="216" height="28" rx="14" fill="#ffffff" opacity="0.92" stroke="#64748b" strokeWidth="1.6" />
+      <text x="312" y="429">Đất ẩm nước lợ (mô phỏng)</text>
+    </g>
     <House x={706} y={318} s={0.9} roof="#0f766e" />
     {/* chum nước ngọt cạn dần */}
     <g transform="translate(636 392)">
@@ -470,42 +491,62 @@ function Salinity({ t }: { t: number }): ReactNode {
 }
 
 function CoastalErosion({ t }: { t: number }): ReactNode {
-  const waveY = lerp(26, -34, t), eat = lerp(0.15, 1, t); // sóng cao + bờ bị ăn sâu
+  // P0 0.3.7: hai boi canh KHAC nhau cua cung tinh, tach thanh hai nua co vach chia
+  // + nhan chu (ve o CoastalDetails, lop tren cung cua canh): trai Ven song/kenh
+  // (ham-ech 336,369; nha 152,270; co 304,270), phai Ven bien Kien Giang cu
+  // (song-chan-de 432,324; khoang-trong 560,252; thuyen 704,261). Vach chia x=378..390
+  // nam giua ham-ech va song-chan-de; co-bien (304) bat buoc o phia song cua moi vach
+  // thang dung tach ham/song — co bay tren bai boi ven song, ghi ro o bao cao.
+  const waveY = lerp(18, -26, t);
   return (<>
     <rect width="800" height="450" fill="#dceef5" /><Clouds dark={t * 0.35} y={48} />
-    <circle cx="92" cy="64" r="30" fill="#fbbf24" opacity="0.85" />
-    {/* biển phải */}
-    <rect x="400" y="226" width="400" height="224" fill="#4f86a8" />
+    <circle cx="92" cy="64" r="28" fill="#fbbf24" opacity="0.85" />
+    {/* ===== NUA TRAI: VEN SONG/KENH ===== */}
+    {/* bo xa + hang cay ven song (ban/mam mo xa) */}
+    <path d="M0 252 V226 Q90 206 190 216 Q300 228 378 214 V252 Z" fill="#7fae7a" opacity="0.8" />
+    <g fill="#4f7d5b" opacity="0.85">
+      <circle cx="36" cy="208" r="20" /><circle cx="96" cy="200" r="24" /><circle cx="162" cy="206" r="21" />
+      <circle cx="232" cy="202" r="23" /><circle cx="322" cy="206" r="20" />
+    </g>
+    {/* dong ruong/nen dat phia trong bo song */}
+    <path d="M0 252 H378 V310 Q190 294 0 312 Z" fill="#a8c69a" />
+    {/* mat cat bo song: than dat + co tren mat bo (nha/nguoi tren mat bo, trong de) */}
+    <path d="M0 450 V312 Q190 294 378 308 V450 Z" fill="#b49a7e" />
+    <path d="M0 312 Q190 294 378 308 L378 324 Q190 310 0 328 Z" fill="#7fae7a" />
+    <path d="M0 356 Q170 344 378 354" fill="none" stroke="#9a7b55" strokeWidth="4" opacity="0.6" />
+    {/* ham ech: khoet vao chan bo quanh tam hotspot 336,369 + re lo dangling */}
+    <path className="gm-scene-anim" d="M378 336 Q328 328 310 358 Q324 392 378 398 Z"
+      fill="#6d4c36" opacity={lerp(0.45, 0.9, t)} />
+    <path d="M296 314 q-2 18 -8 28 M330 312 q0 16 -5 26 M362 314 q2 14 -2 24"
+      fill="none" stroke="#5d4037" strokeWidth="3.4" strokeLinecap="round" opacity="0.8" />
+    <path className="gm-scene-anim" d="M352 310 l8 16 l-7 13" fill="none" stroke="#3e2723"
+      strokeWidth="3.4" strokeLinecap="round" opacity={lerp(0.3, 1, t)} />
+    {/* dong chay song o chan bo (tien canh trai): nuoc + vet chay + luc binh o details */}
+    <path d="M0 450 V400 Q120 384 240 396 Q322 404 378 394 V450 Z" fill="#6489a6" opacity="0.96" />
+    <g className="gm-scene-flow" fill="none" stroke="#dbeafe" strokeWidth="4.4" strokeLinecap="round" opacity="0.8">
+      <path d="M26 418 q34 -8 68 0 M150 432 q34 -8 68 0" />
+    </g>
+    {/* ===== NUA PHAI: VEN BIEN (KIEN GIANG CU) ===== */}
+    {/* mat bien tu chan troi 226 den tien canh, chi trong nua phai */}
+    <rect x="390" y="226" width="410" height="224" fill="#4f86a8" />
     <g className="gm-scene-anim" style={tr(0, waveY)}>
-      <WaterBody y={244} fill="#8fc3dd" fill2="#4f86a8" />
-      {/* sóng cuộn vỗ bờ, to theo intensity */}
-      <g className="gm-scene-anim gm-scene-grow-r" style={scl(lerp(0.55, 1.45, t), lerp(0.6, 1.5, t))}>
-        <path d="M470 300 q-58 -64 8 -92 q54 -22 66 26 q8 34 -28 40 q-30 4 -32 -24" fill="none" stroke="#f0f9ff" strokeWidth="17" strokeLinecap="round" />
-      </g>
+      <path className="gm-scene-wave-a" d="M390 244 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V282 H390 Z"
+        fill="#8fc3dd" opacity="0.85" />
     </g>
-    {/* bãi/bờ cát bị xói lõm */}
-    <path d="M0 450 L0 286 L420 286 Q470 340 430 450 Z" fill="#e7d8b8" />
-    <path className="gm-scene-anim gm-scene-grow-r" style={scl(eat, 1)}
-      d="M420 286 Q486 348 430 450 L470 450 Q520 340 452 286 Z" fill="#4f86a8" opacity="0.9" />
-    <rect x="0" y="268" width="436" height="20" fill="#7fae7a" />
-    {/* rừng ngập mặn: rễ chùm giữ sóng */}
-    {[452, 512, 572].map((x, i) => (
-      <g key={x} transform={`translate(${x} ${392 - i * 8})`}>
-        <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 9 + i * 3, t))}>
-          <path d="M0 -52 L-26 6 M0 -52 L0 8 M0 -52 L26 6 M0 -52 V-96" stroke="#5d4037" strokeWidth="7" strokeLinecap="round" fill="none" />
-          <circle cx="-24" cy="-104" r="24" fill="#2f7d5b" /><circle cx="22" cy="-110" r="26" fill="#359268" />
-          <circle cx="0" cy="-128" r="27" fill="#2f7d5b" />
-        </g>
-      </g>
-    ))}
-    <House x={148} y={270} s={1} stilts roof="#0f766e" lean={lerp(0, 2.6, t)} />
-    <g transform="translate(330 270)"><Crack t={t} w={4} d="M0 0 l-12 22 l10 18 l-14 24" /></g>
-    {/* phía trong đê, xa khoảng trống hàng cây và mép xói */}
+    {/* than de bien sat vach chia: mat de co + suon dat xuong chan de 432,324 */}
+    <path d="M390 450 V252 L448 252 L488 342 L472 450 Z" fill="#8b7355" />
+    <path d="M390 252 H448 L462 280 H390 Z" fill="#7fae7a" />
+    <path d="M448 252 L488 342" fill="none" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+    {/* dat lo o chan de (duoi tam hotspot song-danh) */}
+    <ellipse className="gm-scene-anim" cx="456" cy="376" rx={lerp(20, 36, t)} ry="13" fill="#a58e74" opacity={lerp(0.5, 0.95, t)} />
+    {/* song cuon tien canh phai, to theo intensity, khong che khoang-trong/thuyen */}
+    <g className="gm-scene-anim gm-scene-grow-r" style={scl(lerp(0.6, 1.25, t), lerp(0.65, 1.3, t))}>
+      <path d="M648 404 q-44 -48 6 -70 q42 -17 51 20 q6 26 -22 31 q-23 3 -24 -18"
+        fill="none" stroke="#f0f9ff" strokeWidth="14" strokeLinecap="round" />
+    </g>
     <CoastalDetails t={t} />
-    <People x={252} y={270} t={t} variant={3} />
-    <g className="gm-scene-flow" fill="#ffffff" opacity="0.9">
-      <circle cx="640" cy="356" r="6" /><circle cx="700" cy="392" r="5" /><circle cx="606" cy="410" r="5" />
-    </g>
+    {/* nguoi quan sat tren mat bo phia trong de song, xa ham ech/mep bo nut */}
+    <People x={66} y={314} t={t} variant={3} />
   </>);
 }
 
@@ -517,14 +558,17 @@ function Subsidence({ t }: { t: number }): ReactNode {
     <rect x="612" y="238" width="188" height="212" fill="#5e8fb0" />
     <WaterBody y={254} fill="#7fb0cc" fill2="#5e8fb0" />
     {/* tầng đất + nước ngầm tụt */}
-    <rect x="0" y="300" width="612" height="150" fill="#a58e74" />
-    <rect x="0" y="356" width="612" height="94" fill="#8b7355" />
-    <g className="gm-scene-anim" style={tr(0, lerp(0, 34, t))}>
-      <path d="M0 392 Q200 372 420 390 T612 386 V450 H0 Z" fill="#6489a6" opacity="0.85" />
+    {/* tang dat cat chi o dai duoi (338-450): san/rao/chai/gieng/duong o details
+        nam tren mat dat phia tren, khong nam trong long dat */}
+    <rect x="0" y="338" width="612" height="112" fill="#a58e74" />
+    <rect x="0" y="392" width="612" height="58" fill="#8b7355" />
+    <g className="gm-scene-anim" style={tr(0, lerp(0, 22, t))}>
+      <path d="M0 418 Q200 402 420 416 T612 412 V450 H0 Z" fill="#6489a6" opacity="0.85" />
     </g>
     {/* khối mặt đất lún: nhà, sân, đê */}
     <g className="gm-scene-anim" style={tr(0, sink)}>
       <rect x="0" y="282" width="612" height="20" fill="#7fae7a" />
+      <rect x="0" y="302" width="612" height="36" fill="#d9c9a8" />
       <House x={232} y={284} s={1.12} lean={lerp(0, 4.2, t)} />
       <g transform="translate(276 238)"><Crack t={t} w={3.6} d="M0 0 l14 18 l-10 16 l16 20" /></g>
       <path d="M452 284 L520 226 L588 284 Z" fill="#8b7355" />
@@ -551,9 +595,9 @@ function Subsidence({ t }: { t: number }): ReactNode {
       </g>
     </g>
     {/* bệ bê tông cao cạnh cột mốc: KHÔNG lún theo khối đất, xa nhà nứt */}
-    <rect x="78" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    <rect x="42" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
     <SubsidenceDetails t={t} />
-    <People x={140} y={298} t={t} variant={0} />
+    <People x={104} y={298} t={t} variant={0} />
   </>);
 }
 
@@ -618,15 +662,15 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
     </g>
     <g transform="translate(486 300)">
       <rect x="-38" y="-52" width="76" height="52" rx="7" fill="#f8fafc" stroke="#94a3b8" strokeWidth="2.4" />
-      <path d="M-46 -50 L0 -84 L46 -50 Z" fill="#7c3aed" />
+      <path d="M-46 -50 L0 -84 L46 -50 Z" fill="#0f766e" />
       <g className="gm-scene-pump"><rect x="-20" y="-38" width="40" height="30" rx="6" fill="#b44c00" /></g>
       <path d="M-38 -14 q-52 10 -66 52" fill="none" stroke="#334155" strokeWidth="9" strokeLinecap="round" />
     </g>
     {/* đồng + nhà phía trong đê, nước mưa úng dâng */}
     <rect x="492" y="330" width="308" height="120" fill="#a58e74" />
     <rect x="492" y="316" width="308" height="16" fill="#7fae7a" />
-    <RiceField x={516} y={330} w={170} t={t * 0.7} yellow />
-    <House x={728} y={318} s={0.92} stilts roof="#7c3aed" />
+    <RiceField x={516} y={330} w={170} t={t * 0.7} yellow={false} />
+    <House x={728} y={318} s={0.92} stilts roof="#b45309" />
     <g className="gm-scene-anim" style={tr(0, innerY)}>
       <path className="gm-scene-wave-a" d="M412 404 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V470 H412 Z"
         fill="#6489a6" opacity={lerp(0.45, 0.93, t)} />
@@ -638,7 +682,7 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
     <rect x="566" y="310" width="150" height="12" rx="5" fill="#7fae7a" />
     <path d="M566 322 H716 L700 348 H582 Z" fill="#a58e74" />
     <TideRainDetails t={t} />
-    <People x={640} y={312} t={t} variant={2} flip umbrella={t > 0.2} />
+    <People x={608} y={312} t={t} variant={2} flip umbrella={t > 0.2} />
     <Rain t={t} />
   </>);
 }
@@ -663,7 +707,7 @@ type ObjKind =
   | 'bird' | 'frost' | 'ice' | 'buffalo' | 'sun' | 'dog' | 'cat' | 'smoke' | 'drain'
   | 'sluice' | 'electric' | 'lamp' | 'lantern' | 'cafe' | 'house' | 'undercut' | 'boat'
   | 'rice' | 'jar' | 'fish' | 'cloud' | 'wave-dike' | 'gap-trees' | 'gate' | 'puddle'
-  | 'plane' | 'kite' | 'chickens' | 'leak' | 'generic';
+  | 'plane' | 'kite' | 'chickens' | 'leak' | 'egret' | 'generic';
 export function kindFromHotspot(h: SceneHotspot): ObjKind {
   const s = `${h.id} ${h.label ?? ''}`.toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -679,7 +723,8 @@ export function kindFromHotspot(h: SceneHotspot): ObjKind {
   if (has('suong-muoi', 'suong muoi')) return 'frost';
   if (has('den-long', 'den long')) return 'lantern';
   if (has('den-duong', 'den duong')) return 'lamp';
-  if (has('chim', 'co-bien', 'dan-co', 'dan co')) return 'bird';
+  if (has('co-bien', 'dan-co', 'dan co')) return 'egret';
+  if (has('chim')) return 'bird';
   if (has('ca-nhay', 'ca nhay')) return 'fish';
   if (has('ghe', 'thuyen')) return 'boat';
   if (has('cho-', 'cho ', 'chu-cho', 'chu cho')) return 'dog';
@@ -775,8 +820,22 @@ function HotspotObject({ h }: { h: SceneHotspot }) {
         <ellipse cx="-8" cy="-18" rx="17" ry="11" fill="#7d94a8" {...OUT} />
         <circle cx="7" cy="-26" r="8" fill="#93aabd" {...OUT} />
         <path d="M14 -26 l11 3 l-11 4 M-24 -20 l-12 -6 M-6 -12 v8 M2 -12 v8" fill="none" {...OUT} /></>);
+      case 'egret': return (<>
+        {/* dan co trang bay tren bai boi: canh vo, co cong, chan duoi thang */}
+        <g fill="#f8fafc" {...OUT}>
+          <ellipse cx="-10" cy="2" rx="19" ry="9" />
+          <path d="M-24 -2 Q-34 -22 -16 -26 Q-6 -16 -8 -4 Z" />
+          <path d="M4 -4 Q16 -24 30 -20 Q22 -6 10 0 Z" />
+        </g>
+        <path d="M6 -2 q10 -8 16 -4 M-26 6 l-12 8 M-20 9 l-9 9" fill="none" {...OUT} strokeWidth="3.2" />
+        <path d="M22 -6 l12 2 l-11 4" fill="#d97706" {...OUT} strokeWidth="2" />
+        <g fill="#f8fafc" {...OUT} strokeWidth="2">
+          <ellipse cx="-24" cy="24" rx="11" ry="5.4" />
+          <path d="M-32 22 q-6 -12 3 -15 q6 6 3 13 Z" />
+        </g>
+        <path d="M-14 22 q7 -5 11 -2 M-34 27 l-8 5" fill="none" {...OUT} strokeWidth="2.6" /></>);
       case 'frost': return (<>
-        <path d="M-36 20 Q0 6 36 20 V28 H-36 Z" fill="#eef6fb" {...OUT} />
+        <path d="M-36 20 Q0 6 36 20 V28 H-36 Z" fill="#cfe3d8" {...OUT} />
         <path d="M-26 18 q4 -18 -4 -28 M-8 16 q2 -20 -4 -32 M12 16 q4 -18 12 -26 M26 18 q2 -14 8 -20"
           fill="none" stroke="#7fae7a" strokeWidth="4.4" strokeLinecap="round" />
         <g fill="#ffffff" stroke="#b6c2cf" strokeWidth="1.4">

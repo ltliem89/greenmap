@@ -320,3 +320,126 @@ test('Action options do not leak via "người lớn/thầy cô" keyword (0.3.5)
     assert.ok(lesson.watchFor.includes('toàn cảnh'), `${lesson.id}: watchFor must stay neutral`);
   }
 });
+
+test('P0 đội Mỹ 0.3.7: cấm đo độ sâu bờ suối / chạm tủ điện kể cả cùng người lớn', () => {
+  // P0-1 ls-mua-lu: why + safetyActions cấm tuyệt đối đo độ sâu tại bờ suối.
+  const flood = byId('ls-mua-lu');
+  assert.ok(flood, 'ls-mua-lu exists');
+  const floodWhy = flood.actionMission.why;
+  assert.ok(
+    floodWhy.includes('TUYỆT ĐỐI không ra bờ suối đo độ sâu kể cả cùng người lớn'),
+    `ls-mua-lu why must ban measuring depth at the stream bank even with an adult: "${floodWhy}"`
+  );
+  assert.ok(floodWhy.includes('khi nước đang dâng hoặc đang chảy'), 'ls-mua-lu why: ban applies while water rises/flows');
+  assert.ok(
+    floodWhy.includes('không đo được bằng mắt hay thước tại chỗ'),
+    'ls-mua-lu why: depth/current cannot be measured by eye or ruler on site'
+  );
+  assert.ok(
+    flood.explain.safetyActions.some((a) => a.includes('không ra bờ suối đo độ sâu hay lội thử, kể cả cùng người lớn')),
+    'ls-mua-lu safetyActions: absolute ban on measuring/wading even with an adult'
+  );
+  const floodCorrect = flood.actionMission.options.find((o) => o.id === flood.actionMission.correctOptionId);
+  assert.ok(floodCorrect && !/đo thử|đo độ sâu|lội/.test(floodCorrect.label), 'ls-mua-lu correct action must not suggest measuring/wading');
+
+  // P0-3 ct-ngap-do-thi: why cấm chạm/kiểm tra tủ điện khi mưa/ngập kể cả cùng người lớn.
+  const urban = byId('ct-ngap-do-thi');
+  assert.ok(urban, 'ct-ngap-do-thi exists');
+  const urbanWhy = urban.actionMission.why;
+  assert.ok(
+    urbanWhy.includes('TUYỆT ĐỐI không chạm vào hay kiểm tra tủ điện khi trời mưa hoặc đang ngập, kể cả cùng người lớn'),
+    `ct-ngap-do-thi why must ban touching/checking electrical cabinets in rain/flood even with an adult: "${urbanWhy}"`
+  );
+  assert.ok(urbanWhy.includes('tránh xa và báo người lớn hoặc đơn vị điện'), 'ct-ngap-do-thi why: keep away, report to adult/power utility');
+  assert.ok(
+    urban.explain.safetyActions.some((a) => a.includes('ủng đi mưa không chống được điện')),
+    'ct-ngap-do-thi safetyActions: rain boots do not protect against electricity'
+  );
+});
+
+test('P0 đội Mỹ 0.3.7: ag-sat-bo-bien tách nửa ven sông / ven biển, hotspot gắn nhãn', () => {
+  const coastal = byId('ag-sat-bo-bien');
+  assert.ok(coastal, 'ag-sat-bo-bien exists');
+  for (const [name, text] of [
+    ['intro', coastal.intro],
+    ['watchFor', coastal.watchFor],
+    ['learningObjectives', coastal.learningObjectives.join(' ')],
+  ] as const) {
+    assert.ok(text.includes('hai bối cảnh') && text.includes('so sánh'), `ag-sat-bo-bien ${name}: two contexts side by side for comparison`);
+    assert.ok(text.includes('ven sông'), `ag-sat-bo-bien ${name}: riverbank half named`);
+    assert.ok(text.includes('ven biển') && text.includes('Kiên Giang cũ'), `ag-sat-bo-bien ${name}: coastal half (former Kien Giang) named`);
+  }
+  assert.ok(coastal.intro.includes('không phải một bờ vừa sông vừa biển'), 'ag-sat-bo-bien intro: not one shore that is both river and sea');
+  assert.ok(coastal.watchFor.includes('không phải một bờ vừa sông vừa biển'), 'ag-sat-bo-bien watchFor: not one shore that is both river and sea');
+  assert.ok(coastal.intro.includes('hàm ếch') && coastal.intro.includes('rừng ngập mặn') || coastal.intro.includes('cây ngập mặn'), 'ag-sat-bo-bien intro: ham-ech (river) vs mangrove (coast)');
+  for (const h of coastal.hotspots) {
+    assert.ok(
+      h.label.startsWith('[Ven sông]') || h.label.startsWith('[Ven biển]'),
+      `ag-sat-bo-bien/${h.id} label must carry [Ven sông]/[Ven biển] tag: "${h.label}"`
+    );
+    assert.ok(
+      h.explain.startsWith('[Ven sông]') || h.explain.startsWith('[Ven biển]'),
+      `ag-sat-bo-bien/${h.id} explain must carry [Ven sông]/[Ven biển] tag`
+    );
+    assert.equal(
+      h.label.slice(0, h.label.indexOf(']') + 1),
+      h.explain.slice(0, h.explain.indexOf(']') + 1),
+      `ag-sat-bo-bien/${h.id} label/explain tags must match`
+    );
+  }
+  const byHotspot = new Map(coastal.hotspots.map((h) => [h.id, h]));
+  assert.ok(byHotspot.get('ham-ech-bo-song')?.label.startsWith('[Ven sông]'), 'ham-ech hotspot is riverbank');
+  for (const id of ['song-danh-chan-de', 'khoang-trong-rung']) {
+    assert.ok(byHotspot.get(id)?.label.startsWith('[Ven biển]'), `${id} hotspot is coastal`);
+  }
+});
+
+test('P0 đội Mỹ 0.3.7: mọi neo SGK trong greenmapData có nhãn CHƯA KIỂM CHỨNG bản in', async () => {
+  const { LOCAL_ASSIGNMENTS } = await import('../data/greenmapData');
+  const label = '(neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang)';
+  assert.ok(LOCAL_ASSIGNMENTS.length >= 1, 'assignments exist');
+  for (const a of LOCAL_ASSIGNMENTS) {
+    assert.ok(a.sgkAnchor.includes(label), `${a.id}: sgkAnchor missing unverified-print label: "${a.sgkAnchor}"`);
+  }
+  const bai17 = LOCAL_ASSIGNMENTS.find((a) => a.sgkAnchor.includes('Bài 17'));
+  assert.ok(bai17, 'Bài 17 anchor exists');
+  assert.ok(
+    bai17.sgkAnchor.includes(`Bài 17 ${label}`),
+    `Bài 17 label must sit right next to the lesson name: "${bai17.sgkAnchor}"`
+  );
+});
+
+test('P0 đội Mỹ 0.3.7: không cấm có điều kiện "chưa rõ độ sâu" đứng một mình', () => {
+  // Mẫu cấm hở: "không qua ... chưa rõ độ sâu" đọc ngược thành
+  // "biết độ sâu thì được qua". Mọi câu chứa mẫu này phải kèm cấm
+  // tuyệt đối bất kể tưởng đã biết độ sâu.
+  const collect = (value: unknown, out: string[] = []): string[] => {
+    if (typeof value === 'string') out.push(value);
+    else if (Array.isArray(value)) value.forEach((v) => collect(v, out));
+    else if (value && typeof value === 'object') Object.values(value).forEach((v) => collect(v, out));
+    return out;
+  };
+  for (const lesson of GAME_LESSONS) {
+    for (const text of collect(lesson)) {
+      if (text.includes('chưa rõ độ sâu')) {
+        assert.ok(
+          text.includes('kể cả khi tưởng đã biết độ sâu'),
+          `${lesson.id}: conditional ban "chưa rõ độ sâu" without absolute ban: "${text}"`
+        );
+      }
+    }
+  }
+  for (const id of ['ls-mua-lu', 'ct-ngap-do-thi']) {
+    const lesson = byId(id);
+    assert.ok(lesson, `${id} exists`);
+    const joined = lesson.explain.safetyActions.join(' ');
+    for (const marker of [
+      'kể cả khi tưởng đã biết độ sâu',
+      'biết độ sâu không phải điều kiện an toàn',
+      'chỉ đi lại khi nước đã rút và người lớn/chính quyền xác nhận tuyến',
+    ]) {
+      assert.ok(joined.includes(marker), `${id} safetyActions missing "${marker}"`);
+    }
+    assert.ok(!joined.includes('chưa rõ độ sâu'), `${id} safetyActions still carries conditional ban`);
+  }
+});
