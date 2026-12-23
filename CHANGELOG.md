@@ -5,11 +5,44 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 [Semantic Versioning](https://semver.org/lang/vi/).
 
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
-> Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
+> Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**. Nguồn của 10 bài:
+> **CHƯA KIỂM CHỨNG**. Từ 0.3.3 ứng dụng **không GPS, không thu vị trí
+> học sinh** (các mục cũ nhắc GPS chỉ là lịch sử trước khi gỡ).
+>
+> Các mục dưới đây ghi thay đổi mã/nội dung trong repo và kiểm thử tự
+> động đi kèm; chúng **không phải bằng chứng** hiệu quả học tập, vận
+> hành trên điện thoại thật hay nguồn đã kiểm chứng. Chữ "đã sửa" nghĩa
+> là đã sửa trong mã và qua kiểm thử tự động, chưa đo với học sinh thật.
+
+## [0.3.8] — 2026-12-24
+
+### Đã sửa (cơ chế/cảnh/nhãn theo kiểm định đội Mỹ, chưa đo thật)
+
+- `ag-han-man`: hậu quả phân bổ sinh theo phân bổ thật từng nhóm
+  (thiếu/dư/bỏ trắng), không còn câu tĩnh báo thiếu nước uống cho phân
+  bổ uống dư, tôm bỏ trắng; thêm test khóa các trường hợp biên.
+- `ct-xam-nhap-man`: đóng cống 0% không còn chất lượng tối đa (khoảng
+  lý tưởng mô phỏng của độ mở cống là khép gần kín, không đóng kín hoàn
+  toàn); dòng nước chảy ngược qua cống không còn chấm là dấu hiệu mặn
+  đúng vì triều nước ngọt cũng chảy ngược — bài còn 2 dấu hiệu mặn thật,
+  điểm dấu hiệu chuẩn hóa theo tổng dấu hiệu của bài.
+- `ag-sat-bo-bien`: bỏ tiền tố [Ven sông]/[Ven biển] khỏi nhãn hotspot
+  (nhãn trung tính, không cho sẵn bối cảnh đáp án); thông tin bối cảnh
+  giữ ở phần giải thích hiện sau khi chạm.
+- Cảnh/nhãn: `ag-sat-bo-bien` bỏ vạch chia hai nửa, cảnh chính ven biển + inset ven sông/kênh, sóng phía biển của đê, placement vẽ cây non tại vị trí chọn; `ls-bang-gia` bỏ nắng giữa sườn/trâu trùng/bông tuyết; `ag-sut-lun` cổng thật, bơm trên bệ mặt đất, hotspot hạ theo mức lún, cột mốc có chú thích; `ct-xam-nhap-man` nhãn "mặn không màu, phải đo mới biết" hiện lớp trên cùng.
+- Manifest hình ảnh/IMAGE-SOURCES ghi rõ lớp chi tiết cảnh game trong
+  `src/game/components/scenes/` nằm ngoài phạm vi manifest 26 mục, chưa
+  đăng ký manifest riêng.
+
+### Chưa đo
+
+- Hiệu quả học tập của các sửa trên: **CHƯA ĐO**; nguồn 10 bài:
+  **CHƯA KIỂM CHỨNG**; không GPS. Mới kiểm chứng bằng kiểm thử tự động
+  trong repo, chưa thử học sinh/điện thoại thật.
 
 ## [0.3.7] — 2026-12-24
 
-### Đã sửa (4 P0 đội Mỹ + 6 P0 đồ họa/tiểu vùng đội ltliem)
+### Đã sửa trong mã (4 P0 đội Mỹ + 6 P0 đồ họa/tiểu vùng đội ltliem; theo kiểm thử mã/nội dung, chưa đo học sinh/điện thoại thật)
 
 - An toàn nước: bỏ cấm có điều kiện "chưa rõ độ sâu" (hở suy luận biết độ
   sâu thì được qua) ở bài mưa lũ Lạng Sơn và ngập Cần Thơ; cấm tuyệt đối

@@ -117,6 +117,10 @@ test('IMAGE-SOURCES states the 26-entry scope and the outside-manifest groups', 
     'chưa rõ quyền',
     '© OpenStreetMap contributors',
     'không phải xâm nhập mặn',
+    'src/game/components/scenes/anGiangDetails.tsx',
+    'src/game/components/scenes/canThoDetails.tsx',
+    'src/game/components/scenes/langSonDetails.tsx',
+    'chưa đăng ký manifest riêng',
   ]) {
     assert.ok(doc.includes(needle), `IMAGE-SOURCES.md missing: ${needle}`);
   }

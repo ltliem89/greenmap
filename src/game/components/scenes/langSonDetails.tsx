@@ -109,25 +109,30 @@ export function MountainFloodDetails({ t: rawT }: { t: number }): ReactNode {
       {/* cây hồi/quế tán tháp: sườn đồi giữa và ven đường trái */}
       <ConicalTree x={238} y={218} s={0.74} leaf="#52755a" flip />
       <ConicalTree x={118} y={344} s={0.98} leaf="#435f4e" />
-      {/* cột điện bê tông ven đường đèo + dây võng thêm khi mưa gió (t) */}
+      {/* cột điện bê tông LE duong deo (ngoai span cau tran 300-470, chan
+          cot tren be le duong) + dây võng thêm khi mưa gió (t) */}
       <g>
-        <path d="M216 374 L222 270 L228 374 Z" fill="#b6bcc2" />
-        <path d="M200 282 h44 M206 298 h32" stroke="#8d949c" strokeWidth="5" strokeLinecap="round" />
-        <path d="M472 374 L478 274 L484 374 Z" fill="#b6bcc2" />
-        <path d="M456 286 h44 M462 302 h32" stroke="#8d949c" strokeWidth="5" strokeLinecap="round" />
+        <path d="M202 374 L208 270 L214 374 Z" fill="#b6bcc2" />
+        <rect x="196" y="368" width="24" height="10" rx="2" fill="#9aa5a1" />
+        <path d="M186 282 h44 M192 298 h32" stroke="#8d949c" strokeWidth="5" strokeLinecap="round" />
+        <path d="M480 374 L486 274 L492 374 Z" fill="#b6bcc2" />
+        <rect x="474" y="368" width="24" height="10" rx="2" fill="#9aa5a1" />
+        <path d="M464 286 h44 M470 302 h32" stroke="#8d949c" strokeWidth="5" strokeLinecap="round" />
       </g>
       <path
         className="gm-scene-anim" style={tr(0, lerp(0, 4, t))}
-        d="M0 288 Q100 306 202 284 Q330 308 458 288 M242 284 Q350 304 498 288"
+        d="M0 288 Q100 306 188 284 Q330 308 466 288 M228 284 Q350 304 506 288"
         fill="none" stroke="#5b6670" strokeWidth="2.6" opacity="0.85"
       />
-      {/* biển báo giao thông tam giác không chữ, pictogram sóng nước */}
+      {/* biển báo tam giác không chữ, pictogram DUONG NGAP NUOC (mat duong
+          + dai nuoc ngang), khong phai song bien giua vung nui */}
       <g transform="translate(56 376)">
         <path d="M0 0 V-36" stroke="#7d858d" strokeWidth="5" strokeLinecap="round" />
         <path d="M0 -72 L24 -36 L-24 -36 Z" fill="#f3e5c3" stroke="#b45309" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M-13 -38 L-6 -52 M13 -38 L6 -52" fill="none" stroke="#6d5640" strokeWidth="3.2" strokeLinecap="round" />
         <path
-          d="M-11 -48 q5 -5 11 0 t11 0 M-8 -40 q4 -4 8 0 t8 0"
-          fill="none" stroke="#6d5640" strokeWidth="3.2" strokeLinecap="round"
+          d="M-14 -44 q4.5 -4 9 0 t9 0 t9 0"
+          fill="none" stroke="#4f86a8" strokeWidth="3.6" strokeLinecap="round"
         />
       </g>
       {/* vệt đất đỏ vàng ở vai đường cạnh nhà sàn */}
@@ -216,6 +221,15 @@ export function LandslideDetails({ t: rawT }: { t: number }): ReactNode {
       <path d="M458 306 L474 284 L496 288 L502 310 L486 324 L464 322 Z" fill="#8f9791" stroke="#6f7a74" strokeWidth="3" />
       <path d="M474 284 l6 18 l-8 20" fill="none" stroke="#6f7a74" strokeWidth="3" />
       <ellipse cx="314" cy="438" rx="38" ry="7" fill="#5d5648" opacity="0.35" />
+      {/* cot dien that canh duong/nha cho hotspot chim-dau-cot 704,~95:
+          than cot tu duoi vat chim xuong chan duong 384, xa/ day dien */}
+      <path d="M712 384 L718 124 L724 384 Z" fill="#b6bcc2" />
+      <rect x="706" y="378" width="24" height="10" rx="2" fill="#9aa5a1" />
+      <path d="M696 140 h44 M702 158 h32" stroke="#8d949c" strokeWidth="5" strokeLinecap="round" />
+      <path
+        d="M520 150 Q620 172 698 142 M740 142 Q772 152 800 146"
+        fill="none" stroke="#5b6670" strokeWidth="2.6" opacity="0.85"
+      />
     </g>
   );
 }

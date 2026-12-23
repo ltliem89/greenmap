@@ -471,12 +471,14 @@ test('P0-01 vòng 3: hotspots/choices/placements xáo theo seed, vị trí tốt
       }
     }
 
-    // Signal không cố định ở 3 vị trí đầu: mỗi vị trí ~50% là signal
-    // (3/6), 3 đầu toàn signal chỉ ~1/20 số seed như xáo đều thật.
+    // Signal không cố định ở 3 vị trí đầu: mỗi vị trí là signal với tỉ
+    // lệ bằng tỉ lệ signal của bài (3/6; ct-xam-nhap-man 2/6 từ 0.3.8),
+    // 3 đầu toàn signal chỉ hiếm như xáo đều thật.
+    const signalShare = signalIds.size / real.hotspots.length;
     for (const count of signalAtPosition) {
       assert.ok(
-        count > SEEDS * 0.35 && count < SEEDS * 0.65,
-        `${real.id}: signal tại một vị trí ${count}/${SEEDS} lệch phân bố đều`
+        count > SEEDS * (signalShare - 0.15) && count < SEEDS * (signalShare + 0.15),
+        `${real.id}: signal tại một vị trí ${count}/${SEEDS} lệch phân bố đều (kỳ vọng ~${signalShare.toFixed(2)})`
       );
     }
     assert.ok(
@@ -913,4 +915,49 @@ test('0.3.2: 10 bài thật — đoán mò (mid/chia đều/kéo giữa) không 
   assert.equal(comboGate.badgeGateMet, false);
   assert.equal(comboGate.badgeEarned, false);
   assert.ok(comboGate.stars <= 1);
+});
+
+test('0.3.8 ct-xam-nhap-man: dòng chảy ngược là điểm nhiễu, 2 signal thật vẫn đạt trần dấu hiệu', () => {
+  const real = GAME_LESSONS.find((l) => l.id === 'ct-xam-nhap-man');
+  assert.ok(real, 'ct-xam-nhap-man exists');
+  const reverse = real.hotspots.find((h) => h.id === 'dong-qua-cong');
+  assert.ok(reverse, 'dong-qua-cong hotspot exists');
+  // Dòng ngược do triều không chứng minh mặn (triều ngọt cũng chảy
+  // ngược) nên không được chấm là dấu hiệu mặn đúng.
+  assert.equal(reverse.isSignal, false, 'dòng chảy ngược không phải dấu hiệu mặn');
+  assert.ok(reverse.explain.includes('không chứng minh nước đã mặn'), reverse.explain);
+  assert.deepEqual(
+    real.hotspots.filter((h) => h.isSignal).map((h) => h.id).sort(),
+    ['be-tru-can', 'la-lua-chay-mep'],
+    'chỉ lá lúa cháy mép và bể trữ cạn là dấu hiệu mặn của bài'
+  );
+
+  const stateWith = (tappedHotspotIds: string[]): GameState => ({
+    ...createGameState(real, 5),
+    stage: 'result',
+    tappedHotspotIds,
+    predictionId: real.predict.correctOptionId,
+    predictionLocked: true,
+    decision: { sliders: { 'do-mo-cong': 15, 'thoi-diem-lay-nuoc': 100 } },
+    decisionConfirmed: true,
+    outcome: evaluateMechanic(real, {
+      sliders: { 'do-mo-cong': 15, 'thoi-diem-lay-nuoc': 100 },
+    }),
+    actionId: real.actionMission.correctOptionId,
+    actionLocked: true,
+  });
+
+  // Chạm đúng cả 2 signal thật, không nhiễu: trần dấu hiệu 20 vẫn đạt
+  // (tổng 100 khi phần còn lại hoàn hảo), huy hiệu không bất khả thi.
+  const bothSignals = evaluateResultGate(real, stateWith(['la-lua-chay-mep', 'be-tru-can']));
+  assert.equal(bothSignals.score, 100);
+  assert.equal(bothSignals.badgeEarned, true);
+
+  // Chỉ chạm dòng ngược: bị trừ điểm nhiễu, không được điểm dấu hiệu.
+  const reverseOnly = evaluateResultGate(real, stateWith(['dong-qua-cong']));
+  assert.ok(
+    reverseOnly.score <= bothSignals.score - 20,
+    `chỉ chạm dòng ngược điểm ${reverseOnly.score} phải thấp hơn chạm đúng signal ít nhất 20`
+  );
+  assert.equal(reverseOnly.signalTapped, 0);
 });

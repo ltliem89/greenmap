@@ -18,7 +18,7 @@ import { useRainMonitor } from './hooks/useRainMonitor';
 import type { AssignmentProgress, EducationalAssignment, OpenProvinceId, RainAlertState } from './types';
 
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
-const APP_VERSION = '0.3.7';
+const APP_VERSION = '0.3.8';
 
 const AssignmentModal = lazy(() => import('./components/AssignmentModal').then((m) => ({ default: m.AssignmentModal })));
 const TeacherGuideModal = lazy(() => import('./components/TeacherGuideModal').then((m) => ({ default: m.TeacherGuideModal })));

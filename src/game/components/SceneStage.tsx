@@ -16,9 +16,16 @@ import { CoastalDetails, SubsidenceDetails, DroughtDetails, TideRainDetails } fr
  * - Hạt deterministic (theo chỉ số, không Math.random), ≤40/cảnh; reduced-motion ở scene.css.
  */
 export interface SceneHotspot { id: string; x: number; y: number; tapped: boolean; label: string | null }
+/** Vị trí đặt giải pháp (placement) vẽ lên cảnh: vòng neo trung tính giống
+ * hệt nhau khi đang chọn; đã chọn thì vẽ cây non tại đúng mặt đất/bãi bồi. */
+export interface ScenePlacement { id: string; x: number; y: number; label: string; selected: boolean }
 export interface SceneStageProps {
   hazard: HazardKind; provinceName?: string; intensity?: number; mini?: boolean;
   hotspots?: SceneHotspot[]; onHotspot?: (id: string) => void; caption?: string;
+  placements?: ScenePlacement[];
+  /** true ở chặng quyết định: hiện vòng neo mọi vị trí; false ở hậu quả:
+   * chỉ vẽ cây non ở vị trí đã chọn. */
+  showPlacementMarkers?: boolean;
 }
 
 const clamp01 = (v: number | undefined): number =>
@@ -319,10 +326,12 @@ function Frost({ t }: { t: number }): ReactNode {
     <g transform="translate(96 392)">
       <rect x="-62" y="-66" width="124" height="66" fill="#b49a7e" stroke="#6d5640" strokeWidth="3" />
       <path d="M-72 -64 L0 -102 L72 -64 Z" fill="#8b7355" />
-      <ellipse cx="0" cy="-24" rx="34" ry="19" fill="#475569" />
-      <circle cx="38" cy="-34" r="13" fill="#475569" />
-      <path d="M30 -46 q-10 -12 -20 -10 M46 -46 q10 -12 20 -10" stroke="#cbd5e1" strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M-22 -8 v10 M22 -8 v10" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
+      {/* khong ve con trau trong chuong: vat trau cua hotspot vat-nuoi-run
+          ve ngay tai tam nay, ve them se thanh hai icon trau chong nhau.
+          Chuong chi co dong rom + rao ngang de doc la chuong vat nuoi. */}
+      <ellipse cx="-30" cy="-10" rx="24" ry="11" fill="#d9c08a" />
+      <path d="M-48 -12 q18 -8 36 0 M-44 -6 q16 -6 32 0" fill="none" stroke="#b49a2e" strokeWidth="3" strokeLinecap="round" />
+      <path d="M18 -34 V0 M44 -34 V0 M12 -26 H58 M12 -12 H58" stroke="#8b7355" strokeWidth="4.4" strokeLinecap="round" fill="none" />
     </g>
     {/* vũng nước đóng băng mỏng (hotspot bang-vung-nuoc 392,414) */}
     <ellipse cx="392" cy="424" rx="34" ry="10" fill="#64748b" />
@@ -473,11 +482,8 @@ function Salinity({ t }: { t: number }): ReactNode {
     {/* nước mặn tràn mặt ruộng khi cao */}
     <rect className="gm-scene-anim" x="292" y="330" width="508" height="16" fill="#7fb0cc" opacity={lerp(0, 0.75, Math.max(0, t - 0.45) / 0.55)} />
     <RiceField x={330} y={330} w={300} t={t} yellow />
-    {/* nhan mo phong: nuoc lo khong mau, chi dat am xam-xanh + chu chi ro */}
-    <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="15" fill="#334155" textAnchor="middle">
-      <rect x="204" y="410" width="216" height="28" rx="14" fill="#ffffff" opacity="0.92" stroke="#64748b" strokeWidth="1.6" />
-      <text x="312" y="429">Đất ẩm nước lợ (mô phỏng)</text>
-    </g>
+    {/* nhan man + chu giai "phai do moi biet" ve o SalinityDetails lop tren
+        cung (ve o day bi lop phu dat trung tinh cua details che mat) */}
     <House x={706} y={318} s={0.9} roof="#0f766e" />
     {/* chum nước ngọt cạn dần */}
     <g transform="translate(636 392)">
@@ -491,62 +497,53 @@ function Salinity({ t }: { t: number }): ReactNode {
 }
 
 function CoastalErosion({ t }: { t: number }): ReactNode {
-  // P0 0.3.7: hai boi canh KHAC nhau cua cung tinh, tach thanh hai nua co vach chia
-  // + nhan chu (ve o CoastalDetails, lop tren cung cua canh): trai Ven song/kenh
-  // (ham-ech 336,369; nha 152,270; co 304,270), phai Ven bien Kien Giang cu
-  // (song-chan-de 432,324; khoang-trong 560,252; thuyen 704,261). Vach chia x=378..390
-  // nam giua ham-ech va song-chan-de; co-bien (304) bat buoc o phia song cua moi vach
-  // thang dung tach ham/song — co bay tren bai boi ven song, ghi ro o bao cao.
+  // 0.3.8 (lan canh/nhan): bo vach chia thang dung hai nua — toa do hotspot
+  // xen ke (nha 152/co 304 nhan ven bien o trai, ham-ech 336 ven song,
+  // song 432 ven bien) nen moi vach thang deu dat sai boi canh it nhat mot
+  // diem. Bo cuc moi: canh chinh VEN BIEN Kien Giang cu (nha trong de trai,
+  // bai boi am duoi dan co, de cheo, chan de 432,324 o mep nuoc, hang ngap
+  // man + khoang trong 560,252, thuyen 704,261 tren bien) + KHUNG INSET
+  // ven song/kenh o duoi-giua chua ham-ech 336,369 (ve o CoastalDetails).
   const waveY = lerp(18, -26, t);
   return (<>
     <rect width="800" height="450" fill="#dceef5" /><Clouds dark={t * 0.35} y={48} />
     <circle cx="92" cy="64" r="28" fill="#fbbf24" opacity="0.85" />
-    {/* ===== NUA TRAI: VEN SONG/KENH ===== */}
-    {/* bo xa + hang cay ven song (ban/mam mo xa) */}
-    <path d="M0 252 V226 Q90 206 190 216 Q300 228 378 214 V252 Z" fill="#7fae7a" opacity="0.8" />
-    <g fill="#4f7d5b" opacity="0.85">
-      <circle cx="36" cy="208" r="20" /><circle cx="96" cy="200" r="24" /><circle cx="162" cy="206" r="21" />
-      <circle cx="232" cy="202" r="23" /><circle cx="322" cy="206" r="20" />
-    </g>
-    {/* dong ruong/nen dat phia trong bo song */}
-    <path d="M0 252 H378 V310 Q190 294 0 312 Z" fill="#a8c69a" />
-    {/* mat cat bo song: than dat + co tren mat bo (nha/nguoi tren mat bo, trong de) */}
-    <path d="M0 450 V312 Q190 294 378 308 V450 Z" fill="#b49a7e" />
-    <path d="M0 312 Q190 294 378 308 L378 324 Q190 310 0 328 Z" fill="#7fae7a" />
-    <path d="M0 356 Q170 344 378 354" fill="none" stroke="#9a7b55" strokeWidth="4" opacity="0.6" />
-    {/* ham ech: khoet vao chan bo quanh tam hotspot 336,369 + re lo dangling */}
-    <path className="gm-scene-anim" d="M378 336 Q328 328 310 358 Q324 392 378 398 Z"
-      fill="#6d4c36" opacity={lerp(0.45, 0.9, t)} />
-    <path d="M296 314 q-2 18 -8 28 M330 312 q0 16 -5 26 M362 314 q2 14 -2 24"
-      fill="none" stroke="#5d4037" strokeWidth="3.4" strokeLinecap="round" opacity="0.8" />
-    <path className="gm-scene-anim" d="M352 310 l8 16 l-7 13" fill="none" stroke="#3e2723"
-      strokeWidth="3.4" strokeLinecap="round" opacity={lerp(0.3, 1, t)} />
-    {/* dong chay song o chan bo (tien canh trai): nuoc + vet chay + luc binh o details */}
-    <path d="M0 450 V400 Q120 384 240 396 Q322 404 378 394 V450 Z" fill="#6489a6" opacity="0.96" />
-    <g className="gm-scene-flow" fill="none" stroke="#dbeafe" strokeWidth="4.4" strokeLinecap="round" opacity="0.8">
-      <path d="M26 418 q34 -8 68 0 M150 432 q34 -8 68 0" />
-    </g>
-    {/* ===== NUA PHAI: VEN BIEN (KIEN GIANG CU) ===== */}
-    {/* mat bien tu chan troi 226 den tien canh, chi trong nua phai */}
-    <rect x="390" y="226" width="410" height="224" fill="#4f86a8" />
+    {/* mat bien phia phai tu chan troi 226 */}
+    <rect x="360" y="226" width="440" height="224" fill="#4f86a8" />
     <g className="gm-scene-anim" style={tr(0, waveY)}>
-      <path className="gm-scene-wave-a" d="M390 244 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V282 H390 Z"
+      <path className="gm-scene-wave-a" d="M360 244 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V282 H360 Z"
         fill="#8fc3dd" opacity="0.85" />
     </g>
-    {/* than de bien sat vach chia: mat de co + suon dat xuong chan de 432,324 */}
-    <path d="M390 450 V252 L448 252 L488 342 L472 450 Z" fill="#8b7355" />
-    <path d="M390 252 H448 L462 280 H390 Z" fill="#7fae7a" />
-    <path d="M448 252 L488 342" fill="none" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
-    {/* dat lo o chan de (duoi tam hotspot song-danh) */}
-    <ellipse className="gm-scene-anim" cx="456" cy="376" rx={lerp(20, 36, t)} ry="13" fill="#a58e74" opacity={lerp(0.5, 0.95, t)} />
+    {/* hang cay xa phia trong de (trai) */}
+    <path d="M0 258 V232 Q90 214 190 222 Q260 228 320 220 V258 Z" fill="#7fae7a" opacity="0.8" />
+    <g fill="#4f7d5b" opacity="0.85">
+      <circle cx="36" cy="214" r="20" /><circle cx="96" cy="206" r="24" />
+      <circle cx="162" cy="212" r="21" /><circle cx="232" cy="208" r="23" />
+    </g>
+    {/* nen dat phia trong de: ruong/san nha (nha 152,270 tren nen nay) */}
+    <path d="M0 450 L0 258 Q140 240 260 254 Q330 264 386 306 L404 450 Z" fill="#a8c69a" />
+    <path d="M0 450 L0 312 Q120 300 220 308 L260 450 Z" fill="#d9c9a8" />
+    <path d="M0 312 Q120 300 220 308" fill="none" stroke="#7fae7a" strokeWidth="10" />
+    {/* than de cheo: dinh de 286,306-400,246, suon phia bien xuong chan de
+        ~452,342; tam song-danh 432,324 nam sat mep chan de phia nuoc,
+        song ve phia bien cua suon de, khong nam trong than de */}
+    <path d="M240 450 L286 306 L400 246 L452 342 L440 450 Z" fill="#8b7355" />
+    <path d="M286 306 L400 246 L416 270 L308 326 Z" fill="#7fae7a" />
+    <path d="M400 246 L452 342" fill="none" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+    {/* bai boi am truoc de duoi dan co 304,270: bun + vet nuoc nong,
+        ve tren chan suon de phia trong de de doc la bai boi ven bien */}
+    <ellipse cx="292" cy="312" rx="88" ry="17" fill="#a58e74" opacity="0.95" />
+    <ellipse cx="292" cy="307" rx="64" ry="10" fill="#7fb0cc" opacity="0.7" />
+    {/* dat lo o chan de (duoi tam hotspot song-danh, phia nuoc) */}
+    <ellipse className="gm-scene-anim" cx="462" cy="376" rx={lerp(20, 36, t)} ry="13" fill="#a58e74" opacity={lerp(0.5, 0.95, t)} />
     {/* song cuon tien canh phai, to theo intensity, khong che khoang-trong/thuyen */}
     <g className="gm-scene-anim gm-scene-grow-r" style={scl(lerp(0.6, 1.25, t), lerp(0.65, 1.3, t))}>
       <path d="M648 404 q-44 -48 6 -70 q42 -17 51 20 q6 26 -22 31 q-23 3 -24 -18"
         fill="none" stroke="#f0f9ff" strokeWidth="14" strokeLinecap="round" />
     </g>
     <CoastalDetails t={t} />
-    {/* nguoi quan sat tren mat bo phia trong de song, xa ham ech/mep bo nut */}
-    <People x={66} y={314} t={t} variant={3} />
+    {/* nguoi quan sat trong de, tren san nha, xa chan de/bai boi */}
+    <People x={72} y={312} t={t} variant={3} />
   </>);
 }
 
@@ -579,25 +576,40 @@ function Subsidence({ t }: { t: number }): ReactNode {
     {/* nước tràn qua đê khi lún sâu */}
     <path className="gm-scene-anim" d="M612 262 Q566 292 548 330 L584 330 Q596 296 628 278 Z"
       fill="#7fb0cc" opacity={lerp(0, 0.92, Math.max(0, t - 0.55) / 0.45)} />
-    {/* cột mốc KHÔNG lún để so sánh */}
+    {/* duong mat dat ban dau (moc so sanh): tu cot moc ke ngang, mat dat
+        lun xuong duoi duong nay theo t */}
+    <path d="M75 284 H446" fill="none" stroke="#b91c1c" strokeWidth="2.6"
+      strokeDasharray="10 8" opacity="0.75" />
+    {/* cột mốc KHÔNG lún để so sánh + chu thich */}
     <g transform="translate(66 300)">
       <rect x="-9" y="-118" width="18" height="118" fill="#cbd5e1" stroke="#64748b" strokeWidth="2.4" />
       <path d="M-9 -96 h18 M-9 -64 h18 M-9 -32 h18" stroke="#b91c1c" strokeWidth="5" />
       <path d="M-30 0 h60" stroke="#475569" strokeWidth="8" strokeLinecap="round" />
     </g>
-    {/* giếng + máy bơm */}
-    <g transform="translate(420 284)">
-      <rect x="-13" y="-96" width="26" height="96" fill="#94a3b8" />
-      <g className="gm-scene-pump"><rect x="-30" y="-132" width="60" height="38" rx="8" fill="#b44c00" /></g>
-      <path d="M30 -118 q44 -6 58 26" fill="none" stroke="#334155" strokeWidth="8" strokeLinecap="round" />
-      <g className="gm-scene-anim" opacity={lerp(0.25, 1, t)} stroke="#93c5fd" strokeWidth="6" strokeLinecap="round">
-        <path d="M92 -86 q10 22 2 44" fill="none" />
+    <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="13.5" fill="#7f1d1d" textAnchor="middle">
+      <rect x="76" y="136" width="214" height="44" rx="12" fill="#ffffff" opacity="0.94" stroke="#b91c1c" strokeWidth="1.6" />
+      <text x="183" y="155">Cột mốc cố định (không lún)</text>
+      <text x="183" y="173" fontWeight="600">so với mặt đất hạ dần ↓</text>
+      <path d="M92 180 L72 196" stroke="#b91c1c" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+    {/* giếng + máy bơm neo tren be be tong mat dat, lun CUNG khoi nen
+        (truoc day may bom treo tren cot cao 132px, lo lung muc cao) */}
+    <g className="gm-scene-anim" style={tr(0, sink)}>
+      <g transform="translate(420 284)">
+        <rect x="-46" y="-10" width="104" height="12" rx="3" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+        <rect x="-10" y="-34" width="20" height="26" fill="#94a3b8" stroke="#64748b" strokeWidth="2" />
+        <g className="gm-scene-pump"><rect x="-34" y="-72" width="62" height="40" rx="8" fill="#b44c00" /></g>
+        <circle cx="-3" cy="-52" r="11" fill="#7c3f21" />
+        <path d="M28 -60 q40 -4 54 24" fill="none" stroke="#334155" strokeWidth="8" strokeLinecap="round" />
+        <g className="gm-scene-anim" opacity={lerp(0.25, 1, t)} stroke="#93c5fd" strokeWidth="6" strokeLinecap="round">
+          <path d="M86 -30 q8 18 2 34" fill="none" />
+        </g>
       </g>
     </g>
     {/* bệ bê tông cao cạnh cột mốc: KHÔNG lún theo khối đất, xa nhà nứt */}
     <rect x="42" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
     <SubsidenceDetails t={t} />
-    <People x={104} y={298} t={t} variant={0} />
+    <People x={118} y={298} t={t} variant={0} />
   </>);
 }
 
@@ -693,13 +705,69 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
    nhiễu — cùng một phong cách: đĩa nền trắng mờ giống hệt, cùng cỡ, cùng
    độ bão hòa, không màu phán xét (không xanh/đỏ/tick). Vòng chạm (CSS) và
    vật dùng chung displayPos nên vòng luôn nằm đúng tâm vật nhìn thấy. */
-export function displayPos(h: { x: number; y: number }): { x: number; y: number } {
+export function displayPos(
+  h: { x: number; y: number; id?: string },
+  hazard?: HazardKind,
+  t?: number,
+): { x: number; y: number } {
   let x = Math.min(94, Math.max(6, Number.isNaN(h.x) ? 50 : h.x));
   let y = Math.min(92, Math.max(9, Number.isNaN(h.y) ? 50 : h.y));
   // Không để vòng/vật nằm dưới badge MÔ PHỎNG (trái) / badge tỉnh (phải):
   // đẩy xuống dưới dải badge; vật và vòng dịch cùng nhau nên vẫn khớp.
   if (y < 21 && (x < 36 || x > 70)) y = 21;
+  // Sut lun: nha/duong/cong/san ha xuong sink=lerp(0,52,t) px so voi cot
+  // moc — hotspot tren cac vat do phai ha theo cung muc, khong dung tinh
+  // tren troi khi muc lun cao. May bay tren troi giu nguyen. Moi diem con
+  // lai dich cung mot luong nen khoang cach tung cap khong giam.
+  if (hazard === 'subsidence' && h.id !== 'may-bay' && typeof t === 'number') {
+    y = Math.min(94, y + lerp(0, 52, t) / 4.5);
+  }
   return { x, y };
+}
+
+/* Diem neo hien thi placement tren canh (toa do % goc trong gameData co
+ * diem nam tren troi/bien: khoang-trong 48,44; sau-de 82,36). Canh neo
+ * lai vao mat dat/bai boi dung boi canh cua tung vi tri; khong doi du lieu
+ * co che/diem. Vi tri nuoc sau/song manh giu o vung nuoc (cay con ngap). */
+const PLACEMENT_ANCHORS: Record<string, { x: number; y: number }> = {
+  'bai-boi-on-dinh-truoc-de': { x: 74, y: 87 },
+  'khuc-quanh-bo-song': { x: 30, y: 78 },
+  'khoang-trong-hang-cay': { x: 70, y: 80 },
+  'sau-de': { x: 16, y: 71 },
+  'nuoc-sau-xa-bo': { x: 90, y: 84 },
+  'song-manh-bai-chua-on-dinh': { x: 52, y: 88 },
+};
+export function placementPos(p: ScenePlacement): { x: number; y: number } {
+  const a = PLACEMENT_ANCHORS[p.id];
+  if (a) return a;
+  return {
+    x: Math.min(94, Math.max(6, Number.isNaN(p.x) ? 50 : p.x)),
+    y: Math.min(92, Math.max(12, Number.isNaN(p.y) ? 50 : p.y)),
+  };
+}
+const PLACEMENT_SCALE: Record<string, number> = {
+  'khuc-quanh-bo-song': 0.42, // mam non trong khung inset ven song
+  'sau-de': 0.8,
+};
+function PlacementMark({ p, showMarker }: { p: ScenePlacement; showMarker: boolean }) {
+  const { x, y } = placementPos(p);
+  if (!p.selected && !showMarker) return null;
+  const s = PLACEMENT_SCALE[p.id] ?? 1;
+  return (
+    <g transform={`translate(${x * 8} ${y * 4.5}) scale(${s})`} aria-hidden="true">
+      <ellipse rx="30" ry="10" fill="none"
+        stroke={p.selected ? '#14532d' : '#334155'} strokeWidth="3"
+        strokeDasharray={p.selected ? undefined : '7 6'} opacity="0.9" />
+      {p.selected && (<>
+        {/* cum cay non ngap man: re chum cam xuong bai, mam xanh vuon len */}
+        <path d="M0 -34 L-16 2 M0 -34 L-5 4 M0 -34 L7 4 M0 -34 L18 0 M0 -34 V-52"
+          stroke="#5d4037" strokeWidth="4.4" strokeLinecap="round" fill="none" />
+        <circle cx="-13" cy="-56" r="13" fill="#2f7d5b" />
+        <circle cx="12" cy="-60" r="14" fill="#359268" />
+        <circle cx="0" cy="-72" r="15" fill="#2f7d5b" />
+      </>)}
+    </g>
+  );
 }
 type ObjKind =
   | 'rain' | 'muddy-water' | 'water-edge' | 'sign' | 'tree' | 'lean-tree' | 'flower-tree'
@@ -761,8 +829,8 @@ export function kindFromHotspot(h: SceneHotspot): ObjKind {
   return 'generic';
 }
 const OUT = { stroke: '#475569', strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-function HotspotObject({ h }: { h: SceneHotspot }) {
-  const { x, y } = displayPos(h);
+function HotspotObject({ h, hazard, t }: { h: SceneHotspot; hazard?: HazardKind; t?: number }) {
+  const { x, y } = displayPos(h, hazard, t);
   const kind = kindFromHotspot(h);
   const body = ((): ReactNode => {
     switch (kind) {
@@ -784,9 +852,11 @@ function HotspotObject({ h }: { h: SceneHotspot }) {
       case 'tree': case 'lean-tree': case 'flower-tree': return (
         <g transform={kind === 'lean-tree' ? 'rotate(16)' : undefined}>
           <path d="M0 28 L-2 -8 M0 6 L-15 -8 M0 0 L14 -14" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" fill="none" />
-          <circle cx="-16" cy="-16" r="15" fill={kind === 'flower-tree' ? '#d97706' : '#4f6d5a'} />
+          {/* phuong: la xanh xen hoa cam nhat (hoa tan cuoi mua), khong tan
+              do ruc nhu giua he khi canh la mua mua/nuoc len */}
+          <circle cx="-16" cy="-16" r="15" fill={kind === 'flower-tree' ? '#7d9b5a' : '#4f6d5a'} />
           <circle cx="15" cy="-20" r="16" fill={kind === 'flower-tree' ? '#e08a3c' : '#5d8069'} />
-          <circle cx="0" cy="-30" r="17" fill={kind === 'flower-tree' ? '#c96a1e' : '#4f6d5a'} />
+          <circle cx="0" cy="-30" r="17" fill={kind === 'flower-tree' ? '#8aa860' : '#4f6d5a'} />
           {kind === 'flower-tree' && <g fill="#fde68a"><circle cx="-14" cy="-24" r="3.4" /><circle cx="10" cy="-32" r="3.4" /><circle cx="18" cy="-14" r="3.4" /></g>}
         </g>);
       case 'bicycle': return (<>
@@ -838,13 +908,21 @@ function HotspotObject({ h }: { h: SceneHotspot }) {
         <path d="M-36 20 Q0 6 36 20 V28 H-36 Z" fill="#cfe3d8" {...OUT} />
         <path d="M-26 18 q4 -18 -4 -28 M-8 16 q2 -20 -4 -32 M12 16 q4 -18 12 -26 M26 18 q2 -14 8 -20"
           fill="none" stroke="#7fae7a" strokeWidth="4.4" strokeLinecap="round" />
-        <g fill="#ffffff" stroke="#b6c2cf" strokeWidth="1.4">
-          <circle cx="-28" cy="-12" r="4.4" /><circle cx="-12" cy="-18" r="4.4" /><circle cx="22" cy="-12" r="4.4" /><circle cx="4" cy="-8" r="4" />
+        {/* tinh the suong muoi nho bam ngon la/co, khong cuc trang lo lung */}
+        <g fill="#ffffff" stroke="#b6c2cf" strokeWidth="1.2">
+          <circle cx="-30" cy="-10" r="2.8" /><circle cx="-12" cy="-16" r="2.8" />
+          <circle cx="24" cy="-10" r="2.8" /><circle cx="34" cy="-2" r="2.4" /><circle cx="2" cy="-6" r="2.4" />
         </g></>);
       case 'ice': return (<>
+        {/* lop bang mong tren mat vung nuoc: mat bang nut + mep bang bam co.
+            KHONG ky hieu bong tuyet (doc thanh tuyet roi — Mau Son khong
+            tuyet); bang gia/suong muoi bam be mat, khong roi tu troi. */}
         <ellipse cx="0" cy="14" rx="34" ry="15" fill="#dbeafe" {...OUT} />
         <path d="M-24 10 l16 6 l-8 8 M4 4 l12 10 l-14 6 M18 20 l10 -8" fill="none" stroke="#7fb0cc" strokeWidth="3.4" strokeLinecap="round" />
-        <path d="M0 -26 v18 M-9 -17 h18 M-6 -23 l12 12 M6 -23 l-12 12" stroke="#93aabd" strokeWidth="3.4" strokeLinecap="round" /></>);
+        <path d="M-30 2 q3 -14 -3 -22 M-16 0 q2 -15 -4 -24 M22 0 q4 -13 11 -19" fill="none" stroke="#7fae7a" strokeWidth="4" strokeLinecap="round" />
+        <g fill="#eef6fb" stroke="#b6c2cf" strokeWidth="1.2">
+          <circle cx="-33" cy="-20" r="2.6" /><circle cx="-20" cy="-24" r="2.6" /><circle cx="33" cy="-19" r="2.6" />
+        </g></>);
       case 'buffalo': return (<>
         <ellipse cx="-2" cy="2" rx="27" ry="16" fill="#64748b" {...OUT} />
         <circle cx="27" cy="-6" r="12" fill="#64748b" {...OUT} />
@@ -852,13 +930,19 @@ function HotspotObject({ h }: { h: SceneHotspot }) {
         <path d="M-18 14 v14 M14 14 v14 M-29 -2 q-8 12 -4 24" fill="none" {...OUT} strokeWidth="4.4" />
         <circle cx="30" cy="-8" r="2.4" fill="#1e293b" /></>);
       case 'sun': return (<>
-        <g stroke="#d97706" strokeWidth="4.4" strokeLinecap="round">
-          {Array.from({ length: 8 }, (_, i) => {
-            const a = (i * Math.PI) / 4;
-            return <line key={i} x1={Math.cos(a) * 20} y1={Math.sin(a) * 20} x2={Math.cos(a) * 31} y2={Math.sin(a) * 31} />;
-          })}
-        </g>
-        <circle r="17" fill="#fbbf24" stroke="#d97706" strokeWidth="3" /></>);
+        {/* nang tren mai nha: mat troi nhe phia tren mai, khong dia nang
+            nam giua suon nui/dat (nhan nang-nhe/nang-chieu deu tren mai) */}
+        <path d="M-38 30 L0 6 L38 30 Z" fill="#7a5c48" {...OUT} />
+        <path d="M-24 22 L0 8 L24 22" fill="none" stroke="#5d4634" strokeWidth="3" strokeLinecap="round" />
+        <g transform="translate(0 -16)">
+          <g stroke="#d97706" strokeWidth="4" strokeLinecap="round">
+            {Array.from({ length: 8 }, (_, i) => {
+              const a = (i * Math.PI) / 4;
+              return <line key={i} x1={Math.cos(a) * 16} y1={Math.sin(a) * 16} x2={Math.cos(a) * 25} y2={Math.sin(a) * 25} />;
+            })}
+          </g>
+          <circle r="13.5" fill="#fbbf24" stroke="#d97706" strokeWidth="3" />
+        </g></>);
       case 'dog': case 'cat': return (<>
         <ellipse cx="-4" cy="8" rx="24" ry="14" fill={kind === 'dog' ? '#b49a7e' : '#94a3b8'} {...OUT} />
         <circle cx="22" cy="-4" r="12" fill={kind === 'dog' ? '#c4ab8d' : '#aebfd0'} {...OUT} />
@@ -941,11 +1025,13 @@ function HotspotObject({ h }: { h: SceneHotspot }) {
         <ellipse cx="14" cy="-6" rx="21" ry="16" fill="#ffffff" {...OUT} />
         <ellipse cx="2" cy="10" rx="26" ry="12" fill="#f1f5f9" /></>);
       case 'wave-dike': return (<>
-        <path d="M8 30 L30 -22 L38 30 Z" fill="#8b7355" {...OUT} />
-        <path d="M30 -22 L38 30" stroke="#4f6d5a" strokeWidth="7" />
-        <path d="M-36 24 Q-30 -18 4 -20 Q30 -20 24 2 Q20 16 6 12 Q-6 8 -2 -4"
+        {/* chan de ben trai, song cuon phia bien ben phai vo vao suon de —
+            song khong ve trong than de */}
+        <path d="M-38 30 L-14 -22 L6 30 Z" fill="#8b7355" {...OUT} />
+        <path d="M-14 -22 L6 30" stroke="#4f6d5a" strokeWidth="7" strokeLinecap="round" />
+        <path d="M36 24 Q42 -18 8 -20 Q-16 -20 -10 2 Q-6 16 8 12 Q20 8 16 -4"
           fill="none" stroke="#6489a6" strokeWidth="9" strokeLinecap="round" />
-        <circle cx="-24" cy="14" r="4" fill="#e0f2fe" /><circle cx="-8" cy="24" r="3.4" fill="#e0f2fe" /></>);
+        <circle cx="26" cy="14" r="4" fill="#e0f2fe" /><circle cx="12" cy="26" r="3.4" fill="#e0f2fe" /></>);
       case 'gap-trees': return (<>
         {[-26, 26].map((cx) => (
           <g key={cx}>
@@ -1035,14 +1121,17 @@ export function SceneStage(props: SceneStageProps) {
         <svg className="gm-scene-svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice"
           role="img" aria-label={`Cảnh mô phỏng học tập: ${HAZARD_LABEL[props.hazard] ?? ''}, ${levelWord}`}>
           <Scene t={t} />
+          {!props.mini && (props.placements ?? []).map((p) => (
+            <PlacementMark key={p.id} p={p} showMarker={Boolean(props.showPlacementMarkers)} />
+          ))}
           {!props.mini && (props.hotspots ?? []).map((h) => (
-            <HotspotObject key={h.id} h={h} />
+            <HotspotObject key={h.id} h={h} hazard={props.hazard} t={t} />
           ))}
         </svg>
         <span className="gm-scene-badge">MÔ PHỎNG HỌC TẬP</span>
         {props.provinceName && !props.mini && <span className="gm-scene-province">{props.provinceName}</span>}
         {!props.mini && (props.hotspots ?? []).map((h, i) => {
-          const { x, y } = displayPos(h); // trùng tâm vật SVG vẽ ở trên
+          const { x, y } = displayPos(h, props.hazard, t); // trùng tâm vật SVG vẽ ở trên
           return (
             <button key={h.id} type="button" className="gm-scene-hotspot" data-tapped={h.tapped ? 'true' : 'false'}
               style={{ left: `${x}%`, top: `${y}%` }}

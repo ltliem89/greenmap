@@ -405,3 +405,86 @@ test('0.3.2: quality đoán mò 10 bài thật đều < 0,75; phương án nguy 
     );
   }
 });
+
+test('0.3.8 ag-han-man: hậu quả phân bổ theo phân bổ thật, không báo thiếu nhóm đã cấp đủ/dư', () => {
+  const lesson = GAME_LESSONS.find((l) => l.id === 'ag-han-man');
+  assert.ok(lesson, 'ag-han-man exists');
+  const alloc = (nuocUong: number, lua: number, tom: number) =>
+    evaluateMechanic(lesson, {
+      allocations: { 'nuoc-uong': nuocUong, lua, tom },
+    });
+
+  // Ca lỗi gốc: uống 12 (dư so với mức cần mô phỏng 7), lúa 8 (đủ),
+  // tôm 0 (bỏ trắng) từng báo "Nước uống thiếu hụt".
+  const skewed = alloc(12, 8, 0);
+  assert.ok(
+    skewed.detail.includes('Nước ngọt bổ sung cho ao tôm không được cấp phần nào'),
+    `hậu quả phải nêu nhóm bị bỏ trắng thật: "${skewed.detail}"`
+  );
+  assert.ok(
+    !skewed.detail.includes('Nước uống và sinh hoạt thiếu') &&
+      !skewed.detail.includes('Nước uống thiếu hụt'),
+    `không được báo nước uống thiếu khi đã cấp dư: "${skewed.detail}"`
+  );
+  assert.ok(
+    skewed.detail.includes('Nước uống và sinh hoạt được cấp nhiều hơn mức cần'),
+    `phải nêu nhóm cấp dư thật: "${skewed.detail}"`
+  );
+  assert.equal(skewed.level, 'bad');
+
+  // Bỏ trắng nước uống thật thì mới được báo thiếu nước uống.
+  const noDrink = alloc(0, 12, 8);
+  assert.ok(
+    noDrink.detail.includes('Nước uống và sinh hoạt không được cấp phần nào'),
+    `bỏ trắng uống phải nêu đúng nhóm: "${noDrink.detail}"`
+  );
+
+  // Uống/lúa đúng mức, tôm bỏ trắng: không nhóm đủ nào bị báo thiếu.
+  const noShrimp = alloc(7, 8, 0);
+  assert.ok(noShrimp.detail.includes('ao tôm không được cấp phần nào'));
+  assert.ok(!noShrimp.detail.includes('Nước uống và sinh hoạt thiếu'), noShrimp.detail);
+  assert.ok(!noShrimp.detail.includes('Nước cho ruộng lúa thiếu'), noShrimp.detail);
+
+  // Thiếu một phần (uống 5/7) được nêu là thiếu một phần, không phải
+  // thiếu hụt rõ/bỏ trắng.
+  const mild = alloc(5, 8, 5);
+  assert.ok(
+    mild.detail.includes('Nước uống và sinh hoạt còn thiếu một phần'),
+    `thiếu nhẹ phải nêu đúng mức: "${mild.detail}"`
+  );
+
+  // Đúng mức cần mô phỏng: chất lượng tối đa, hậu quả tốt tĩnh, không
+  // câu thiếu/dư nào.
+  const ideal = alloc(7, 8, 5);
+  assert.equal(ideal.quality, 1);
+  assert.equal(ideal.detail, lesson.mechanic.consequenceGood);
+
+  // Không cấp gì: cả ba nhóm đều bị nêu không được cấp.
+  const empty = alloc(0, 0, 0);
+  for (const label of ['Nước uống và sinh hoạt', 'Nước cho ruộng lúa', 'ao tôm']) {
+    assert.ok(empty.detail.includes(label), `phân bổ trống phải nêu ${label}: "${empty.detail}"`);
+  }
+  assert.equal(empty.quality, 0);
+});
+
+test('0.3.8 ct-xam-nhap-man: đóng cống 0% không còn chất lượng tối đa', () => {
+  const lesson = GAME_LESSONS.find((l) => l.id === 'ct-xam-nhap-man');
+  assert.ok(lesson, 'ct-xam-nhap-man exists');
+  const gate = (doMo: number, thoiDiem = 100) =>
+    evaluateMechanic(lesson, {
+      sliders: { 'do-mo-cong': doMo, 'thoi-diem-lay-nuoc': thoiDiem },
+    }).quality;
+
+  // Đóng kín hoàn toàn khi nước mặn: bị trừ vì cản tiêu nước/trao đổi,
+  // không còn 1,0 như khoảng lý tưởng [0,25] cũ.
+  assert.ok(gate(0) < 1, `đóng cống 0% quality ${gate(0)} phải < 1`);
+  assert.ok(gate(0) < gate(15), 'khép gần kín phải tốt hơn đóng kín hoàn toàn');
+  // Khép gần kín trong khoảng lý tưởng mô phỏng vẫn đạt tối đa khi canh
+  // đúng thời điểm lấy nước ngọt.
+  assert.equal(gate(5), 1);
+  assert.equal(gate(15), 1);
+  assert.equal(gate(25), 1);
+  // Nhưng đóng kín vẫn tốt hơn mở rộng đón nước mặn vào.
+  assert.ok(gate(0) > gate(100), 'đóng kín vẫn phải tốt hơn mở rộng khi nước mặn');
+  assert.ok(gate(100) < 0.45, `mở rộng khi mặn quality ${gate(100)} phải ở mức xấu`);
+});

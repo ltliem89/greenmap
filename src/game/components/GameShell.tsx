@@ -363,6 +363,19 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
           provinceName={lesson.provinceName}
           intensity={intensity}
           mini={false}
+          placements={
+            mechanicView.mode === 'placement' &&
+            (stage === 'decide' || stage === 'consequence' || stage === 'explain' || stage === 'result')
+              ? mechanicView.placements.map((p) => ({
+                  id: p.id,
+                  x: p.x ?? 50,
+                  y: p.y ?? 50,
+                  label: p.label,
+                  selected: (decision.placementIds ?? []).includes(p.id),
+                }))
+              : []
+          }
+          showPlacementMarkers={stage === 'decide'}
           hotspots={stage === 'signs' ? view.hotspots : []}
           onHotspot={
             stage === 'signs' ? (id: string) => dispatch({ type: 'TAP_HOTSPOT', id }) : undefined

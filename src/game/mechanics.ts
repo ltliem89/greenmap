@@ -174,6 +174,54 @@ function evaluateSliders(mechanic: MechanicConfig, decision: DecisionValue): Out
 }
 
 // --- allocation -----------------------------------------------------------
+/**
+ * Hậu quả phân bổ sinh theo phân bổ THẬT (actual so với ideal từng nhóm),
+ * không dùng câu tĩnh theo level: câu tĩnh từng báo "Nước uống thiếu hụt"
+ * cho phân bổ uống 12/lúa 8/tôm 0 ở ag-han-man (uống dư, tôm bị bỏ trắng).
+ * Chỉ nêu thiếu cho nhóm cấp dưới mức cần mô phỏng, chỉ nêu dư cho nhóm
+ * cấp trên mức cần; mọi nhóm vừa đủ thì trả null để dùng consequenceGood.
+ */
+function allocationConsequence(
+  rows: Array<{ label: string; actual: number; ideal: number | null }>,
+  spent: number,
+  budget: number | null
+): string | null {
+  const severe: string[] = [];
+  const mild: string[] = [];
+  const excess: string[] = [];
+  for (const row of rows) {
+    if (row.ideal === null) continue;
+    if (row.ideal === 0) {
+      if (row.actual > 0) excess.push(row.label);
+      continue;
+    }
+    const ratio = row.actual / row.ideal;
+    if (row.actual <= 0) severe.push(`${row.label} không được cấp phần nào`);
+    else if (ratio <= 0.5) severe.push(`${row.label} thiếu hụt rõ`);
+    else if (ratio < 0.85) mild.push(`${row.label} còn thiếu một phần`);
+    else if (ratio > 1.25) excess.push(row.label);
+  }
+  if (severe.length === 0 && mild.length === 0 && excess.length === 0) {
+    return null; // phân bổ vừa đủ mọi nhóm -> consequence theo level
+  }
+  const sentences: string[] = [];
+  const deficits = [...severe, ...mild];
+  if (deficits.length > 0) {
+    sentences.push(`Trong mô phỏng, ${deficits.join('; ')}.`);
+  }
+  if (excess.length > 0) {
+    sentences.push(
+      deficits.length > 0
+        ? `${excess.join('; ')} được cấp nhiều hơn mức cần trong mô phỏng, phần dư đó không tự bù được cho nhóm còn thiếu.`
+        : `${excess.join('; ')} được cấp nhiều hơn mức cần trong mô phỏng, phần dư không tạo thêm lợi ích tương ứng.`
+    );
+  }
+  if (budget !== null && spent > budget) {
+    sentences.push('Tổng phần đã cấp còn vượt lượng dự trữ mô phỏng của tuần này.');
+  }
+  return sentences.join(' ');
+}
+
 function evaluateAllocation(mechanic: MechanicConfig, decision: DecisionValue): Outcome {
   const groups = Array.isArray(mechanic.allocations) ? mechanic.allocations : [];
   if (groups.length === 0) return badOutcome(mechanic);
@@ -192,6 +240,7 @@ function evaluateAllocation(mechanic: MechanicConfig, decision: DecisionValue): 
   let totalScore = 0;
   let spent = 0;
   let essentialZeroCount = 0;
+  const rows: Array<{ label: string; actual: number; ideal: number | null }> = [];
   for (const group of groups) {
     if (!group) continue;
     const actual = Math.max(0, num(amounts[group.id]));
@@ -199,6 +248,11 @@ function evaluateAllocation(mechanic: MechanicConfig, decision: DecisionValue): 
     const idealRaw = ideals[group.id];
     const ideal =
       typeof idealRaw === 'number' && Number.isFinite(idealRaw) ? Math.max(0, idealRaw) : null;
+    rows.push({
+      label: typeof group.label === 'string' && group.label.trim() ? group.label : group.id,
+      actual,
+      ideal,
+    });
     let groupScore: number;
     if (ideal === null) {
       // Không có mức lý tưởng khai báo: chỉ tính việc có cấp hay không.
@@ -227,7 +281,12 @@ function evaluateAllocation(mechanic: MechanicConfig, decision: DecisionValue): 
     quality *= clamp01(1 - (2 * (spent - budget)) / budget);
   }
   quality = clamp01(quality);
-  return makeOutcome(mechanic, quality, 1 - quality);
+  return makeOutcome(
+    mechanic,
+    quality,
+    1 - quality,
+    allocationConsequence(rows, spent, budget)
+  );
 }
 
 export function evaluateMechanic(lesson: GameLesson, decision: DecisionValue): Outcome {

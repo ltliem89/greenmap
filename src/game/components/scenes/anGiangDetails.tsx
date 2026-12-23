@@ -61,35 +61,22 @@ export function CoastalDetails({ t: rawT }: { t: number }) {
   return (
     <g aria-hidden="true">
       {/* ===== NUA TRAI ven song/kenh: ban ven bo, hang rao san nha trong de, luc binh ===== */}
-      <g transform="translate(38 316)">
-        <path d="M0 -44 L-18 2 M0 -44 L10 2 M0 -44 V-80" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" fill="none" />
-        <circle cx="-20" cy="-88" r="21" fill="#3d7d5b" />
-        <circle cx="18" cy="-94" r="22" fill="#359268" />
-        <circle cx="0" cy="-112" r="23" fill="#3d7d5b" />
-        <path d="M-30 6 v-16 M26 6 v-14" stroke="#6d5640" strokeWidth="4.4" strokeLinecap="round" />
-      </g>
-      {/* hang rao san nha phia trong de song (giua nha 152,270 va co 304,270) */}
+      {/* hang rao san nha phia trong de bien (duoi nha 152,270) */}
       <g stroke="#8b7355" strokeLinecap="round">
-        <path d="M202 314 V292 M224 314 V292 M246 314 V294" strokeWidth="5" />
-        <path d="M198 298 H252 M198 308 H252" strokeWidth="3.6" fill="none" />
-      </g>
-      {/* luc binh troi theo dong chay chan bo */}
-      <g className="gm-scene-anim" style={tr(lerp(0, 30, t), 0)} fill="#5d9c59">
-        <ellipse cx="96" cy="422" rx="30" ry="9" opacity="0.9" />
-        <ellipse cx="128" cy="415" rx="19" ry="7" opacity="0.8" />
-        <circle cx="90" cy="412" r="5" fill="#c4b5fd" />
+        <path d="M104 316 V296 M126 316 V296 M148 316 V298" strokeWidth="5" />
+        <path d="M100 302 H152 M100 312 H152" strokeWidth="3.6" fill="none" />
       </g>
       {/* ===== NUA PHAI ven bien: choi canh tren de, rung ngap man quanh khoang trong,
              bai boi + coc tre chan song + mam non ===== */}
-      <g transform="translate(420 254) scale(0.78)">
+      <g transform="translate(366 264) scale(0.7)">
         <path d="M-18 0 V-30 M18 0 V-30" stroke="#6d5640" strokeWidth="6" strokeLinecap="round" />
         <rect x="-27" y="-60" width="54" height="32" rx="3" fill="#e7d8b8" stroke="#8b7355" strokeWidth="2.4" />
         <path d="M-34 -58 L0 -82 L34 -58 Z" fill="#0f766e" />
         <rect x="-8" y="-52" width="16" height="24" rx="2" fill="#475569" />
       </g>
       {/* hang duoc/mam hai ben khoang trong (tam 560,252 trong, khong che tam) */}
-      <Mangrove x={498} y={358} s={0.68} t={t} leaf="#359268" />
-      <Mangrove x={646} y={358} s={0.68} t={t} />
+      <Mangrove x={486} y={358} s={0.82} t={t} leaf="#359268" />
+      <Mangrove x={634} y={358} s={0.82} t={t} />
       {/* bai boi bun tien canh phai + mam non + coc tre chan song */}
       <path d="M472 450 Q496 380 580 382 Q700 388 800 412 V450 Z" fill="#a58e74" opacity="0.88" />
       <ellipse cx="600" cy="436" rx="54" ry="9" fill="#8b7355" opacity="0.5" />
@@ -100,17 +87,40 @@ export function CoastalDetails({ t: rawT }: { t: number }) {
         <path d="M596 440 V414 M622 442 V416" />
       </g>
       <path d="M580 404 Q610 398 640 406" fill="none" stroke="#8b7355" strokeWidth="3.6" strokeLinecap="round" />
-      {/* bot song cham bai boi/chan de, dam dan theo t */}
+      {/* bot song cham bai boi/chan de phia bien, dam dan theo t */}
       <path className="gm-scene-anim" d="M486 404 Q540 390 600 402" fill="none" stroke="#f0f9ff"
         strokeWidth="5.4" strokeLinecap="round" opacity={lerp(0.35, 0.95, t)} />
-      {/* ===== VACH CHIA + NHAN HAI BOI CANH (lop tren cung cua canh, duoi hotspot) ===== */}
-      <rect x="378" y="0" width="12" height="450" fill="#f8fafc" />
-      <path d="M378 0 V450 M390 0 V450" stroke="#64748b" strokeWidth="2.6" />
-      <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="19" fill="#1e3a4c" textAnchor="middle">
-        <rect x="52" y="96" width="174" height="34" rx="17" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
-        <text x="139" y="119">Ven sông/kênh</text>
+      {/* ===== KHUNG INSET VEN SONG/KENH (so sanh): mat cat bo song chua
+          ham-ech 336,369; khung tach ro khoi canh ven bien chinh ===== */}
+      <g>
+        <rect x="176" y="322" width="214" height="128" rx="10" fill="#e6edf2" />
+        <path d="M176 450 V358 Q260 346 336 354 L390 368 V450 Z" fill="#b49a7e" />
+        <path d="M176 358 Q260 346 336 354 L390 368 L390 380 Q300 362 176 372 Z" fill="#7fae7a" />
+        {/* ham ech khoet chan bo quanh tam 336,369 + re lo */}
+        <path className="gm-scene-anim" d="M390 360 Q342 350 324 370 Q338 396 390 400 Z"
+          fill="#6d4c36" opacity={lerp(0.5, 0.92, t)} />
+        <path d="M292 356 q-2 16 -8 26 M322 354 q0 15 -5 24 M356 358 q2 13 -2 22"
+          fill="none" stroke="#5d4037" strokeWidth="3.2" strokeLinecap="round" opacity="0.85" />
+        <path className="gm-scene-anim" d="M340 352 l8 15 l-7 12" fill="none" stroke="#3e2723"
+          strokeWidth="3.2" strokeLinecap="round" opacity={lerp(0.3, 1, t)} />
+        {/* dong chay song o chan bo trong inset + luc binh */}
+        <path d="M176 450 V412 Q250 400 322 410 Q360 416 390 410 V450 Z" fill="#6489a6" />
+        <g className="gm-scene-flow" fill="none" stroke="#dbeafe" strokeWidth="4" strokeLinecap="round" opacity="0.85">
+          <path d="M196 428 q30 -7 60 0 M286 438 q28 -6 56 0" />
+        </g>
+        <g fill="#5d9c59">
+          <ellipse cx="228" cy="420" rx="24" ry="7" opacity="0.9" />
+          <circle cx="222" cy="412" r="4.4" fill="#c4b5fd" />
+        </g>
+        <rect x="176" y="322" width="214" height="128" rx="10" fill="none" stroke="#f8fafc" strokeWidth="7" />
+        <rect x="176" y="322" width="214" height="128" rx="10" fill="none" stroke="#64748b" strokeWidth="2.4" />
+      </g>
+      {/* ===== NHAN BOI CANH (lop tren cung cua canh, duoi hotspot) ===== */}
+      <g fontFamily="system-ui, sans-serif" fontWeight="700" fill="#1e3a4c" textAnchor="middle">
         <rect x="450" y="96" width="290" height="34" rx="17" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.8" />
-        <text x="595" y="119">Ven biển (Kiên Giang cũ)</text>
+        <text x="595" y="119" fontSize="19">Ven biển (Kiên Giang cũ)</text>
+        <rect x="186" y="416" width="196" height="28" rx="14" fill="#ffffff" opacity="0.94" stroke="#64748b" strokeWidth="1.6" />
+        <text x="284" y="435" fontSize="14.5">Ven sông/kênh (so sánh)</text>
       </g>
     </g>
   );
@@ -125,16 +135,17 @@ export function SubsidenceDetails({ t: rawT }: { t: number }) {
   const sink = lerp(0, 52, t); // cung muc lun voi khoi mat dat/nha/de o SceneStage
   return (
     <g aria-hidden="true" className="gm-scene-anim" style={tr(0, sink)}>
-      {/* cay xoai mep trai tren mat dat, canh cot moc (tan tam ~26/158) */}
-      <g transform="translate(14 302)">
-        <path d="M0 0 L-3 -104 M-2 -70 L-22 -96 M-2 -82 L18 -108" stroke="#5d4037" strokeWidth="8" strokeLinecap="round" fill="none" />
-        <circle cx="-26" cy="-112" r="27" fill="#4f7d4a" />
-        <circle cx="16" cy="-122" r="27" fill="#5d8f55" />
-        <circle cx="-4" cy="-144" r="31" fill="#4f7d4a" />
-        <g fill="#e7c65a">
-          <circle cx="-30" cy="-100" r="5" /><circle cx="12" cy="-110" r="5" />
-          <circle cx="-4" cy="-130" r="5" /><circle cx="26" cy="-94" r="5" />
+      {/* cong that tai tam cua-ket 144,243: tru cong + canh cong xeo do nen
+          lech, neo xuong mat dat 304, lun cung khoi nen (details da lun) */}
+      <g>
+        <path d="M124 304 V232 M164 304 V232" stroke="#6d5640" strokeWidth="8" strokeLinecap="round" />
+        <circle cx="124" cy="228" r="6.4" fill="#8b7355" /><circle cx="164" cy="228" r="6.4" fill="#8b7355" />
+        <g transform="rotate(4 126 242)">
+          <rect x="126" y="240" width="36" height="58" rx="3" fill="none" stroke="#0f766e" strokeWidth="4.6" />
+          <path d="M126 259 h36 M126 279 h36 M138 240 v58 M150 240 v58" stroke="#0f766e" strokeWidth="3.2" />
         </g>
+        <path d="M164 254 H196 M164 284 H196" stroke="#8b7355" strokeWidth="5" strokeLinecap="round" />
+        <path d="M96 304 H196" stroke="#94a3b8" strokeWidth="6" strokeLinecap="round" />
       </g>
       {/* san gach tren mat dat truoc nha (tam ~160/345), nut theo t, lun cung nen */}
       <path d="M14 356 L64 318 H268 L308 356 L268 384 H48 Z" fill="#c08a6a" />

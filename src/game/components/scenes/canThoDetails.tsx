@@ -140,13 +140,14 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
       <rect x="196" y="322" width="38" height="48" rx="3" fill="#6e5a4a" stroke="#544334" strokeWidth="2.2" />
       <circle cx="227" cy="347" r="3" fill="#d9c08a" />
 
-      {/* cây phượng vỉa hè: tán hoa cam, thân ở mép đường trái-giữa */}
-      <path d="M300 372 L297 316 M298 332 L278 306 M298 324 L320 300" fill="none" stroke="#5d4037" strokeWidth="7" strokeLinecap="round" />
+      {/* cay bang via he la xanh tan tang (khop hotspot cay-bang 352,315;
+          khong tan phuong hoa cam sai mua mua/ngap) */}
+      <path d="M300 372 L297 316 M298 332 L276 310 M298 324 L322 304" fill="none" stroke="#5d4037" strokeWidth="7" strokeLinecap="round" />
       <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 3.6, t))}>
-        <circle cx="272" cy="288" r="24" fill="#d97742" />
-        <circle cx="326" cy="284" r="25" fill="#e08a4c" />
-        <circle cx="299" cy="262" r="27" fill="#cf6f38" />
-        <path d="M282 272 q6 -5 12 0 M308 258 q6 -5 12 0 M318 292 q6 -5 12 0" stroke="#f2c184" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <ellipse cx="272" cy="300" rx="34" ry="13" fill="#4f7d5b" />
+        <ellipse cx="326" cy="292" rx="36" ry="14" fill="#5d8a66" />
+        <ellipse cx="299" cy="270" rx="38" ry="15" fill="#46685c" />
+        <ellipse cx="299" cy="248" rx="28" ry="12" fill="#527f5c" />
       </g>
 
       {/* hẻm trũng giữa hai dãy nhà ống: nền hẻm thấp, miệng hẻm đọng nước */}
@@ -238,9 +239,12 @@ export function RiverbankDetails({ t: rawT }: { t: number }) {
       {/* cây phượng hố trồng vỉa hè tại vùng hoa-phuong 144/189 */}
       <path d="M144 216 L142 190" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" />
       <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 2.6, t))}>
-        <circle cx="120" cy="176" r="21" fill="#d97742" />
+        {/* phuong hoa tan cuoi mua: la xanh xen hoa cam nhat, khong do ruc */}
+        <circle cx="120" cy="176" r="21" fill="#7d9b5a" />
         <circle cx="168" cy="172" r="22" fill="#e08a4c" />
-        <circle cx="144" cy="152" r="23" fill="#cf6f38" />
+        <circle cx="144" cy="152" r="23" fill="#8aa860" />
+        <circle cx="132" cy="164" r="9" fill="#d97742" opacity="0.8" />
+        <circle cx="158" cy="158" r="8" fill="#d97742" opacity="0.7" />
       </g>
       {/* cây/cột ven bờ nghiêng về phía sông tại 288/216 */}
       <path d="M282 218 Q292 190 308 172" fill="none" stroke="#5d4037" strokeWidth="6.4" strokeLinecap="round" />
@@ -298,7 +302,7 @@ export function SalinityDetails({ t: rawT }: { t: number }) {
       <ellipse className="gm-scene-anim" cx="636" cy={lerp(368, 394, t)} rx="19" ry="6" fill="#93c5fd" />
       {/* cột đo mô phỏng: bảng giọt nước + vạch chia không số, kim theo t;
           chỉ số dựng sẵn trong game, không phải ngưỡng đo ngoài đời */}
-      <path d="M330 424 V368" stroke="#66727c" strokeWidth="6" strokeLinecap="round" />
+      <path d="M330 402 V368" stroke="#66727c" strokeWidth="6" strokeLinecap="round" />
       <rect x="311" y="316" width="38" height="54" rx="6" fill="#f7efda" stroke="#66727c" strokeWidth="2.6" />
       <path d="M330 326 q9 12 9 18 a9 9 0 1 1 -18 0 q0 -6 9 -18 Z" fill="#7d9db0" stroke="#556270" strokeWidth="2" />
       <path d="M340 352 h6 M340 360 h6 M314 352 h6 M314 360 h6" stroke="#66727c" strokeWidth="2.6" strokeLinecap="round" />
@@ -357,6 +361,15 @@ export function SalinityDetails({ t: rawT }: { t: number }) {
       <ellipse cx="749" cy="344" rx="33" ry="8" fill="#cfd9de" stroke="#7d8a96" strokeWidth="2.2" />
       <path d="M716 366 h66" stroke="#93a5ae" strokeWidth="4" />
       <path d="M782 386 h14 l4 24 q-11 7 -22 0 Z" fill="#b0764a" stroke="#8a5a36" strokeWidth="2.2" />
+
+      {/* NHAN MAN + CHU GIAI ve LOP TREN CUNG cua canh (truoc day nhan o
+          SceneStage bi lop phu dat trung tinh o tren che mat): nuoc man
+          khong mau, nhin mat khong biet — phai do moi biet, cot do la
+          mo phong hoc tap khong phai nguong do ngoai doi */}
+      <g fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="19" fill="#1e3a4c" textAnchor="middle">
+        <rect x="108" y="402" width="584" height="38" rx="19" fill="#ffffff" opacity="0.95" stroke="#64748b" strokeWidth="1.8" />
+        <text x="400" y="427">Đất ẩm nước lợ (mô phỏng): mặn không màu, phải đo mới biết</text>
+      </g>
     </g>
   );
 }

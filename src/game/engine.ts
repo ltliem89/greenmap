@@ -72,9 +72,13 @@ export function starsForScore(score: number): number {
 
 /**
  * Điểm 100 = dấu hiệu 20 + dự đoán 20 + quyết định 40 + hành động 20.
- * Dấu hiệu (P1-2 vòng 3): mỗi signal đúng +20/3, mỗi điểm nhiễu -4, sàn 0,
- * trần 20. Chạm đúng 3 signal không nhiễu = 20; chạm hết 6 điểm = 20-12 = 8
- * (≤10, trước đây phạt tối đa 4 nên chạm hết chắc chắn 17/20).
+ * Dấu hiệu (P1-2 vòng 3): mỗi signal đúng +20/(tổng signal của bài), mỗi
+ * điểm nhiễu -4, sàn 0, trần 20. Bài 3 signal: mỗi signal +20/3, chạm
+ * đúng 3 signal không nhiễu = 20; chạm hết 6 điểm = 20-12 = 8 (≤10,
+ * trước đây phạt tối đa 4 nên chạm hết chắc chắn 17/20). Bài chỉ có 2
+ * signal thật (ct-xam-nhap-man: dòng chảy ngược không chứng minh mặn nên
+ * là điểm nhiễu) vẫn đạt trần 20 khi chạm đúng cả 2, không bị hụt điểm
+ * vì dữ liệu ít signal hơn.
  * Trần tổng theo quality quyết định (P1-1 vòng 3): quality <0,3 -> tổng tối
  * đa 59; quality <0,45 -> tối đa 64 (tối đa 1 sao, không huy hiệu). Quyết
  * định xấu không còn được 2 sao + huy hiệu nhờ phần còn lại hoàn hảo
@@ -101,15 +105,21 @@ function scoreBreakdown(lesson: GameLesson, state: GameState): ScoreBreakdown {
   const tapped = new Set(state.tappedHotspotIds);
   let signalTapped = 0;
   let noiseTapped = 0;
+  let signalTotal = 0;
   for (const h of hotspots) {
-    if (!h || !tapped.has(h.id)) continue;
+    if (!h) continue;
+    if (h.isSignal) signalTotal += 1;
+    if (!tapped.has(h.id)) continue;
     if (h.isSignal) signalTapped += 1;
     else noiseTapped += 1;
   }
-  const signs = Math.max(
-    0,
-    Math.min(20, (20 / 3) * Math.min(signalTapped, 3) - 4 * noiseTapped)
-  );
+  const signs =
+    signalTotal > 0
+      ? Math.max(
+          0,
+          Math.min(20, (20 / signalTotal) * Math.min(signalTapped, signalTotal) - 4 * noiseTapped)
+        )
+      : 0;
   const predictionCorrect = Boolean(
     state.predictionLocked && state.predictionId === lesson.predict?.correctOptionId
   );

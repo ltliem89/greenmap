@@ -57,13 +57,16 @@ test('exactly 10 lessons, unique ids, province split 3/3/4', () => {
   }
 });
 
-test('each lesson: 6 hotspots with 3 signals, 3+3 options with valid correct id, duration 3-5', () => {
+test('each lesson: 6 hotspots with 3 signals (ct-xam-nhap-man: 2), 3+3 options with valid correct id, duration 3-5', () => {
   for (const lesson of GAME_LESSONS) {
     assert.equal(lesson.hotspots.length, 6, `${lesson.id}: hotspots`);
+    // ct-xam-nhap-man chỉ có 2 dấu hiệu mặn thật: dòng chảy ngược do
+    // triều không chứng minh mặn nên là điểm nhiễu (0.3.8); engine
+    // chuẩn hóa điểm dấu hiệu theo tổng signal nên trần 20 vẫn đạt.
     assert.equal(
       lesson.hotspots.filter((h) => h.isSignal).length,
-      3,
-      `${lesson.id}: exactly 3 signal hotspots`
+      lesson.id === 'ct-xam-nhap-man' ? 2 : 3,
+      `${lesson.id}: signal hotspot count`
     );
     assert.equal(
       new Set(lesson.hotspots.map((h) => h.id)).size,
@@ -357,7 +360,7 @@ test('P0 đội Mỹ 0.3.7: cấm đo độ sâu bờ suối / chạm tủ đi�
   );
 });
 
-test('P0 đội Mỹ 0.3.7: ag-sat-bo-bien tách nửa ven sông / ven biển, hotspot gắn nhãn', () => {
+test('P0 đội Mỹ 0.3.7 + 0.3.8: ag-sat-bo-bien tách nửa ven sông / ven biển, nhãn hotspot trung tính', () => {
   const coastal = byId('ag-sat-bo-bien');
   assert.ok(coastal, 'ag-sat-bo-bien exists');
   for (const [name, text] of [
@@ -373,24 +376,22 @@ test('P0 đội Mỹ 0.3.7: ag-sat-bo-bien tách nửa ven sông / ven biển, h
   assert.ok(coastal.watchFor.includes('không phải một bờ vừa sông vừa biển'), 'ag-sat-bo-bien watchFor: not one shore that is both river and sea');
   assert.ok(coastal.intro.includes('hàm ếch') && coastal.intro.includes('rừng ngập mặn') || coastal.intro.includes('cây ngập mặn'), 'ag-sat-bo-bien intro: ham-ech (river) vs mangrove (coast)');
   for (const h of coastal.hotspots) {
+    // 0.3.8: tiền tố [Ven sông]/[Ven biển] trên nhãn cho sẵn bối cảnh
+    // của đáp án trước khi học sinh tự phân biệt; nhãn phải trung tính,
+    // thông tin bối cảnh chỉ ở explain hiện sau khi chạm/chọn.
     assert.ok(
-      h.label.startsWith('[Ven sông]') || h.label.startsWith('[Ven biển]'),
-      `ag-sat-bo-bien/${h.id} label must carry [Ven sông]/[Ven biển] tag: "${h.label}"`
+      !h.label.includes('[Ven sông]') && !h.label.includes('[Ven biển]'),
+      `ag-sat-bo-bien/${h.id} label must not leak river/coast context: "${h.label}"`
     );
     assert.ok(
       h.explain.startsWith('[Ven sông]') || h.explain.startsWith('[Ven biển]'),
-      `ag-sat-bo-bien/${h.id} explain must carry [Ven sông]/[Ven biển] tag`
-    );
-    assert.equal(
-      h.label.slice(0, h.label.indexOf(']') + 1),
-      h.explain.slice(0, h.explain.indexOf(']') + 1),
-      `ag-sat-bo-bien/${h.id} label/explain tags must match`
+      `ag-sat-bo-bien/${h.id} explain (after tap) must carry [Ven sông]/[Ven biển] tag`
     );
   }
   const byHotspot = new Map(coastal.hotspots.map((h) => [h.id, h]));
-  assert.ok(byHotspot.get('ham-ech-bo-song')?.label.startsWith('[Ven sông]'), 'ham-ech hotspot is riverbank');
+  assert.ok(byHotspot.get('ham-ech-bo-song')?.explain.startsWith('[Ven sông]'), 'ham-ech explain is riverbank');
   for (const id of ['song-danh-chan-de', 'khoang-trong-rung']) {
-    assert.ok(byHotspot.get(id)?.label.startsWith('[Ven biển]'), `${id} hotspot is coastal`);
+    assert.ok(byHotspot.get(id)?.explain.startsWith('[Ven biển]'), `${id} explain is coastal`);
   }
 });
 

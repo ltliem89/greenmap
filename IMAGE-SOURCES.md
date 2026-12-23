@@ -28,10 +28,10 @@ Các nhóm sau hiển thị trong app nhưng **không** thuộc manifest 26 mụ
 
 - **Logo GreenMap** (`src/components/GreenMapLogo.tsx`): mã trong repo ghi hình được chép từ file HTML "Bản đồ Việt Nam GreenMap" đính kèm trước đây; **chưa rõ quyền** trong repo.
 - **Atlas bản đồ Việt Nam** (`src/components/VietnamAtlasSvg.tsx` + dữ liệu đường biên `src/data/vietnamMapSvg.ts`): mã trong repo ghi dữ liệu được trích từ cùng file HTML đính kèm; **chưa rõ quyền** trong repo, và không khẳng định là ranh giới hành chính chính thức.
-- **10 cảnh game** (`src/game/components/SceneStage.tsx`): cảnh SVG mô phỏng học tập vẽ trong mã, badge "MÔ PHỎNG HỌC TẬP" luôn hiện; chưa đăng ký manifest riêng, quyền như minh họa vector trong mã (chưa ghi quyền riêng).
+- **10 cảnh game** (`src/game/components/SceneStage.tsx` + lớp chi tiết `src/game/components/scenes/anGiangDetails.tsx`, `src/game/components/scenes/canThoDetails.tsx`, `src/game/components/scenes/langSonDetails.tsx`): cảnh SVG mô phỏng học tập vẽ trong mã, badge "MÔ PHỎNG HỌC TẬP" luôn hiện; **chưa đăng ký manifest riêng** (nằm ngoài 26 mục trên), quyền như minh họa vector trong mã (chưa ghi quyền riêng); không trình bày như ảnh thật hay địa điểm đã kiểm chứng.
 - **Tile bản đồ nền OpenStreetMap** (nạp trong `src/components/ProvinceMap.tsx`): dữ liệu bản đồ © OpenStreetMap contributors; attribution "© OpenStreetMap contributors" phải luôn hiển thị trên bản đồ, kèm liên kết https://www.openstreetmap.org/copyright như đang render trong app.
 
-Ngoài ba nhóm trên, manifest cũng không bao phủ các ký hiệu giao diện vẽ inline khác trong app; tài liệu này không tuyên bố chúng đã đăng ký hay đã rõ quyền.
+Ngoài các nhóm trên, manifest cũng không bao phủ các ký hiệu giao diện vẽ inline khác trong app; tài liệu này không tuyên bố chúng đã đăng ký hay đã rõ quyền.
 
 ## Lưu ý trung thực
 

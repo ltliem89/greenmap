@@ -2,7 +2,10 @@
  * Machine-readable Illustration Manifest — phạm vi đúng 26 mục:
  * 12 tranh bối cảnh (scene-*) + 14 thẻ chọn
  * hành động trắc nghiệm (choice-*). Manifest KHÔNG bao phủ logo, atlas
- * bản đồ Việt Nam hay tile nền OpenStreetMap (xem IMAGE-SOURCES.md).
+ * bản đồ Việt Nam, tile nền OpenStreetMap, 10 cảnh game
+ * (src/game/components/SceneStage.tsx) hay lớp chi tiết cảnh game
+ * (src/game/components/scenes/*Details.tsx) — các nhóm đó chưa đăng ký
+ * manifest riêng (xem IMAGE-SOURCES.md).
  * Mọi mục là minh họa vector vẽ trong mã GreenMap — không phải ảnh
  * hiện trường thật hay địa điểm đã kiểm chứng. Quyền riêng của từng
  * minh họa chưa được ghi trong repo nên trường license ghi đúng vậy,
