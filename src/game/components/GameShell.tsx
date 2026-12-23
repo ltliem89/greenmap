@@ -1,0 +1,722 @@
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { ArrowLeft, Award, Check, ChevronRight, Lock, RotateCcw } from 'lucide-react';
+import type { DecisionValue, GameLesson, GameResult, GameStage } from '../gameTypes';
+import { createGameState, reduceGame, selectStageView } from '../engine';
+import type { GameAction, GameState } from '../engine';
+import { SceneStage } from './SceneStage';
+import { DecisionPanel } from './DecisionPanel';
+import './game.css';
+
+/**
+ * Vỏ game 6 chặng: Quan sát → Dấu hiệu → Dự đoán (khóa) → Quyết định →
+ * Hậu quả → Giải thích/hành động → Kết quả.
+ * - Mọi dữ kiện theo chặng lấy từ selectStageView (chống lộ đáp án):
+ *   hotspot không isSignal, dự đoán đã xáo không đáp án, điểm/sao/huy hiệu
+ *   chỉ tồn tại ở result.
+ * - Nhãn MÔ PHỎNG HỌC TẬP + CHƯA ĐO luôn thấy ở mọi chặng.
+ * - onComplete gọi đúng 1 lần cho mỗi lượt chơi khi vào result.
+ */
+
+export interface GameShellProps {
+  lesson: GameLesson;
+  onExit: () => void;
+  onComplete: (result: GameResult) => void;
+}
+
+interface OptionLike {
+  id: string;
+  label: string;
+  icon?: string | null;
+}
+
+const STAGES: Array<{ id: Exclude<GameStage, 'result'>; label: string }> = [
+  { id: 'observe', label: 'Quan sát' },
+  { id: 'signs', label: 'Dấu hiệu' },
+  { id: 'predict', label: 'Dự đoán' },
+  { id: 'decide', label: 'Quyết định' },
+  { id: 'consequence', label: 'Hậu quả' },
+  { id: 'explain', label: 'Giải thích' },
+];
+
+const STAGE_CAPTIONS: Record<GameStage, string> = {
+  observe: 'Quan sát cảnh mô phỏng',
+  signs: 'Chạm vào những điểm em quan sát được trong cảnh',
+  predict: 'Dự đoán điều sắp xảy ra trong mô phỏng',
+  decide: 'Đưa ra quyết định của em',
+  consequence: 'Hậu quả trong mô phỏng theo quyết định của em',
+  explain: 'Giải thích nguyên nhân và hành động an toàn',
+  result: 'Kết quả lượt chơi mô phỏng',
+};
+
+function newSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000) + 1;
+}
+
+function initialDecision(lesson: GameLesson): DecisionValue {
+  const mechanic = lesson.mechanic;
+  const decision: DecisionValue = {};
+  if (mechanic.sliders && mechanic.sliders.length > 0) {
+    decision.sliders = Object.fromEntries(
+      mechanic.sliders.map((slider) => [slider.id, slider.initial]),
+    );
+  }
+  if (mechanic.allocations && mechanic.allocations.length > 0) {
+    decision.allocations = Object.fromEntries(
+      mechanic.allocations.map((group) => [group.id, group.initial]),
+    );
+  }
+  if (mechanic.mode === 'placement') {
+    decision.placementIds = [];
+  }
+  return decision;
+}
+
+function starsFromScore(score: number): number {
+  if (score >= 85) return 3;
+  if (score >= 65) return 2;
+  if (score >= 45) return 1;
+  return 0;
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
+  const [initialSeed] = useState(newSeed);
+  const [state, dispatch] = useReducer(
+    (current: GameState, action: GameAction): GameState => {
+      // Đổi bài mà parent không remount: engine chặn mọi action khi
+      // state.lessonId khác lesson.id (kể cả RESTART) nên tự tạo state mới.
+      if (current.lessonId !== lesson.id) {
+        return createGameState(
+          lesson,
+          action.type === 'RESTART' && typeof action.seed === 'number'
+            ? action.seed
+            : newSeed(),
+        );
+      }
+      return reduceGame(lesson, current, action);
+    },
+    lesson,
+    (initialLesson: GameLesson) => createGameState(initialLesson, initialSeed),
+  );
+
+  const [decision, setDecision] = useState<DecisionValue>(() => initialDecision(lesson));
+
+  const completedRef = useRef(false);
+  const decisionSentRef = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const firstStageRef = useRef(true);
+
+  // Đổi bài (parent không remount) thì bắt đầu lượt mới sạch.
+  const [renderedLessonId, setRenderedLessonId] = useState(lesson.id);
+  if (renderedLessonId !== lesson.id) {
+    setRenderedLessonId(lesson.id);
+    setDecision(initialDecision(lesson));
+    completedRef.current = false;
+    decisionSentRef.current = false;
+    dispatch({ type: 'RESTART', seed: newSeed() });
+  }
+
+  const view = selectStageView(lesson, state);
+  const stage = view.stage;
+  const stageIndex =
+    stage === 'result' ? STAGES.length : STAGES.findIndex((item) => item.id === stage);
+
+  const tappedHotspots = view.hotspots.filter((hotspot) => hotspot.tapped);
+  const tappedCount = view.tappedCount;
+  const selectedPredictionId = view.predict.selectedId;
+  const selectedActionId = view.action?.selectedId ?? null;
+  const outcome = view.outcome;
+  const explain = view.explain;
+
+  const score = Math.round(view.score ?? 0);
+  const stars =
+    view.stars !== null && view.stars !== undefined
+      ? Math.min(3, Math.max(0, Math.round(view.stars)))
+      : starsFromScore(score);
+  const badgeTitle = view.badgeTitle;
+
+  const intensity =
+    stage === 'observe'
+      ? 0.4
+      : stage === 'signs'
+        ? 0.5
+        : stage === 'predict' || stage === 'decide'
+          ? 0.55
+          : outcome
+            ? clamp01(outcome.sceneLevel)
+            : stage === 'consequence'
+              ? 0.7
+              : 0.55;
+
+  // Đưa decision mặc định (sliders/allocations initial) vào engine
+  // ngay khi vào chặng quyết định, để xác nhận luôn có dữ kiện đúng.
+  useEffect(() => {
+    if (stage === 'decide' && !decisionSentRef.current) {
+      decisionSentRef.current = true;
+      dispatch({ type: 'SET_DECISION', decision });
+    }
+    // decision tại thời điểm vào chặng là bản mặc định; thay đổi sau đó
+    // đã được gửi qua handleDecisionChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
+  // Đưa focus tới tiêu đề chặng mới (trừ lần mở đầu) cho bàn phím/đọc màn hình.
+  useEffect(() => {
+    if (firstStageRef.current) {
+      firstStageRef.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [stage]);
+
+  // Báo hoàn thành đúng 1 lần cho mỗi lượt chơi.
+  useEffect(() => {
+    if (stage !== 'result' || completedRef.current) return;
+    completedRef.current = true;
+    onComplete({
+      lessonId: lesson.id,
+      score,
+      stars,
+      badgeTitle,
+    });
+  }, [stage, score, stars, badgeTitle, lesson.id, onComplete]);
+
+  const handleDecisionChange = (next: DecisionValue) => {
+    setDecision(next);
+    decisionSentRef.current = true;
+    dispatch({ type: 'SET_DECISION', decision: next });
+  };
+
+  const handleConfirmDecision = () => {
+    dispatch({ type: 'SET_DECISION', decision });
+    dispatch({ type: 'CONFIRM_DECISION' });
+  };
+
+  const handleRestart = () => {
+    setDecision(initialDecision(lesson));
+    completedRef.current = false;
+    decisionSentRef.current = false;
+    dispatch({ type: 'RESTART', seed: newSeed() });
+  };
+
+  const mechanicView = view.mechanic;
+  const placementRequired =
+    mechanicView.mode === 'placement'
+      ? Math.min(mechanicView.maxPlacements ?? 0, mechanicView.placements.length)
+      : 0;
+  const placementSelected = decision.placementIds?.length ?? 0;
+  const decisionReady =
+    mechanicView.mode === 'choice'
+      ? Boolean(decision.choiceId)
+      : mechanicView.mode === 'placement'
+        ? placementSelected >= placementRequired
+        : true;
+  const decisionHint =
+    mechanicView.mode === 'choice' && !decision.choiceId
+      ? 'Hãy chọn một cách làm trước khi xác nhận.'
+      : mechanicView.mode === 'placement' && placementSelected < placementRequired
+        ? `Chọn đủ ${placementRequired} vị trí (đã chọn ${placementSelected}/${placementRequired}) rồi mới xác nhận.`
+        : null;
+
+  // outcome.detail là toàn văn hậu quả (gồm cả câu headline) — bỏ phần trùng.
+  const outcomeDetail =
+    outcome && outcome.headline && outcome.detail.startsWith(outcome.headline)
+      ? outcome.detail.slice(outcome.headline.length).trim()
+      : (outcome?.detail ?? '');
+  const tappedIds = new Set(tappedHotspots.map((hotspot) => hotspot.id));
+  const signalHotspots = (explain?.hotspots ?? []).filter((hotspot) => hotspot.isSignal);
+
+  const renderOptions = (
+    options: OptionLike[],
+    selectedId: string | null,
+    onSelect: (id: string) => void,
+    groupLabel: string,
+  ) => (
+    <div className="gm-game-option-grid" role="radiogroup" aria-label={groupLabel}>
+      {options.map((option) => {
+        const selected = selectedId === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={`${option.label}${selected ? ' (đã chọn)' : ''}`}
+            className={`gm-game-option${selected ? ' gm-game-option-selected' : ''}`}
+            onClick={() => onSelect(option.id)}
+          >
+            {option.icon ? (
+              <span className="gm-game-option-icon" aria-hidden="true">
+                {option.icon}
+              </span>
+            ) : null}
+            <span className="gm-game-option-body">
+              <span className="gm-game-option-label">{option.label}</span>
+            </span>
+            <span className="gm-game-option-check" aria-hidden="true">
+              ✓
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <main className="gm-game-root gm-game-shell">
+      <div className="gm-game-shell-topbar">
+        <button
+          type="button"
+          className="gm-game-btn gm-game-btn-quiet"
+          onClick={onExit}
+          aria-label="Thoát game, về danh sách bài học"
+        >
+          <ArrowLeft className="gm-game-btn-icon" aria-hidden="true" />
+          Về danh sách bài
+        </button>
+        <div className="gm-game-sim-labels">
+          <span className="gm-game-sim-badge">MÔ PHỎNG HỌC TẬP</span>
+          <span className="gm-game-sim-note">Hiệu quả học tập CHƯA ĐO</span>
+        </div>
+      </div>
+
+      <div className="gm-game-shell-heading">
+        <p className="gm-game-shell-lesson">
+          {lesson.provinceName} · {lesson.lessonTitle}
+        </p>
+        <h1 className="gm-game-shell-title">{lesson.title}</h1>
+      </div>
+
+      <ol className="gm-game-stage-strip" aria-label="Tiến trình 6 chặng của bài">
+        {STAGES.map((item, index) => {
+          const isCurrent = stage !== 'result' && index === stageIndex;
+          const isDone = index < stageIndex;
+          return (
+            <li
+              key={item.id}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={`Chặng ${index + 1}: ${item.label}${isCurrent ? ' (đang ở chặng này)' : isDone ? ' (đã qua)' : ''}`}
+              className={`gm-game-stage-item${isCurrent ? ' gm-game-stage-item-current' : isDone ? ' gm-game-stage-item-done' : ''}`}
+            >
+              <span className="gm-game-stage-num" aria-hidden="true">
+                {isDone ? <Check aria-hidden="true" /> : index + 1}
+              </span>
+              <span aria-hidden="true">{item.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="gm-game-scene-wrap">
+        <SceneStage
+          hazard={lesson.hazard}
+          provinceName={lesson.provinceName}
+          intensity={intensity}
+          mini={false}
+          hotspots={stage === 'signs' ? view.hotspots : []}
+          onHotspot={
+            stage === 'signs' ? (id: string) => dispatch({ type: 'TAP_HOTSPOT', id }) : undefined
+          }
+          caption={STAGE_CAPTIONS[stage]}
+        />
+      </div>
+
+      {stage === 'observe' ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Quan sát cảnh
+          </h2>
+          <p className="gm-game-panel-text">{view.intro}</p>
+          <p className="gm-game-watchfor">{view.watchFor}</p>
+          {lesson.learningObjectives.length > 0 ? (
+            <>
+              <h3 className="gm-game-section-title">Sau bài này, em sẽ:</h3>
+              <ul className="gm-game-list">
+                {lesson.learningObjectives.map((objective) => (
+                  <li key={objective}>{objective}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              onClick={() => dispatch({ type: 'NEXT' })}
+            >
+              Bắt đầu tìm dấu hiệu
+              <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {stage === 'signs' ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Tìm dấu hiệu trong cảnh
+          </h2>
+          <p className="gm-game-watchfor">{view.watchFor}</p>
+          <p className="gm-game-counter" role="status" aria-live="polite">
+            Đã ghi nhận {tappedCount} điểm — chạm ít nhất 3 điểm
+          </p>
+          {tappedHotspots.some((hotspot) => hotspot.label) ? (
+            <ul className="gm-game-list" aria-label="Các điểm đã ghi nhận">
+              {tappedHotspots
+                .filter((hotspot) => hotspot.label)
+                .map((hotspot) => (
+                  <li key={hotspot.id}>Đã ghi nhận: {hotspot.label}</li>
+                ))}
+            </ul>
+          ) : (
+            <p className="gm-game-panel-text">
+              Chạm vào những điểm trong cảnh mà em thấy đáng chú ý. Chưa cần đúng hay sai ở
+              bước này — cứ ghi nhận điều em quan sát được.
+            </p>
+          )}
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              disabled={tappedCount < 3}
+              onClick={() => dispatch({ type: 'NEXT' })}
+              aria-label={
+                tappedCount < 3
+                  ? `Tiếp tục sang dự đoán (cần chạm thêm ${3 - tappedCount} điểm nữa)`
+                  : 'Tiếp tục sang dự đoán'
+              }
+            >
+              Tiếp tục: Dự đoán
+              <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
+            </button>
+          </div>
+          {tappedCount < 3 ? (
+            <p className="gm-game-hint">
+              Hãy chạm thêm {3 - tappedCount} điểm nữa trong cảnh để tiếp tục.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {stage === 'predict' ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Dự đoán của em
+          </h2>
+          <p className="gm-game-panel-text">{view.predict.prompt}</p>
+          {renderOptions(
+            view.predict.options,
+            selectedPredictionId,
+            (id) => dispatch({ type: 'SELECT_PREDICTION', id }),
+            'Các lựa chọn dự đoán',
+          )}
+          <p className="gm-game-hint">
+            Khi bấm “Khóa dự đoán”, em sẽ không sửa được dự đoán ở lượt chơi này nữa. Muốn
+            thử dự đoán khác, em chơi lại lượt mới sau khi xem giải thích.
+          </p>
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              disabled={!selectedPredictionId}
+              onClick={() => dispatch({ type: 'LOCK_PREDICTION' })}
+              aria-label={
+                selectedPredictionId
+                  ? 'Khóa dự đoán đã chọn và sang phần quyết định'
+                  : 'Khóa dự đoán (hãy chọn một dự đoán trước)'
+              }
+            >
+              <Lock className="gm-game-btn-icon" aria-hidden="true" />
+              Khóa dự đoán
+            </button>
+          </div>
+          {!selectedPredictionId ? (
+            <p className="gm-game-hint">Hãy chọn một dự đoán trước khi khóa.</p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {stage === 'decide' ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Quyết định của em
+          </h2>
+          <p className="gm-game-panel-text">{mechanicView.prompt}</p>
+          {mechanicView.hint ? <p className="gm-game-watchfor">{mechanicView.hint}</p> : null}
+          <DecisionPanel mechanic={mechanicView} decision={decision} onChange={handleDecisionChange} />
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              disabled={!decisionReady}
+              onClick={handleConfirmDecision}
+              aria-label={
+                decisionReady
+                  ? 'Xác nhận quyết định và xem hậu quả trong mô phỏng'
+                  : 'Xác nhận quyết định (chưa chọn đủ)'
+              }
+            >
+              Xác nhận quyết định
+              <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
+            </button>
+          </div>
+          {decisionHint ? <p className="gm-game-hint">{decisionHint}</p> : null}
+        </section>
+      ) : null}
+
+      {stage === 'consequence' ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Hậu quả trong mô phỏng
+          </h2>
+          <p className="gm-game-outcome-headline">
+            {outcome?.headline ?? 'Điều gì đã xảy ra sau quyết định của em?'}
+          </p>
+          {outcomeDetail ? <p className="gm-game-panel-text">{outcomeDetail}</p> : null}
+          <p className="gm-game-hint">
+            Đây là hậu quả trong mô phỏng học tập với các mức giả định của bài, không phải
+            dự báo hay cảnh báo thật.
+          </p>
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              onClick={() => dispatch({ type: 'NEXT' })}
+            >
+              Xem giải thích
+              <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {stage === 'explain' && explain ? (
+        <section className="gm-game-panel" aria-labelledby="gm-game-stage-title">
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Giải thích
+          </h2>
+
+          <p className="gm-game-watchfor">
+            Dự đoán em đã khóa{' '}
+            {explain.predictCorrect
+              ? 'khớp với diễn biến trong mô phỏng.'
+              : 'chưa khớp với diễn biến trong mô phỏng.'}{' '}
+            {explain.predictWhy}
+          </p>
+
+          {signalHotspots.length > 0 ? (
+            <>
+              <h3 className="gm-game-section-title">Dấu hiệu thật trong cảnh</h3>
+              <ul className="gm-game-list">
+                {signalHotspots.map((hotspot) => (
+                  <li key={hotspot.id}>
+                    <strong>{hotspot.label}</strong>
+                    {tappedIds.has(hotspot.id)
+                      ? ' (em đã ghi nhận) — '
+                      : ' (em chưa chạm tới) — '}
+                    {hotspot.explain}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+
+          <div className="gm-game-causes">
+            <div className="gm-game-cause-box">
+              <h3 className="gm-game-cause-title">Nguyên nhân khách quan</h3>
+              <ul className="gm-game-list">
+                {explain.objectiveCauses.map((cause) => (
+                  <li key={cause}>{cause}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="gm-game-cause-box">
+              <h3 className="gm-game-cause-title">Nguyên nhân chủ quan</h3>
+              <ul className="gm-game-list">
+                {explain.subjectiveCauses.map((cause) => (
+                  <li key={cause}>{cause}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <h3 className="gm-game-section-title">Giới hạn của mô phỏng</h3>
+          <p className="gm-game-limit-box">{explain.simulationLimit}</p>
+
+          {lesson.sources.length > 0 ? (
+            <>
+              <h3 className="gm-game-section-title">Nguồn tham khảo</h3>
+              <div>
+                {lesson.sources.map((source, index) => (
+                  <p className="gm-game-source" key={`${source.claim}-${index}`}>
+                    {source.claim} — {source.sourceOrg}
+                    {source.publishedAt ? `, ${source.publishedAt}` : ''}
+                    {source.note ? `. ${source.note}` : ''}
+                    {!source.verified ? (
+                      <span className="gm-game-unverified">CHƯA KIỂM CHỨNG</span>
+                    ) : null}
+                  </p>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          <p className="gm-game-safety-box" style={{ marginTop: '1rem' }}>
+            Nếu gặp dấu hiệu thật ngoài đời: rời khỏi vùng nguy hiểm theo hướng dẫn, báo
+            ngay cho người lớn hoặc cơ quan chức năng và theo dõi thông tin từ nguồn chính
+            thức. Game này không thay thế cảnh báo thật.
+          </p>
+
+          <h3 className="gm-game-section-title">Nhiệm vụ hành động</h3>
+          <p className="gm-game-panel-text">{view.action?.prompt}</p>
+          {renderOptions(
+            view.action?.options ?? [],
+            selectedActionId,
+            (id) => dispatch({ type: 'SELECT_ACTION', id }),
+            'Các lựa chọn hành động',
+          )}
+          {/* P1-3 vòng 3: hỏi trước, giải thích sau khi chọn — view chỉ
+              mở actionWhy/actionCorrect/safetyActions sau SELECT_ACTION. */}
+          {selectedActionId && explain.actionWhy ? (
+            <p className="gm-game-watchfor" role="status">
+              {explain.actionCorrect
+                ? 'Lựa chọn của em khớp với hành động an toàn trong mô phỏng. '
+                : 'Lựa chọn của em chưa phải hành động an toàn nhất trong mô phỏng. '}
+              {explain.actionWhy}
+            </p>
+          ) : null}
+          {selectedActionId && explain.safetyActions.length > 0 ? (
+            <>
+              <h3 className="gm-game-section-title">Hành động an toàn cần nhớ</h3>
+              <ul className="gm-game-list">
+                {explain.safetyActions.map((action) => (
+                  <li key={action}>{action}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <div className="gm-game-actions">
+            <button
+              type="button"
+              className="gm-game-btn"
+              disabled={!selectedActionId}
+              onClick={() => dispatch({ type: 'FINISH' })}
+              aria-label={
+                selectedActionId
+                  ? 'Hoàn thành bài và xem kết quả'
+                  : 'Hoàn thành bài (hãy chọn một hành động trước)'
+              }
+            >
+              Hoàn thành
+              <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
+            </button>
+          </div>
+          {!selectedActionId ? (
+            <p className="gm-game-hint">Hãy chọn một hành động để hoàn thành bài.</p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {stage === 'result' ? (
+        <section
+          className="gm-game-panel gm-game-result"
+          aria-labelledby="gm-game-stage-title"
+        >
+          <h2
+            id="gm-game-stage-title"
+            className="gm-game-panel-title"
+            tabIndex={-1}
+            ref={headingRef}
+          >
+            Kết quả lượt chơi
+          </h2>
+          <p className="gm-game-result-score" aria-label={`Điểm của em: ${score} trên 100`}>
+            <span aria-hidden="true">
+              {score}
+              <span className="gm-game-result-score-unit">/100 điểm</span>
+            </span>
+          </p>
+          <p className="gm-game-result-stars" aria-label={`Em đạt ${stars} trên 3 sao`}>
+            <span aria-hidden="true">
+              <span className="gm-game-stars-earned">{'★'.repeat(stars)}</span>
+              <span className="gm-game-stars-empty">{'☆'.repeat(3 - stars)}</span>
+            </span>
+          </p>
+          {badgeTitle ? (
+            <p>
+              <span className="gm-game-result-badge">
+                <Award className="gm-game-btn-icon" aria-hidden="true" />
+                Huy hiệu: {badgeTitle}
+              </span>
+            </p>
+          ) : (
+            <p className="gm-game-panel-text">
+              Chơi lại để thử dự đoán và quyết định khác — đạt từ 2 sao em sẽ nhận huy hiệu
+              của bài.
+            </p>
+          )}
+          <div className="gm-game-result-learned">
+            <strong>Điều em đã học:</strong>{' '}
+            {lesson.learningObjectives[0] ?? lesson.lessonTitle}
+            {explain?.actionWhy ? (
+              <>
+                <br />
+                <strong>Về nhiệm vụ hành động:</strong> {explain.actionWhy}
+              </>
+            ) : null}
+          </div>
+          <p className="gm-game-hint">
+            Điểm và sao là của lượt chơi mô phỏng này. Hiệu quả học tập CHƯA ĐO.
+          </p>
+          <div className="gm-game-actions">
+            <button type="button" className="gm-game-btn" onClick={handleRestart}>
+              <RotateCcw className="gm-game-btn-icon" aria-hidden="true" />
+              Chơi lại
+            </button>
+            <button
+              type="button"
+              className="gm-game-btn gm-game-btn-secondary"
+              onClick={onExit}
+            >
+              <ArrowLeft className="gm-game-btn-icon" aria-hidden="true" />
+              Về danh sách bài
+            </button>
+          </div>
+        </section>
+      ) : null}
+    </main>
+  );
+}

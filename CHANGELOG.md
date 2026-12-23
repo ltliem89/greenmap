@@ -7,6 +7,22 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.0] — 2026-12-23
+
+### Thêm mới
+
+- Game hóa 10 bài học (Lạng Sơn 3, Cần Thơ 3, An Giang 4): bấm tỉnh vào hub bài học trước, trong hub có nút sang bản đồ mô phỏng hiện tại và quay lại chọn tỉnh.
+- Mỗi bài chơi trọn 6 chặng quan sát cảnh động → chạm tìm dấu hiệu → dự đoán khóa → quyết định/thao tác riêng (chọn tuyến, kéo thanh, phân bổ nguồn lực, đặt cây) → hậu quả chạy hình → giải thích nguyên nhân khách quan/chủ quan + nhiệm vụ hành động; sao/huy hiệu/chơi lại, tiến độ lưu cục bộ trên máy.
+- Cảnh động SVG riêng từng nguy cơ với nhân vật học sinh, hạt mưa/tuyết/nước/muối, hậu quả đổi theo lựa chọn; tôn trọng `prefers-reduced-motion`, phần game không phụ thuộc tile/mạng.
+- Chống lộ đáp án bằng view-model đã lọc: điểm/sao chỉ hiện ở màn kết quả; nhãn MÔ PHỎNG HỌC TẬP và hiệu quả CHƯA ĐO luôn hiển thị; tham số bài học là mức mô phỏng, không phải ngưỡng thật.
+- Liên kết sâu cho giáo viên: `?hub=lang-son` mở hub tỉnh, `?game=ls-mua-lu` mở thẳng một bài.
+- Thêm 19 kiểm thử game (engine/mechanics/dữ liệu 10 bài/chống lộ đáp án); module game tải lười khi bấm tỉnh.
+
+### Chưa đo
+
+- Hiệu quả học tập với học sinh thật và trải nghiệm trên điện thoại thật: **CHƯA ĐO**.
+- Nguồn từng bài chưa đối chiếu link gốc trong hồ sơ (ghi CHƯA KIỂM CHỨNG trong bài); số mô phỏng không dùng làm ngưỡng an toàn thật.
+
 ## [0.2.1] — 2026-12-23
 
 ### Đã sửa

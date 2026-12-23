@@ -1,0 +1,138 @@
+/* GreenMap game — cảnh động SVG/CSS thuần (làn C). Prefix gm-scene- tránh đụng CSS cũ. */
+.gm-scene-wrap { width: 100%; max-width: 100%; box-sizing: border-box; }
+.gm-scene-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+  border-radius: 14px; background: #e2e8f0; box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px rgba(51, 65, 85, 0.18);
+}
+.gm-scene-svg { display: block; width: 100%; height: 100%; }
+.gm-scene-badge {
+  position: absolute; top: 8px; left: 8px; z-index: 6; pointer-events: none;
+  padding: 3px 8px; border-radius: 999px; box-sizing: border-box;
+  background: rgba(255, 250, 240, 0.92); color: #4a2c14;
+  border: 1px solid rgba(74, 44, 20, 0.35);
+  font: 700 10px/1.35 system-ui, sans-serif; letter-spacing: 0.06em;
+  max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gm-scene-province {
+  position: absolute; top: 8px; right: 8px; z-index: 6; pointer-events: none;
+  padding: 3px 8px; border-radius: 999px; box-sizing: border-box;
+  background: rgba(51, 65, 85, 0.72); color: #f8fafc;
+  font: 600 11px/1.35 system-ui, sans-serif;
+  max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gm-scene-caption {
+  margin: 8px 2px 0; color: #4a2c14; box-sizing: border-box;
+  font: 500 13px/1.45 system-ui, sans-serif; overflow-wrap: anywhere;
+}
+/* Hotspot: mọi nút giống hệt nhau trước khi chạm — không màu/nhấp nháy lộ đáp án (P0).
+   Vùng chạm 48x48px (>=44) nhưng vòng visual chỉ 32px (::before) để không che
+   nhân vật/cảnh; nút thật trong suốt. Đã chạm = vòng liền + chấm đặc màu slate
+   trung tính cho MỌI điểm (kể cả điểm nhiễu): chỉ nói "đã ghi nhận", không
+   xanh/đỏ, không dấu tick phán quyết đúng/sai trước hậu quả. */
+.gm-scene-hotspot {
+  position: absolute; z-index: 4; width: 48px; height: 48px; min-width: 48px; min-height: 48px;
+  transform: translate(-50%, -50%); margin: 0; padding: 0; cursor: pointer;
+  border: none; border-radius: 50%; box-sizing: border-box;
+  background: transparent; color: #334155;
+  font: 700 17px/1 system-ui, sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.gm-scene-hotspot::before {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 32px; height: 32px; box-sizing: border-box;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  border: 2px dashed rgba(51, 65, 85, 0.8);
+  background: rgba(248, 250, 252, 0.5);
+  box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.35);
+  pointer-events: none;
+}
+.gm-scene-hotspot::after {
+  content: ""; position: relative; width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(51, 65, 85, 0.9); flex: none; pointer-events: none;
+}
+.gm-scene-hotspot[data-tapped="true"]::before {
+  border-style: solid; border-color: #475569;
+  background: rgba(226, 232, 240, 0.92);
+}
+.gm-scene-hotspot[data-tapped="true"]::after {
+  width: 13px; height: 13px; background: #475569;
+  box-shadow: 0 0 0 2.5px rgba(248, 250, 252, 0.95);
+}
+/* Focus bàn phím: vòng teal dịu quanh vòng visual 32px, không khung đỏ lỗi. */
+.gm-scene-hotspot:focus { outline: none; }
+.gm-scene-hotspot:focus-visible { outline: none; }
+.gm-scene-hotspot:focus-visible::before {
+  box-shadow: 0 0 0 2px #fffdf7, 0 0 0 5px #0f766e;
+}
+.gm-scene-hotspot-label {
+  position: absolute; left: 50%; top: calc(50% + 20px); transform: translateX(-50%);
+  z-index: 5; pointer-events: none; box-sizing: border-box;
+  width: max-content; max-width: min(150px, 42vw); padding: 3px 7px; border-radius: 8px;
+  background: rgba(51, 65, 85, 0.92); color: #f8fafc; text-align: center;
+  font: 600 11px/1.35 system-ui, sans-serif; overflow-wrap: anywhere;
+}
+/* Chuyển trạng thái theo intensity: mượt, chỉ transform/opacity. */
+.gm-scene-anim { transition: transform 0.9s ease-in-out, opacity 0.9s ease-in-out; }
+.gm-scene-lean { transform-box: fill-box; transform-origin: 50% 100%; }
+.gm-scene-grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.gm-scene-grow-l { transform-box: fill-box; transform-origin: 0% 50%; }
+.gm-scene-grow-r { transform-box: fill-box; transform-origin: 100% 50%; }
+.gm-scene-center { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* Hạt động — chu kỳ chậm, không nhấp nháy nhanh. */
+.gm-scene-rain line { animation: gm-scene-rainfall 1.15s linear infinite; }
+@keyframes gm-scene-rainfall {
+  0% { transform: translate(0, -26px); opacity: 0; }
+  18% { opacity: 0.55; } 82% { opacity: 0.55; }
+  100% { transform: translate(-14px, 330px); opacity: 0; }
+}
+.gm-scene-snow circle { animation: gm-scene-snowfall 4.4s linear infinite; }
+@keyframes gm-scene-snowfall {
+  0% { transform: translate(0, -16px); opacity: 0; }
+  15% { opacity: 0.95; } 85% { opacity: 0.95; }
+  100% { transform: translate(22px, 330px); opacity: 0; }
+}
+.gm-scene-wave-a { animation: gm-scene-wave 6s linear infinite; }
+.gm-scene-wave-b { animation: gm-scene-wave 9.5s linear infinite reverse; }
+@keyframes gm-scene-wave { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+.gm-scene-flow { animation: gm-scene-flow 3.6s linear infinite; }
+@keyframes gm-scene-flow { from { transform: translateX(0); opacity: 0.75; } to { transform: translateX(56px); opacity: 0.75; } }
+.gm-scene-cloud { animation: gm-scene-drift 34s ease-in-out infinite alternate; }
+@keyframes gm-scene-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+.gm-scene-bob { animation: gm-scene-bob 3.2s ease-in-out infinite; }
+@keyframes gm-scene-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.gm-scene-shiver { animation: gm-scene-shiver 0.5s linear infinite; }
+@keyframes gm-scene-shiver { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
+.gm-scene-dust circle { animation: gm-scene-dustrise 5.2s ease-in-out infinite; }
+@keyframes gm-scene-dustrise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  30% { opacity: 0.4; } 100% { transform: translate(26px, -64px); opacity: 0; }
+}
+.gm-scene-sparkle path { animation: gm-scene-twinkle 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes gm-scene-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.75); } 50% { opacity: 1; transform: scale(1.15); } }
+.gm-scene-sunrays { animation: gm-scene-spin 46s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes gm-scene-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.gm-scene-pump { animation: gm-scene-pump 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes gm-scene-pump { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.9); } }
+
+@media (max-width: 400px) {
+  .gm-scene-badge { font-size: 9px; padding: 2px 6px; }
+  .gm-scene-province { font-size: 10px; }
+  .gm-scene-caption { font-size: 12.5px; }
+}
+/* Reduced-motion: tắt hạt/chuyển động lớn, trạng thái intensity (vị trí tĩnh) vẫn thấy. */
+@media (prefers-reduced-motion: reduce) {
+  .gm-scene-rain, .gm-scene-snow, .gm-scene-dust, .gm-scene-sparkle { display: none; }
+  .gm-scene-wave-a, .gm-scene-wave-b, .gm-scene-flow, .gm-scene-cloud,
+  .gm-scene-bob, .gm-scene-shiver, .gm-scene-sunrays, .gm-scene-pump { animation: none; }
+  .gm-scene-anim { transition: none; }
+}
+.low-power .gm-scene-rain, .low-power .gm-scene-snow,
+.low-power .gm-scene-dust, .low-power .gm-scene-sparkle { display: none; }
+
+/* Mobile: nhãn điểm nóng nổi che cảnh; danh sách 'Đã ghi nhận' dưới cảnh đã hiện đủ. */
+@media (max-width: 640px) {
+  .gm-scene-hotspot-label { display: none; }
+}

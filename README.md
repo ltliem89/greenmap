@@ -15,7 +15,8 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 3. **Bộ luật lọc theo hướng di chuyển:** Xét khoảng cách tới mép vùng + góc tiếp cận ≤ 45° + tốc độ khép ≥ 0,3 m/s + 3 mẫu liên tiếp; hạ bậc từ tốn qua vùng đệm; giữ màu xám fail-closed khi GPS hỏng.
 4. **Thẻ gia đình mô phỏng opt-in hai phía:** Chỉ xuất hiện khi bật cả hai phía và học sinh vào 1–2 km đang hướng tới; chỉ hiển thị dải khoảng cách, không tọa độ, chưa gửi thật.
 5. **Bài tập chọn hình hai tầng (12 tình huống):** Mỗi tỉnh gồm 4 màn hành động + “Vì sao?” có cân độ dài, xáo đáp án mỗi lượt, điểm/sao/huy hiệu và neo SGK (ghi rõ cần đối chiếu sách in, không bịa số trang).
-6. **Góc giáo viên & Khóa dự đoán:** Cho phép học sinh khóa dự đoán trước khi chạy demo và cung cấp hướng dẫn dạy học 15 phút kèm khung đánh giá bản giấy.
+6. **Game hóa 10 bài học (0.3.0):** Bấm tỉnh vào hub bài học (Lạng Sơn 3, Cần Thơ 3, An Giang 4); mỗi bài 3–5 phút, 6 chặng quan sát cảnh động → tìm dấu hiệu → dự đoán khóa → quyết định/thao tác riêng → hậu quả chạy hình → giải thích/hành động, sao/huy hiệu lưu trên máy; trong hub có nút sang bản đồ mô phỏng. Liên kết sâu: `?hub=lang-son`, `?game=ls-mua-lu`.
+7. **Góc giáo viên & Khóa dự đoán:** Cho phép học sinh khóa dự đoán trước khi chạy demo và cung cấp hướng dẫn dạy học 15 phút kèm khung đánh giá bản giấy.
 
 ## Quyền riêng tư
 
@@ -26,7 +27,7 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 
 ## Chạy thử & kiểm thử
 
-Phiên bản hiện tại: **0.2.1** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API; demo 3D minh họa được tải lười (lazy) khi mở và tắt được ở chế độ Tiết kiệm. Font chữ dùng font hệ thống, không tải font từ CDN.
+Phiên bản hiện tại: **0.3.0** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API; demo 3D minh họa được tải lười (lazy) khi mở và tắt được ở chế độ Tiết kiệm. Font chữ dùng font hệ thống, không tải font từ CDN.
 
 ```bash
 bun install

@@ -1,0 +1,327 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateMechanic, levelForQuality } from './mechanics';
+import type { GameLesson, MechanicConfig } from './gameTypes';
+import { GAME_LESSONS } from './gameData';
+
+function lessonWith(mechanic: MechanicConfig): GameLesson {
+  return {
+    id: 'fake-lesson',
+    provinceId: 'lang-son',
+    provinceName: 'Lạng Sơn',
+    hazard: 'landslide',
+    title: 'Bài giả lập',
+    lessonTitle: 'Bài học giả lập',
+    difficulty: 1,
+    durationMin: 4,
+    learningObjectives: ['Mục tiêu 1', 'Mục tiêu 2'],
+    intro: 'Cảnh mở đầu mô phỏng.',
+    watchFor: 'Hãy nhìn kỹ sườn dốc.',
+    hotspots: [
+      { id: 'h1', x: 10, y: 20, label: 'Vết nứt mới', isSignal: true, explainAfterLock: 'Dấu hiệu thật.' },
+      { id: 'h2', x: 30, y: 40, label: 'Đất phồng', isSignal: true, explainAfterLock: 'Dấu hiệu thật.' },
+      { id: 'h3', x: 50, y: 60, label: 'Nước đục', isSignal: true, explainAfterLock: 'Dấu hiệu thật.' },
+      { id: 'h4', x: 70, y: 20, label: 'Cây xanh', isSignal: false, explainAfterLock: 'Điểm nhiễu.' },
+      { id: 'h5', x: 80, y: 50, label: 'Đá khô', isSignal: false, explainAfterLock: 'Điểm nhiễu.' },
+      { id: 'h6', x: 20, y: 80, label: 'Chim bay', isSignal: false, explainAfterLock: 'Điểm nhiễu.' },
+    ],
+    predict: {
+      prompt: 'Điều gì sắp xảy ra?',
+      options: [
+        { id: 'p1', label: 'Đất trượt xuống' },
+        { id: 'p2', label: 'Không có gì' },
+        { id: 'p3', label: 'Trời nắng lên' },
+      ],
+      correctOptionId: 'p1',
+      why: 'Vết nứt + nước đục là dấu hiệu trượt.',
+    },
+    mechanic,
+    explain: {
+      objectiveCauses: ['Mưa lớn'],
+      subjectiveCauses: ['Chặt cây'],
+      safetyActions: ['Báo người lớn'],
+      simulationLimit: 'Mô phỏng học tập, không phải số đo thật.',
+    },
+    actionMission: {
+      prompt: 'Ở nhà em làm gì trước?',
+      options: [
+        { id: 'a1', label: 'Báo người lớn và tránh xa sườn dốc' },
+        { id: 'a2', label: 'Ra xem vết nứt' },
+        { id: 'a3', label: 'Không làm gì' },
+      ],
+      correctOptionId: 'a1',
+      why: 'Tránh xa và báo người lớn là an toàn nhất.',
+    },
+    badgeTitle: 'Thám tử sườn dốc',
+    sources: [
+      {
+        claim: 'Dấu hiệu sạt lở',
+        sourceOrg: 'Nguồn mẫu',
+        sourceTitle: 'Tài liệu mẫu',
+        publishedAt: 'CHƯA KIỂM CHỨNG',
+        urlOrDocNo: '',
+        verified: false,
+      },
+    ],
+  } as unknown as GameLesson;
+}
+
+const base = {
+  kind: 'fake-kind',
+  prompt: 'Em quyết định thế nào?',
+  hint: 'Gợi ý trung tính.',
+  consequenceGood: 'Kết quả tốt. Mọi người ổn trong mô phỏng.',
+  consequenceMid: 'Kết quả lưng chừng. Vẫn còn rủi ro trong mô phỏng.',
+  consequenceBad: 'Kết quả xấu. Nguy hiểm xảy ra trong mô phỏng.',
+} as const;
+
+test('level thresholds: >=0.75 good, >=0.45 mid, else bad', () => {
+  assert.equal(levelForQuality(1), 'good');
+  assert.equal(levelForQuality(0.75), 'good');
+  assert.equal(levelForQuality(0.74), 'mid');
+  assert.equal(levelForQuality(0.45), 'mid');
+  assert.equal(levelForQuality(0.44), 'bad');
+  assert.equal(levelForQuality(0), 'bad');
+  assert.equal(levelForQuality(Number.NaN), 'bad');
+});
+
+test('choice: good > mid > bad, unselected/unknown = 0 bad, consequence of pick used', () => {
+  const lesson = lessonWith({
+    ...base,
+    mode: 'choice',
+    choices: [
+      { id: 'safe', label: 'Ở lại nơi cao', quality: 0.95, sceneLevel: 0.15, consequence: 'Ở lại nên ổn. Nước rút dần.' },
+      { id: 'mid', label: 'Đi đường vòng', quality: 0.55, sceneLevel: 0.5, consequence: 'Đi vòng nên chậm. Nước vẫn cao.' },
+      { id: 'risky', label: 'Lội qua nước', quality: 0.1, sceneLevel: 0.9, consequence: 'Lội nước rất nguy hiểm. Dòng chảy xiết.' },
+    ],
+  } as unknown as MechanicConfig);
+
+  const good = evaluateMechanic(lesson, { choiceId: 'safe' });
+  const mid = evaluateMechanic(lesson, { choiceId: 'mid' });
+  const bad = evaluateMechanic(lesson, { choiceId: 'risky' });
+  assert.ok(good.quality > mid.quality && mid.quality > bad.quality);
+  assert.equal(good.level, 'good');
+  assert.equal(mid.level, 'mid');
+  assert.equal(bad.level, 'bad');
+  assert.equal(good.sceneLevel, 0.15);
+  assert.ok(good.detail.includes('Ở lại nên ổn'));
+  assert.equal(good.headline, 'Ở lại nên ổn.');
+
+  for (const decision of [{}, { choiceId: 'khong-ton-tai' }, { choiceId: undefined }]) {
+    const none = evaluateMechanic(lesson, decision);
+    assert.equal(none.quality, 0);
+    assert.equal(none.level, 'bad');
+    assert.ok(none.detail.includes('Kết quả xấu'));
+  }
+});
+
+test('placement: good spots > weak spots, missing spots penalised, sceneLevel = 1-quality clamped', () => {
+  const lesson = lessonWith({
+    ...base,
+    mode: 'placement',
+    maxPlacements: 3,
+    placements: [
+      { id: 's1', label: 'Bờ sóng mạnh', x: 10, y: 50, quality: 0.95, consequence: 'Cây chắn sóng tốt.' },
+      { id: 's2', label: 'Cửa sông', x: 50, y: 50, quality: 0.9 },
+      { id: 's3', label: 'Bờ cong', x: 90, y: 50, quality: 0.85 },
+      { id: 'w1', label: 'Chỗ sóng yếu', x: 30, y: 20, quality: 0.2, consequence: 'Trồng chỗ sóng yếu, bờ mạnh vẫn trống.' },
+      { id: 'w2', label: 'Sau nhà', x: 60, y: 20, quality: 0.15 },
+      { id: 'w3', label: 'Đất khô', x: 80, y: 20, quality: 0.1 },
+    ],
+  } as unknown as MechanicConfig);
+
+  const good = evaluateMechanic(lesson, { placementIds: ['s1', 's2', 's3'] });
+  const mid = evaluateMechanic(lesson, { placementIds: ['s1', 'w1', 'w2'] });
+  const bad = evaluateMechanic(lesson, { placementIds: ['w1', 'w2', 'w3'] });
+  assert.ok(good.quality > mid.quality && mid.quality > bad.quality);
+  assert.equal(good.level, 'good');
+  assert.equal(bad.level, 'bad');
+  assert.ok(Math.abs(good.sceneLevel - Math.max(0.1, 1 - good.quality)) < 1e-9);
+
+  // Thiếu điểm đặt (1/3) bị phạt rõ so với đủ 3 điểm tốt.
+  const missing = evaluateMechanic(lesson, { placementIds: ['s1'] });
+  assert.ok(missing.quality < good.quality / 2, `missing ${missing.quality} vs full ${good.quality}`);
+  assert.ok(missing.sceneLevel >= 0.1 && missing.sceneLevel <= 0.95);
+
+  // Không chọn / id lạ / trùng id không crash, không cộng dồn.
+  assert.equal(evaluateMechanic(lesson, {}).quality, 0);
+  assert.equal(evaluateMechanic(lesson, { placementIds: ['la'] }).quality, 0);
+  const dup = evaluateMechanic(lesson, { placementIds: ['s1', 's1', 's1'] });
+  assert.ok(dup.quality <= missing.quality + 1e-9);
+});
+
+test('sliders: inside ideal range = 1, steep falloff + product outside, NaN/missing = 0', () => {
+  const lesson = lessonWith({
+    ...base,
+    mode: 'sliders',
+    sliders: [
+      { id: 'gate', label: 'Độ mở cống', min: 0, max: 100, step: 5, unit: '%' },
+      { id: 'pump', label: 'Mức bơm', min: 0, max: 10, step: 1 },
+    ],
+    idealRanges: { gate: [20, 30], pump: [3, 4] },
+  } as unknown as MechanicConfig);
+
+  const good = evaluateMechanic(lesson, { sliders: { gate: 25, pump: 3 } });
+  assert.equal(good.quality, 1);
+  assert.equal(good.level, 'good');
+  assert.equal(good.sceneLevel, 0.1); // kẹp dưới 0.1
+
+  const mid = evaluateMechanic(lesson, { sliders: { gate: 70, pump: 4 } });
+  // gate lệch 40/100 khỏi ideal: s = max(1-40/30, 0,1*(1-40/100)) = 0,06;
+  // pump trong ideal: 1 -> quality = tích = 0,06 (không còn trung bình 0,85).
+  const worse = evaluateMechanic(lesson, { sliders: { gate: 100, pump: 10 } });
+  assert.ok(good.quality > mid.quality && mid.quality > worse.quality);
+  assert.equal(worse.level, 'bad');
+
+  const nan = evaluateMechanic(lesson, { sliders: { gate: Number.NaN, pump: 4 } });
+  assert.equal(nan.quality, 0); // thiếu/NaN một thanh -> quyết định hỏng
+  assert.equal(evaluateMechanic(lesson, {}).quality, 0);
+  assert.equal(evaluateMechanic(lesson, { sliders: {} }).level, 'bad');
+});
+
+test('allocation: near ideal > skewed > empty; over budget and essential-zero penalised hard', () => {
+  const lesson = lessonWith({
+    ...base,
+    mode: 'allocation',
+    budget: 10,
+    allocations: [
+      { id: 'people', label: 'Người', essential: true },
+      { id: 'crops', label: 'Cây trồng', essential: true },
+      { id: 'animals', label: 'Vật nuôi', essential: false },
+    ],
+    idealAllocations: { people: 5, crops: 3, animals: 2 },
+  } as unknown as MechanicConfig);
+
+  const good = evaluateMechanic(lesson, { allocations: { people: 5, crops: 3, animals: 2 } });
+  assert.equal(good.quality, 1);
+  assert.equal(good.level, 'good');
+
+  const mid = evaluateMechanic(lesson, { allocations: { people: 4, crops: 3, animals: 3 } });
+  const bad = evaluateMechanic(lesson, { allocations: { people: 1, crops: 1, animals: 8 } });
+  assert.ok(good.quality > mid.quality && mid.quality > bad.quality);
+
+  // Vượt budget: cấp đúng tỉ lệ lý tưởng nhưng gấp đôi -> bị phạt mạnh.
+  const over = evaluateMechanic(lesson, { allocations: { people: 10, crops: 6, animals: 4 } });
+  assert.ok(over.quality < 0.35, `over-budget quality ${over.quality} must be penalised`);
+  assert.equal(over.level, 'bad');
+
+  // Nhóm thiết yếu = 0 bị phạt so với cấp đủ.
+  const essentialZero = evaluateMechanic(lesson, { allocations: { people: 0, crops: 3, animals: 2 } });
+  const essentialFed = evaluateMechanic(lesson, { allocations: { people: 5, crops: 3, animals: 2 } });
+  assert.ok(essentialZero.quality < essentialFed.quality * 0.6);
+
+  assert.equal(evaluateMechanic(lesson, {}).quality, 0);
+  const nan = evaluateMechanic(lesson, {
+    allocations: { people: Number.NaN, crops: Number.NaN, animals: Number.NaN },
+  });
+  assert.equal(nan.quality, 0);
+  assert.equal(nan.level, 'bad');
+});
+
+test('evaluateMechanic never crashes on broken lesson/decision and is pure', () => {
+  const broken = lessonWith({ ...base, mode: 'choice' } as unknown as MechanicConfig);
+  assert.equal(evaluateMechanic(broken, { choiceId: 'x' }).quality, 0);
+  assert.equal(
+    evaluateMechanic(null as unknown as GameLesson, {}).quality,
+    0
+  );
+  assert.equal(
+    evaluateMechanic(broken, null as unknown as Record<string, never>).quality,
+    0
+  );
+
+  const lesson = lessonWith({
+    ...base,
+    mode: 'allocation',
+    budget: 10,
+    allocations: [{ id: 'a', label: 'A', essential: true }],
+    idealAllocations: { a: 10 },
+  } as unknown as MechanicConfig);
+  const decision = Object.freeze({ allocations: Object.freeze({ a: 10 }) });
+  const first = evaluateMechanic(lesson, decision);
+  const second = evaluateMechanic(lesson, decision);
+  assert.deepEqual(first, second);
+  assert.ok(first.quality >= 0 && first.quality <= 1);
+  assert.ok(first.sceneLevel >= 0.1 && first.sceneLevel <= 0.95);
+});
+
+test('P0-11 vòng 3: 4 bài sliders thật — midpoint ≤0,6, initial ≤0,55, ideal = 1, đơn điệu đúng chiều', () => {
+  const sliderLessons = GAME_LESSONS.filter((l) => l.mechanic.mode === 'sliders');
+  assert.equal(sliderLessons.length, 4);
+  for (const lesson of sliderLessons) {
+    const m = lesson.mechanic;
+    const mid: Record<string, number> = {};
+    const init: Record<string, number> = {};
+    const ideal: Record<string, number> = {};
+    for (const s of m.sliders ?? []) {
+      mid[s.id] = (s.min + s.max) / 2;
+      init[s.id] = s.initial;
+      const r = m.idealRanges?.[s.id] ?? [s.min, s.max];
+      ideal[s.id] = (r[0] + r[1]) / 2;
+    }
+    const qMid = evaluateMechanic(lesson, { sliders: mid }).quality;
+    const qInit = evaluateMechanic(lesson, { sliders: init }).quality;
+    const qIdeal = evaluateMechanic(lesson, { sliders: ideal }).quality;
+    assert.ok(qMid <= 0.6, `${lesson.id}: midpoint quality ${qMid} > 0.6 (đoán mò giữa thanh)`);
+    assert.ok(qInit <= 0.55, `${lesson.id}: initial quality ${qInit} > 0.55 (không chạm)`);
+    assert.equal(qIdeal, 1, `${lesson.id}: trong ideal phải = 1`);
+
+    // Đơn điệu: giữ các thanh khác ở ideal, kéo từng thanh từ đầu xa về
+    // phía ideal thì quality không giảm; qua khỏi ideal sang phía kia thì
+    // không tăng. (Giữ chiều khoa học của idealRanges, không hoàn tác.)
+    for (const s of m.sliders ?? []) {
+      const r = m.idealRanges?.[s.id] ?? [s.min, s.max];
+      const lo = Math.min(r[0], r[1]);
+      const hi = Math.max(r[0], r[1]);
+      const sweep = (from: number, to: number) => {
+        let prev = -1;
+        for (let i = 0; i <= 10; i += 1) {
+          const v = from + ((to - from) * i) / 10;
+          const q = evaluateMechanic(lesson, { sliders: { ...ideal, [s.id]: v } }).quality;
+          assert.ok(q >= prev - 1e-9, `${lesson.id}/${s.id}: quality giảm khi tiến về ideal tại ${v}`);
+          prev = q;
+        }
+        return prev;
+      };
+      if (lo > s.min) assert.equal(sweep(s.min, lo), 1);
+      if (hi < s.max) assert.equal(sweep(s.max, hi), 1);
+    }
+  }
+});
+
+test('P1-4 vòng 3: 3 bài allocation thật — chia đều ≤0,65, optimum = 1, bỏ trắng thiết yếu ≤0,5, cực đoan thấp', () => {
+  const allocLessons = GAME_LESSONS.filter((l) => l.mechanic.mode === 'allocation');
+  assert.equal(allocLessons.length, 3);
+  for (const lesson of allocLessons) {
+    const m = lesson.mechanic;
+    const groups = m.allocations ?? [];
+    const budget = m.budget ?? 0;
+    const even: Record<string, number> = {};
+    const ideal: Record<string, number> = {};
+    for (const g of groups) {
+      even[g.id] = budget / groups.length;
+      ideal[g.id] = m.idealAllocations?.[g.id] ?? 0;
+    }
+    const qEven = evaluateMechanic(lesson, { allocations: even }).quality;
+    assert.ok(qEven <= 0.65, `${lesson.id}: chia đều quality ${qEven} > 0.65`);
+    assert.equal(
+      evaluateMechanic(lesson, { allocations: ideal }).quality,
+      1,
+      `${lesson.id}: optimum phải = 1`
+    );
+    // Bỏ trắng từng nhóm thiết yếu (còn lại đúng ideal) -> trần ≤0,5.
+    for (const g of groups) {
+      const blanked = { ...ideal, [g.id]: 0 };
+      const q = evaluateMechanic(lesson, { allocations: blanked }).quality;
+      assert.ok(q <= 0.5, `${lesson.id}: bỏ trắng ${g.id} quality ${q} > 0.5`);
+    }
+    // Cực đoan một phía: dồn hết ngân sách vào nhóm đầu, bỏ trắng còn lại.
+    const extreme: Record<string, number> = {};
+    groups.forEach((g, i) => {
+      extreme[g.id] = i === 0 ? Math.min(g.max, budget) : 0;
+    });
+    const qExtreme = evaluateMechanic(lesson, { allocations: extreme }).quality;
+    assert.ok(qExtreme < 0.2, `${lesson.id}: cực đoan một phía quality ${qExtreme} chưa thấp`);
+    assert.equal(evaluateMechanic(lesson, { allocations: extreme }).level, 'bad');
+  }
+});

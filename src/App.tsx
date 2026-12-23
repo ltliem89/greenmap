@@ -41,6 +41,9 @@ import { SafetyBanner } from './components/SafetyBanner';
 import { SimulationControls } from './components/SimulationControls';
 import { SlipSensorCard } from './components/SlipSensorCard';
 import { StudentMarker } from './components/StudentMarker';
+import { lessonById, lessonsByProvince } from './game/gameData';
+import { loadProgress, recordResult, saveProgress, type GameProgress } from './game/progress';
+import type { GameResult } from './game/gameTypes';
 import {
   getProvinceAssignments,
   getProvinceSafeLandmarks,
@@ -75,7 +78,7 @@ import type {
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
 
 // Phiên bản hiển thị cho người dùng — giữ khớp "version" trong package.json.
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.3.0';
 
 // Tải lười (lazy) các phần nặng/ít mở để gói đầu nhẹ hơn, nhất là máy yếu:
 // game tình huống, Góc giáo viên và demo 3D chỉ tải khi thật sự mở.
@@ -87,6 +90,13 @@ const TeacherGuideModal = lazy(() =>
 );
 const ThreeGhostDemo = lazy(() =>
   import('./components/ThreeGhostDemo').then((m) => ({ default: m.ThreeGhostDemo }))
+);
+// Game hóa 10 bài học tải lười: chỉ tải khi bấm tỉnh vào hub, gói đầu nhẹ.
+const LessonHub = lazy(() =>
+  import('./game/components/LessonHub').then((m) => ({ default: m.LessonHub }))
+);
+const GameShell = lazy(() =>
+  import('./game/components/GameShell').then((m) => ({ default: m.GameShell }))
 );
 
 function LazyLoadingNote({ label }: { label: string }) {
@@ -143,8 +153,31 @@ function detectLowPower(): boolean {
   return false;
 }
 
+// Liên kết sâu cho giáo viên/chụp kiểm định: ?hub=lang-son mở hub bài học,
+// ?game=ls-mua-lu mở thẳng một bài. Không chứa dữ liệu học sinh.
+function initialGameView(): { provinceId: OpenProvinceId | null; lessonId: string | null } {
+  if (typeof window === 'undefined') return { provinceId: null, lessonId: null };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const game = params.get('game');
+    if (game) {
+      const lesson = lessonById(game);
+      if (lesson) return { provinceId: lesson.provinceId, lessonId: lesson.id };
+    }
+    const hub = params.get('hub');
+    if (hub === 'lang-son' || hub === 'can-tho' || hub === 'an-giang') {
+      return { provinceId: hub, lessonId: null };
+    }
+  } catch { /* bỏ qua tham số hỏng */ }
+  return { provinceId: null, lessonId: null };
+}
+
 export default function App() {
   const [selectedProvinceId, setSelectedProvinceId] = useState<OpenProvinceId | null>(null);
+  // Game hóa 10 bài học: bấm tỉnh -> hub bài học trước; trong hub có nút
+  // sang bản đồ mô phỏng hiện tại (selectedProvinceId) và quay lại chọn tỉnh.
+  const [gameView, setGameView] = useState(initialGameView);
+  const [gameProgress, setGameProgress] = useState<GameProgress>(() => loadProgress());
   const [positionMode, setPositionMode] = useState<PositionMode>('none');
   const [studentOptIn, setStudentOptIn] = useState(false);
   const [familyOptIn, setFamilyOptIn] = useState(false);
@@ -482,6 +515,7 @@ export default function App() {
   );
 
   const handleBackToPicker = useCallback(() => {
+    setGameView({ provinceId: null, lessonId: null });
     stopAll();
     // Dự đoán đã khóa GIỮ NGUYÊN: chọn lại cùng tỉnh là xem tiếp được.
     setActiveStep(1);
@@ -491,6 +525,19 @@ export default function App() {
     setSheetDetent('collapsed');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   }, [stopAll]);
+
+  const handleOpenLessonHub = useCallback((id: OpenProvinceId) => {
+    setGameView({ provinceId: id, lessonId: null });
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  }, []);
+
+  const handleGameComplete = useCallback((result: GameResult) => {
+    setGameProgress((prev) => {
+      const next = recordResult(prev, result, new Date().toISOString());
+      saveProgress(next);
+      return next;
+    });
+  }, []);
 
   // Cổng dự đoán: chưa khóa thì không chạy mô phỏng/demo bằng bất kỳ
   // đường nào (nút trong SimulationControls, CTA sheet thu gọn, modal GPS).
@@ -1063,7 +1110,30 @@ export default function App() {
     >
       <SafetyBanner />
 
-      {!selectedProvince ? (
+      {gameView.provinceId && !selectedProvince ? (
+        <Suspense fallback={<LazyLoadingNote label="bài học game hóa" />}>
+        {gameView.lessonId && lessonById(gameView.lessonId) ? (
+          <GameShell
+            key={gameView.lessonId}
+            lesson={lessonById(gameView.lessonId)!}
+            onExit={() => setGameView({ provinceId: gameView.provinceId, lessonId: null })}
+            onComplete={handleGameComplete}
+          />
+        ) : (
+          <LessonHub
+            provinceName={PROVINCE_BY_ID[gameView.provinceId].name}
+            lessons={lessonsByProvince(gameView.provinceId)}
+            progress={gameProgress}
+            onPlay={(lessonId) => {
+              setGameView({ provinceId: gameView.provinceId, lessonId });
+              if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+            }}
+            onOpenMap={() => handleOpenProvince(gameView.provinceId!)}
+            onBack={() => setGameView({ provinceId: null, lessonId: null })}
+          />
+        )}
+        </Suspense>
+      ) : !selectedProvince ? (
         <>
           <div className="safe-x border-b border-[#e3d3b8] bg-[#fffdf7] py-2">
             <div className="mx-auto max-w-[1380px]">
@@ -1077,7 +1147,7 @@ export default function App() {
             </div>
           </div>
           <ProvincePicker
-          onOpenProvince={handleOpenProvince}
+          onOpenProvince={handleOpenLessonHub}
           onOpenTeacherGuide={() => setTeacherGuideOpen(true)}
           activeSessionProvinceName={activeSessionProvinceName}
           onStopActiveSession={stopAll}
