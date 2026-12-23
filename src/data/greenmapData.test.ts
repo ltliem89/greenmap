@@ -9,13 +9,11 @@ import {
   OPEN_PROVINCES,
   SAFE_LANDMARKS,
   getProvinceZones,
-  getSimStartPoint,
   isZoneActive,
   validateRiskZone,
 } from './greenmapData';
 import { IMAGE_MANIFEST, IMAGE_MANIFEST_BY_ID } from './imageManifest';
 import { WORD_BUDGETS, countWords, LANDMARK_NAME_STANDARD } from '../lib/copyAndBudget';
-import { distanceToZoneEdge } from '../lib/geo';
 
 test('Dataset has 34 provinces (3 open, 31 locked) and 6 valid simulated zones', () => {
   assert.equal(GREENMAP_DATASET.provinces.length, 34);
@@ -53,14 +51,11 @@ test('Expired zone turns inactive fail-closed', () => {
   assert.equal(isZoneActive(z, Date.parse('2027-01-01T00:00:00+07:00')), false);
 });
 
-test('Simulation start point sits ~2.4 km from first zone edge for every open province', () => {
+test('Every open province has 2 simulated zones while data is in date', () => {
   for (const p of OPEN_PROVINCES) {
-    const start = getSimStartPoint(p.id);
-    assert.ok(start);
-    const { hazardZones } = getProvinceZones(p.id, Date.parse('2026-12-23T12:00:00+07:00'));
-    assert.equal(hazardZones.length, 2);
-    const edge = distanceToZoneEdge({ lat: start.lat, lng: start.lng }, hazardZones[0]);
-    assert.ok(Math.abs(edge.distanceM - 2400) <= 25, `${p.id}: expected ~2400m, got ${edge.distanceM}`);
+    const { all, validActive } = getProvinceZones(p.id, Date.parse('2026-12-23T12:00:00+07:00'));
+    assert.equal(all.length, 2, p.id);
+    assert.equal(validActive.length, 2, p.id);
   }
 });
 

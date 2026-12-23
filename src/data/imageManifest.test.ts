@@ -25,11 +25,11 @@ const CHOICE_KINDS = [
   'monitor_official',
 ] as const;
 
-test('Manifest scope is exactly 33 entries: 12 scene + 7 sit + 14 choice, unique ids', () => {
-  assert.equal(IMAGE_MANIFEST.length, 33);
-  assert.equal(new Set(IMAGE_MANIFEST.map((e) => e.id)).size, 33);
+test('Manifest scope is exactly 26 entries: 12 scene + 14 choice, unique ids', () => {
+  assert.equal(IMAGE_MANIFEST.length, 26);
+  assert.equal(new Set(IMAGE_MANIFEST.map((e) => e.id)).size, 26);
   assert.equal(IMAGE_MANIFEST.filter((e) => e.id.startsWith('scene-')).length, 12);
-  assert.equal(IMAGE_MANIFEST.filter((e) => e.id.startsWith('sit-')).length, 7);
+  assert.equal(IMAGE_MANIFEST.filter((e) => e.id.startsWith('sit-')).length, 0);
   assert.equal(IMAGE_MANIFEST.filter((e) => e.id.startsWith('choice-')).length, 14);
 });
 
@@ -58,16 +58,6 @@ test('Scene entries point at SituationArt and every scene id is drawn there', ()
   }
 });
 
-test('Sit entries usedIn matches real SituationStrip item ids', () => {
-  const strip = readRepo('src/components/SituationStrip.tsx');
-  for (const entry of IMAGE_MANIFEST.filter((e) => e.id.startsWith('sit-'))) {
-    assert.equal(entry.path, 'src/components/SituationStrip.tsx', entry.id);
-    assert.equal(entry.usedIn.length, 1, entry.id);
-    const itemId = entry.usedIn[0].replace('SituationStrip:', '');
-    assert.notEqual(itemId, entry.usedIn[0], `${entry.id}: usedIn must be SituationStrip:<itemId>`);
-    assert.ok(strip.includes(`id: '${itemId}',`), `${entry.id}: SituationStrip has no item '${itemId}'`);
-  }
-});
 
 test('Choice entries cover all 14 artKinds with neutral caption/alt that do not leak the answer', () => {
   const art = readRepo('src/components/ScenarioChoiceArt.tsx');

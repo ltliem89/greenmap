@@ -4,17 +4,15 @@ import {
   RAIN_STALE_MS,
   buildShuffledOrder,
   buildSimulatedRainState,
-  computeSlipRisk,
   createStaleRainState,
   createUnknownRainState,
   evaluateRainAlert,
   fetchLiveRainStatus,
-  findNearestSafeLandmarks,
   scoreAssignment,
   snapToRainGrid,
   validateContentHonesty,
 } from './weatherAndRisk';
-import { LOCAL_ASSIGNMENTS, SAFE_LANDMARKS, getProvinceSafeLandmarks } from '../data/greenmapData';
+import { LOCAL_ASSIGNMENTS, SAFE_LANDMARKS } from '../data/greenmapData';
 
 test('snapToRainGrid rounds coordinates to coarse 0.05° cells with 2 decimals', () => {
   const s1 = snapToRainGrid(21.8534, 106.7639);
@@ -90,28 +88,6 @@ test('evaluateRainAlert is fail-closed for unavailable, null, or stale (>30m) da
   assert.equal(sim.level, 'NEARBY_RAIN');
 });
 
-test('computeSlipRisk handles UNKNOWN rain honestly without throwing', () => {
-  const unknownRain = computeSlipRisk({
-    baseRisk: 0.4,
-    rainLevel: 'UNKNOWN',
-    slopeDeg: 5,
-    accelerationPeak: 0,
-    distanceToZoneM: 2000,
-    insideZone: false,
-  });
-  assert.ok(unknownRain.reasons.some((r) => r.includes('Chưa đủ dữ liệu mưa')));
-
-  const critical = computeSlipRisk({
-    baseRisk: 0.85,
-    rainLevel: 'HEAVY_LOCAL_RAIN',
-    slopeDeg: 30,
-    accelerationPeak: 5.5,
-    distanceToZoneM: 0,
-    insideZone: true,
-  });
-  assert.equal(critical.level, 'CRITICAL');
-});
-
 test('scoreAssignment awards 100 pts for both tiers, 50 pts for action only, and computes stars', () => {
   const q = LOCAL_ASSIGNMENTS[0].questions;
   const bothRight = scoreAssignment(
@@ -137,14 +113,6 @@ test('scoreAssignment awards 100 pts for both tiers, 50 pts for action only, and
   const orderB = buildShuffledOrder(4, 9);
   assert.deepEqual([...orderA].sort(), [0, 1, 2, 3]);
   assert.deepEqual([...orderB].sort(), [0, 1, 2, 3]);
-});
-
-test('findNearestSafeLandmarks sorts illustrative landmarks by distance', () => {
-  const ls = getProvinceSafeLandmarks('lang-son');
-  assert.equal(ls.length, 3);
-  const ranked = findNearestSafeLandmarks({ lat: 21.97, lng: 106.6 }, ls);
-  assert.equal(ranked[0].landmark.id, 'safe-ls-1');
-  assert.ok(ranked[0].distanceM < ranked[1].distanceM);
 });
 
 test('validateContentHonesty passes on current dataset and catches unsourced claims', () => {

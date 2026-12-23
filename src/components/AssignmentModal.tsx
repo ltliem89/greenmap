@@ -19,11 +19,9 @@ import {
 import type {
   AssignmentProgress,
   EducationalAssignment,
-  LatLng,
   SafeLandmark,
 } from '../types';
-import { buildShuffledOrder, findNearestSafeLandmarks, scoreAssignment } from '../lib/weatherAndRisk';
-import { formatDistanceVi } from '../lib/geo';
+import { buildShuffledOrder, scoreAssignment } from '../lib/weatherAndRisk';
 import { playGameSound } from '../lib/audioAlert';
 import { ScenarioChoiceArt } from './ScenarioChoiceArt';
 import { SceneIllustration } from './SituationArt';
@@ -34,8 +32,6 @@ interface AssignmentModalProps {
   open: boolean;
   assignment: EducationalAssignment | null;
   landmarks: SafeLandmark[];
-  studentPos: LatLng | null;
-  isSimPosition: boolean;
   progress: AssignmentProgress | null;
   muted: boolean;
   onToggleMute: () => void;
@@ -122,8 +118,6 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   open,
   assignment,
   landmarks,
-  studentPos,
-  isSimPosition,
   progress,
   muted,
   onToggleMute,
@@ -213,15 +207,8 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     if (!assignment) return [];
     const recommended = landmarks.filter((lm) => assignment.recommendedBackupIds.includes(lm.id));
     const pool = recommended.length > 0 ? recommended : landmarks;
-    if (!studentPos || !isSimPosition) {
-      return pool.map((landmark) => ({ landmark, distanceM: null as number | null, compassText: '' }));
-    }
-    return findNearestSafeLandmarks(studentPos, pool).map((r) => ({
-      landmark: r.landmark,
-      distanceM: r.distanceM,
-      compassText: r.compassText,
-    }));
-  }, [assignment, landmarks, studentPos, isSimPosition]);
+    return pool.map((landmark) => ({ landmark }));
+  }, [assignment, landmarks]);
 
   // Điểm hiển thị chỉ từ màn đã "Kiểm tra" — chọn/dò trước đó điểm không đổi.
   const checkedResult = useMemo(() => {
@@ -724,7 +711,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {rankedLandmarks.map(({ landmark, distanceM, compassText }) => (
+                  {rankedLandmarks.map(({ landmark }) => (
                     <div key={landmark.id} className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-slate-800">
                         <span className="inline-flex items-center gap-1">
@@ -736,11 +723,6 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-snug text-slate-600">{landmark.roleNote}</p>
-                      {distanceM !== null && (
-                        <p className="mt-1.5 text-xs font-medium tabular-nums text-slate-700">
-                          Từ điểm mô phỏng: cách ~{formatDistanceVi(distanceM)} hướng {compassText}
-                        </p>
-                      )}
                     </div>
                   ))}
                 </div>

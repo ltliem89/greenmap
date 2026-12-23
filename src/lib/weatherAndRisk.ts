@@ -6,8 +6,6 @@ import type {
   RainLevel,
   RainMode,
   SafeLandmark,
-  SlipRiskAssessment,
-  SlipRiskLevel,
   WeatherPointReading,
 } from '../types';
 import { bearingDeg, destinationPoint, haversineM } from './geo';
@@ -299,108 +297,6 @@ export async function fetchLiveRainStatus(
   });
 
   return evaluateRainAlert(localRainMmH, nearbyPoints, 'live', temperatureC, Date.now(), scopeLabel);
-}
-
-export interface SlipRiskInput {
-  baseRisk: number; // 0..1 illustrative factor
-  rainLevel: RainLevel;
-  slopeDeg: number; // PHONE tilt magnitude (NOT terrain slope!)
-  accelerationPeak: number;
-  distanceToZoneM: number | null;
-  insideZone: boolean;
-}
-
-export function computeSlipRisk(input: SlipRiskInput): SlipRiskAssessment {
-  const reasons: string[] = [];
-  let score = Math.round(Math.max(0, Math.min(1, input.baseRisk)) * 28);
-
-  if (input.rainLevel === 'UNKNOWN') {
-    reasons.push('Chưa đủ dữ liệu mưa để ước tính phần mưa');
-  } else if (input.rainLevel === 'HEAVY_LOCAL_RAIN') {
-    score += 36;
-    reasons.push('Mô hình mưa lớn có thể làm đường & đất trơn hơn');
-  } else if (input.rainLevel === 'LOCAL_RAIN') {
-    score += 24;
-    reasons.push('Mô hình có mưa tại khu vực làm đất ẩm hơn');
-  } else if (input.rainLevel === 'NEARBY_RAIN') {
-    score += 12;
-    reasons.push('Mô hình ghi nhận mưa ở khu vực lân cận');
-  }
-
-  if (input.slopeDeg >= 25) {
-    score += 22;
-    reasons.push(`Độ nghiêng máy ~${Math.round(input.slopeDeg)}° (không phải độ dốc mặt đường)`);
-  } else if (input.slopeDeg >= 12) {
-    score += 12;
-    reasons.push(`Độ nghiêng máy ~${Math.round(input.slopeDeg)}° (không phải độ dốc mặt đường)`);
-  }
-
-  if (input.accelerationPeak >= 4.5) {
-    score += 12;
-    reasons.push('Cảm biến ghi nhận rung lắc thiết bị bất thường');
-  }
-
-  if (input.insideZone) {
-    score += 22;
-    reasons.push('Đang nằm trong vùng mô phỏng sạt lở/trơn trượt');
-  } else if (input.distanceToZoneM !== null && input.distanceToZoneM <= 500) {
-    score += 16;
-    reasons.push('Ở sát mép vùng mô phỏng (< 500 m)');
-  } else if (input.distanceToZoneM !== null && input.distanceToZoneM <= 1200) {
-    score += 8;
-    reasons.push('Đang tiến gần vùng mô phỏng trơn trượt');
-  }
-
-  const clamped = Math.max(0, Math.min(100, score));
-  let level: SlipRiskLevel = 'LOW';
-  let label = 'Chưa thấy dấu hiệu cao (không kết luận an toàn)';
-  let advice = 'Điểm minh họa do đội tự đặt — CHƯA ĐO, không phải xác suất trơn trượt. Luôn quan sát mặt đường.';
-
-  if (clamped >= 75) {
-    level = 'CRITICAL';
-    label = 'Rất cao (minh họa) — Dừng lại';
-    advice = 'Điểm minh họa rất cao: luyện tập dừng qua đoạn dốc hoặc mép bờ, tìm nơi chờ cao ráo và báo người lớn.';
-  } else if (clamped >= 52) {
-    level = 'HIGH';
-    label = 'Cao (minh họa) — Cảnh giác';
-    advice = 'Điểm minh họa cao: giảm tốc độ, tránh mép bờ sông/kênh và ưu tiên tuyến đường bằng phẳng.';
-  } else if (clamped >= 30) {
-    level = 'MEDIUM';
-    label = 'Trung bình (minh họa) — Cẩn trọng';
-    advice = 'Chú ý vũng nước, bùn non hoặc rêu bám mặt đường; cầm chắc tay lái và bước chậm.';
-  }
-
-  return { level, score: clamped, label, reasons, advice };
-}
-
-export interface RankedLandmark {
-  landmark: SafeLandmark;
-  distanceM: number;
-  bearingDeg: number | null;
-  compassText: string;
-}
-
-export function bearingToCompassVi(deg: number | null): string {
-  if (deg === null || !Number.isFinite(deg)) return '—';
-  const dirs = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'];
-  const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
-  return dirs[idx];
-}
-
-export function findNearestSafeLandmarks(pos: LatLng, landmarks: SafeLandmark[]): RankedLandmark[] {
-  return landmarks
-    .map((lm) => {
-      const target = { lat: lm.coords[0], lng: lm.coords[1] };
-      const dist = haversineM(pos, target) ?? Infinity;
-      const br = bearingDeg(pos, target);
-      return {
-        landmark: lm,
-        distanceM: dist,
-        bearingDeg: br,
-        compassText: bearingToCompassVi(br),
-      };
-    })
-    .sort((a, b) => a.distanceM - b.distanceM);
 }
 
 export function scoreAssignment(

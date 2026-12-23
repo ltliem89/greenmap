@@ -1,15 +1,10 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, Cloud, CloudOff, CloudRain, CloudSun, RefreshCw } from 'lucide-react';
+import { Cloud, CloudOff, CloudRain, CloudSun, RefreshCw } from 'lucide-react';
 import { RAIN_LEVEL_COPY, formatHourMinVi } from '../lib/weatherAndRisk';
 import type { RainAlertState, RainMode } from '../types';
 
 interface RainAlertBannerProps {
   rainState: RainAlertState;
   rainMode: RainMode;
-  rainNearMeOptIn: boolean;
-  isRealGpsActive: boolean;
-  isUrgentAlert?: boolean;
-  onToggleNearMeOptIn: (checked: boolean) => void;
   onChangeRainMode: (mode: RainMode) => void;
   onRefresh: () => void;
 }
@@ -26,14 +21,9 @@ const MODE_OPTIONS: Array<{ id: RainMode; label: string }> = [
 export function RainAlertBanner({
   rainState,
   rainMode,
-  rainNearMeOptIn,
-  isRealGpsActive,
-  isUrgentAlert = false,
-  onToggleNearMeOptIn,
   onChangeRainMode,
   onRefresh,
 }: RainAlertBannerProps) {
-  const [expandedWhileUrgent, setExpandedWhileUrgent] = useState(false);
   const copy = RAIN_LEVEL_COPY[rainState.level];
   const isUnknown = rainState.level === 'UNKNOWN';
 
@@ -55,28 +45,6 @@ export function RainAlertBanner({
           : rainState.level === 'CLEAR'
             ? `${sourcePrefix}chưa có mưa`
             : 'Mưa: thiếu dữ liệu';
-
-  if (isUrgentAlert && !expandedWhileUrgent) {
-    return (
-      <section
-        aria-label="Ước tính mưa"
-        data-testid="rain-alert-banner"
-        data-rain-level={rainState.level}
-        className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs text-slate-900"
-      >
-        <span className="min-w-0 break-words font-bold">{compactStatus}</span>
-        <button
-          type="button"
-          onClick={() => setExpandedWhileUrgent(true)}
-          aria-expanded={false}
-          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 font-semibold text-slate-700"
-        >
-          <span>Xem mưa</span>
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </section>
-    );
-  }
 
   const surfaceClass =
     isUnknown
@@ -171,41 +139,7 @@ export function RainAlertBanner({
             <RefreshCw className={`h-3.5 w-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {isUnknown ? 'Thử lại' : 'Làm mới'}
           </button>
-          {isUrgentAlert && (
-            <button
-              type="button"
-              onClick={() => setExpandedWhileUrgent(false)}
-              aria-label="Thu gọn ước tính mưa"
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-current/25 bg-white/90 px-2 text-xs font-semibold"
-            >
-              <ChevronUp className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
         </div>
-      </div>
-
-      {/* Separate consent toggle for coarse snapped near-me weather (default OFF, locked on real GPS) */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-2.5">
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium">
-          <input
-            type="checkbox"
-            checked={rainNearMeOptIn}
-            disabled={isRealGpsActive}
-            onChange={(e) => onToggleNearMeOptIn(e.target.checked)}
-            className="h-4 w-4 accent-[#0f766e]"
-          />
-          <span>
-            Ước tính mưa quanh điểm mô phỏng (tùy chọn, mặc định tắt — gửi
-            tọa độ điểm mô phỏng đã làm tròn ~5 km tới Open-Meteo; chưa có
-            điểm mô phỏng thì vẫn dùng tâm tỉnh)
-          </span>
-        </label>
-        {isRealGpsActive && (
-          <span className="text-xs font-semibold opacity-80">
-            Đang khóa khi bật GPS thật — chỉ ước tính quanh tâm tỉnh, không
-            quanh vị trí thật của em.
-          </span>
-        )}
       </div>
 
       {/* Scenario switcher */}

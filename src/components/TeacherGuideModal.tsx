@@ -56,7 +56,7 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs sm:text-sm">
               <li>Nhận diện dấu hiệu sớm và cơ chế sạt lở sườn dốc, sụt bờ sông, ngập triều cục bộ.</li>
-              <li>Giải thích được vì sao phải xét đồng thời khoảng cách tới mép vùng và hướng di chuyển (3 mẫu liên tiếp).</li>
+              <li>Giải thích được vì sao thấy dấu hiệu nguy hiểm thì dừng lại, lùi xa và báo người lớn thay vì lại gần xem.</li>
               <li>Đánh giá sự đánh đổi khi chọn tuyến đi vòng xa hơn, chờ đợi hoặc đổi điểm tập kết minh họa.</li>
               <li>Phân biệt dữ liệu mô phỏng / trạng thái xám chưa rõ với bản tin chính thức của VNDMS, KTTV, nhà trường.</li>
             </ul>
@@ -78,15 +78,15 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
             <h3 className="font-extrabold">Cách dẫn lớp 15 phút (ƯỚC LƯỢNG)</h3>
             <p className="mt-1 text-xs text-[#6b4423]">
               Dải bước 1–5 hiện thường trực trên màn hình chính (không cần mở hộp này);
-              bấm bước trước để xem lại, dự đoán đã khóa không bị mất. Hộp này chỉ là
+              bấm bước trước để xem lại. Hộp này chỉ là
               phần bổ trợ cho giáo viên.
             </p>
             <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs sm:text-sm">
               <li><strong>Bước 1 · 0–2 phút — Chọn tỉnh:</strong> Chọn 1 tỉnh mở (Lạng Sơn / An Giang / Cần Thơ), nhắc rõ bản đồ và vùng là MÔ PHỎNG.</li>
-              <li><strong>Bước 2 · 2–4 phút — Xem vùng:</strong> Đọc vùng nguy cơ mô phỏng, vòng đệm 500 m/1 km/2 km và điểm tập kết MINH HỌA trên bản đồ chi tiết.</li>
-              <li><strong>Bước 3 · 4–7 phút — Khóa dự đoán:</strong> Học sinh <em>khóa dự đoán</em> trước khi chạy; so sánh hướng tiến tới, đi ngang, đi xa (sân khấu 3 bạn).</li>
-              <li><strong>Bước 4 · 7–12 phút — Mô phỏng/GPS:</strong> Chạy mô phỏng hướng tới qua mốc 1–2 km để thấy cảnh báo tăng mức; đi ngang/đi ra xa thì không báo sai. Chia cặp chơi màn chọn hình hai tầng nếu còn giờ.</li>
-              <li><strong>Bước 5 · 12–15 phút — Hành động:</strong> Chốt hành động theo mức, xem thẻ gia đình mô phỏng khi đủ điều kiện đồng ý hai phía; chữa hiểu lầm: màu xám “Thiếu dữ liệu” không có nghĩa là an toàn, thẻ chưa gửi thật, mất mạng thì xem sơ đồ + danh sách vùng, luôn nghe bản tin chính thức.</li>
+              <li><strong>Bước 2 · 2–4 phút — Xem vùng:</strong> Đọc vùng nguy cơ mô phỏng và điểm tập kết MINH HỌA trên bản đồ chi tiết; nhắc vùng là minh họa học tập, không dùng quyết định đi/tránh thật.</li>
+              <li><strong>Bước 3 · 4–9 phút — Bài học game hóa:</strong> Mỗi cặp chơi một bài của tỉnh: quan sát cảnh, tìm dấu hiệu, khóa dự đoán rồi mới quyết định và xem hậu quả.</li>
+              <li><strong>Bước 4 · 9–13 phút — Tình huống:</strong> Chia cặp chơi màn chọn hình hai tầng của tỉnh, chữa vì sao hành động đúng và hành động nào nguy hiểm.</li>
+              <li><strong>Bước 5 · 13–15 phút — Hành động:</strong> Chốt hành động báo người lớn/thầy cô, chữa hiểu lầm: màu xám “Thiếu dữ liệu” không có nghĩa là an toàn, mất mạng thì xem sơ đồ + danh sách vùng, luôn nghe bản tin chính thức.</li>
             </ol>
           </section>
 
@@ -96,7 +96,7 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
               Gợi ý đánh giá bản giấy (không thu dữ liệu cá nhân)
             </h3>
             <p className="mt-1 text-xs text-slate-700">
-              Dùng mã ẩn danh bốc thăm (không ghi tên, SĐT, GPS thật hay ảnh mặt). Kết hợp phiếu pre/post song song A/B (8 câu), phiếu đọc 7 tình huống cảnh báo và rubric quan sát cặp. Chỉ công bố hiệu quả sau khi có số đo thật khóa ngưỡng trước.
+              Dùng mã ẩn danh bốc thăm (không ghi tên, SĐT hay ảnh mặt). Kết hợp phiếu pre/post song song A/B (8 câu), phiếu đọc tình huống và rubric quan sát cặp. Chỉ công bố hiệu quả sau khi có số đo thật khóa ngưỡng trước.
             </p>
           </section>
 
@@ -108,8 +108,8 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
               <li>Không gọi là hệ thống cảnh báo sớm chính thức hay AI dự đoán sạt lở.</li>
               <li>Không khẳng định điểm tập kết minh họa đã được kiểm chứng ngoài thực địa.</li>
-              <li>Không đọc kịch bản 3 hướng đi thành tỉ lệ “giảm X% báo oan”.</li>
-              <li>Không gửi tọa độ hay bật GPS thật của học sinh khi không cần thiết.</li>
+              <li>Không đọc kết quả chơi game thành tỉ lệ hiệu quả khi chưa đo học sinh thật.</li>
+              <li>Ứng dụng không thu vị trí của học sinh; không yêu cầu học sinh chia sẻ vị trí thật trong bài học.</li>
             </ul>
           </section>
         </div>

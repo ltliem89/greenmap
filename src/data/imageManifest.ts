@@ -1,6 +1,6 @@
 /**
- * Machine-readable Illustration Manifest — phạm vi đúng 33 mục:
- * 12 tranh bối cảnh (scene-*) + 7 thẻ tình huống (sit-*) + 14 thẻ chọn
+ * Machine-readable Illustration Manifest — phạm vi đúng 26 mục:
+ * 12 tranh bối cảnh (scene-*) + 14 thẻ chọn
  * hành động trắc nghiệm (choice-*). Manifest KHÔNG bao phủ logo, atlas
  * bản đồ Việt Nam hay tile nền OpenStreetMap (xem IMAGE-SOURCES.md).
  * Mọi mục là minh họa vector vẽ trong mã GreenMap — không phải ảnh
@@ -194,98 +194,6 @@ export const IMAGE_MANIFEST: ImageManifestEntry[] = [
   },
 
   // === 7 Core Situation Visual Cards (VIỆC 3.7) ===
-  {
-    id: 'sit-toward',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:toward'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Hướng tới vùng nguy cơ mô phỏng',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa mũi tên hướng tới mép vùng mô phỏng.',
-    alt: 'Minh họa chấm học sinh có mũi tên quay về phía vòng vùng mô phỏng.',
-  },
-  {
-    id: 'sit-away',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:away'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Đi ra xa vùng nguy cơ mô phỏng',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa mũi tên đi ra xa vùng mô phỏng (trung tính).',
-    alt: 'Minh họa chấm học sinh có mũi tên quay ngược ra xa vùng mô phỏng.',
-  },
-  {
-    id: 'sit-lateral',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:lateral'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Đi ngang qua vùng nguy cơ mô phỏng',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa hướng đi ngang không tiến thẳng vào vùng.',
-    alt: 'Minh họa mũi tên đi tiếp tuyến cạnh vòng vùng mô phỏng.',
-  },
-  {
-    id: 'sit-stationary',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:stationary'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Đứng yên chưa rõ hướng di chuyển',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa vị trí đứng yên chưa đủ xác nhận hướng.',
-    alt: 'Minh họa chấm học sinh đứng yên bên ngoài vòng vùng mô phỏng.',
-  },
-  {
-    id: 'sit-stop',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:stop'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Dừng lại ngay gần hoặc trong vùng mô phỏng',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa dừng bước ngay và báo người lớn.',
-    alt: 'Minh họa biển bát giác dừng lại cạnh mép vùng nguy cơ mô phỏng.',
-  },
-  {
-    id: 'sit-family',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:family'],
-    province: 'all',
-    hazard: 'hanh-dong',
-    situation: 'Thẻ gia đình mô phỏng chưa gửi thật',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa thẻ gia đình mô phỏng — không tọa độ, chưa gửi.',
-    alt: 'Minh họa thẻ sự kiện có dải khoảng cách không kèm tọa độ.',
-  },
-  {
-    id: 'sit-gray',
-    path: 'src/components/SituationStrip.tsx',
-    usedIn: ['SituationStrip:gray'],
-    province: 'all',
-    hazard: 'du-lieu',
-    situation: 'Trạng thái thiếu dữ liệu màu xám',
-    kind: 'minh-hoa',
-    source: 'Minh họa vector vẽ trong mã GreenMap',
-    license: 'Chưa ghi quyền trong repo',
-    caption: 'Minh họa mất tín hiệu màu xám — không tự đoán.',
-    alt: 'Minh họa biểu tượng dấu hỏi màu xám khi thiếu tín hiệu GPS.',
-  },
-  // === 14 Thẻ chọn hành động trắc nghiệm (caption/alt trung tính, không lộ đáp án) ===
   {
     id: 'choice-shelter-photo',
     path: 'src/components/ScenarioChoiceArt.tsx',

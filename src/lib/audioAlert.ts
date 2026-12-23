@@ -1,5 +1,3 @@
-import type { AlertLevel } from '../types';
-
 let audioCtx: AudioContext | null = null;
 
 function getCtx(): AudioContext | null {
@@ -15,46 +13,6 @@ function getCtx(): AudioContext | null {
     audioCtx.resume().catch(() => undefined);
   }
   return audioCtx;
-}
-
-export function playWarningChime(kind: 'caution' | 'danger' | 'rain'): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-  try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    if (kind === 'danger') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.setValueAtTime(880, now + 0.14);
-      osc.frequency.setValueAtTime(660, now + 0.28);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-      osc.start(now);
-      osc.stop(now + 0.5);
-    } else if (kind === 'rain') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523, now);
-      osc.frequency.setValueAtTime(440, now + 0.18);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      osc.start(now);
-      osc.stop(now + 0.38);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587, now);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    }
-  } catch {
-    // Ignore autoplay restrictions
-  }
 }
 
 export function playGameSound(kind: 'correct' | 'wrong' | 'win'): void {
@@ -91,66 +49,3 @@ export function playGameSound(kind: 'correct' | 'wrong' | 'win'): void {
   }
 }
 
-export function isVibrationSupported(): boolean {
-  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-}
-
-/**
- * Session-only vibration preference (Việc 4): single source of truth shared by
- * every mobile toggle (collapsed sheet, AlertPanel, SimulationControls).
- * Kept in module state only — never persisted to storage, so it resets with
- * the page session. Turning it off cancels any vibration already running and
- * blocks triggerAlertVibration immediately, whatever the caller passes.
- */
-let vibrationPreferenceEnabled = true;
-const vibrationPreferenceListeners = new Set<() => void>();
-
-export function getVibrationPreference(): boolean {
-  return vibrationPreferenceEnabled;
-}
-
-export function setVibrationPreference(enabled: boolean): void {
-  if (vibrationPreferenceEnabled === enabled) {
-    if (!enabled) stopVibration();
-    return;
-  }
-  vibrationPreferenceEnabled = enabled;
-  if (!enabled) stopVibration();
-  vibrationPreferenceListeners.forEach((listener) => listener());
-}
-
-export function subscribeVibrationPreference(listener: () => void): () => void {
-  vibrationPreferenceListeners.add(listener);
-  return () => {
-    vibrationPreferenceListeners.delete(listener);
-  };
-}
-
-export const VIBRATION_PATTERNS: Partial<Record<AlertLevel, number[]>> = {
-  WARN: [120],
-  STRONG: [200, 80, 200],
-  DANGER_STOP: [300, 100, 300, 100, 300],
-  UNKNOWN_GRAY: [80, 80, 80],
-};
-
-export function triggerAlertVibration(level: AlertLevel, enabled: boolean): boolean {
-  if (!enabled || !vibrationPreferenceEnabled || !isVibrationSupported()) return false;
-  const pattern = VIBRATION_PATTERNS[level];
-  if (!pattern) return false;
-  try {
-    return navigator.vibrate(pattern);
-  } catch {
-    return false;
-  }
-}
-
-export function stopVibration(): void {
-  if (!isVibrationSupported()) return;
-  try {
-    // Always attempt to cancel: "tắt rung" must stop a pattern already
-    // running even if this module did not start it in this session.
-    navigator.vibrate(0);
-  } catch {
-    // Ignore errors
-  }
-}

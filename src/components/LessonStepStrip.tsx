@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 /**
  * Dải bước luồng học 15 phút (VIỆC 6) — hiện thường trực trong shell,
  * không giấu trong modal giáo viên. Cả 5 bước đều bấm tới được;
- * bấm bước trước chỉ điều hướng xem lại, không xóa dự đoán đã khóa.
+ * bấm bước trước chỉ điều hướng xem lại.
  */
 export type LessonStep = 1 | 2 | 3 | 4 | 5;
 
@@ -14,17 +14,12 @@ export const LESSON_STEPS: ReadonlyArray<{
 }> = [
   { step: 1, shortLabel: 'Chọn tỉnh', ariaLabel: 'Bước 1: Chọn tỉnh' },
   { step: 2, shortLabel: 'Xem vùng', ariaLabel: 'Bước 2: Xem vùng nguy cơ mô phỏng trên bản đồ' },
-  { step: 3, shortLabel: 'Dự đoán', ariaLabel: 'Bước 3: Khóa dự đoán trước khi chạy mô phỏng' },
-  {
-    step: 4,
-    // Nhãn ngắn để chip hẹp không vỡ chữ kiểu "GP/S"; GPS vẫn đủ trong ariaLabel.
-    shortLabel: 'Chạy thử',
-    ariaLabel: 'Bước 4: Chạy mô phỏng hoặc GPS xét hướng và khoảng cách',
-  },
+  { step: 3, shortLabel: 'Bài học', ariaLabel: 'Bước 3: Chơi bài học game hóa của tỉnh' },
+  { step: 4, shortLabel: 'Tình huống', ariaLabel: 'Bước 4: Chơi game tình huống địa phương' },
   {
     step: 5,
     shortLabel: 'Hành động',
-    ariaLabel: 'Bước 5: Hành động và thẻ gia đình mô phỏng khi đủ điều kiện',
+    ariaLabel: 'Bước 5: Đọc danh sách vùng và chốt hành động báo người lớn',
   },
 ];
 

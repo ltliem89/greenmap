@@ -1,6 +1,6 @@
 {
   "name": "GreenMap — Mô phỏng học tập phòng tránh sạt lở & trơn trượt",
-  "description": "Mô phỏng học tập GreenMap cho học sinh THCS tại Lạng Sơn, An Giang, Cần Thơ: bản đồ chọn tỉnh, vùng nguy cơ mô phỏng trên OpenStreetMap, lọc cảnh báo theo hướng di chuyển, thẻ gia đình mô phỏng opt-in hai phía và bài tập tình huống hình ảnh hai tầng. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả học tập và vận hành thực tế CHƯA ĐO. Ứng dụng chạy hoàn toàn phía trình duyệt, không dùng Gemini API và không có thành phần 3D.",
+  "description": "Mô phỏng học tập GreenMap cho học sinh THCS tại Lạng Sơn, An Giang, Cần Thơ: bản đồ chọn tỉnh, 10 bài học game hóa, vùng nguy cơ mô phỏng trên OpenStreetMap, ước tính mưa theo tâm tỉnh và bài tập tình huống hình ảnh hai tầng. Ứng dụng không thu vị trí của học sinh. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả học tập CHƯA ĐO.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

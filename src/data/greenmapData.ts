@@ -1,7 +1,6 @@
 import type {
   EducationalAssignment,
   GreenMapDataset,
-  HazardZone,
   LatLngTuple,
   OpenProvinceId,
   Province,
@@ -517,7 +516,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         id: 'ls-q4',
         conceptTag: 'gioi-han-du-lieu',
         conceptLabel: 'Thiếu dữ liệu',
-        clueChips: ['Màn hình xám', 'Mất sóng GPS', 'Vùng đồi núi'],
+        clueChips: ['Màn hình xám', 'Mất sóng điện thoại', 'Vùng đồi núi'],
         prompt: 'Em làm gì?',
         sceneArtId: 'scene-ls-gray',
         sceneImageUrl: '',
@@ -543,7 +542,7 @@ export const LOCAL_ASSIGNMENTS: EducationalAssignment[] = [
         explanation: 'Màu xám nghĩa là máy không đủ dữ liệu để kết luận. Đừng đi gần dốc; hãy quan sát và hỏi thầy cô.',
         wrongCostNotes: [
           'Hiểu nhầm màu xám là sai lầm nguy hiểm nhất.',
-          'Lắc máy không tạo thêm tín hiệu GPS mới.',
+          'Lắc máy không tạo thêm dữ liệu mới.',
           'Đứng chờ thụ động giữa mưa không giúp hết rủi ro.',
           '',
         ],
@@ -966,7 +965,6 @@ export function getProvinceZones(provinceId: string, now = Date.now()): {
   all: RiskZone[];
   validActive: RiskZone[];
   invalidOrExpired: RiskZone[];
-  hazardZones: HazardZone[];
 } {
   const all = GREENMAP_DATASET.riskZones.filter((z) => z.provinceId === provinceId);
   const idCounts = new Map<string, number>();
@@ -988,29 +986,7 @@ export function getProvinceZones(provinceId: string, now = Date.now()): {
     }
   }
 
-  const hazardZones: HazardZone[] = validActive.map((z) => {
-    if (z.geometry.kind === 'circle') {
-      return {
-        id: z.id,
-        name: z.name,
-        kind: 'circle',
-        center: { lat: z.geometry.center[0], lng: z.geometry.center[1] },
-        radiusM: z.geometry.radiusM,
-        uncertaintyM: z.uncertaintyM,
-        isSimulation: z.isSimulation,
-      };
-    }
-    return {
-      id: z.id,
-      name: z.name,
-      kind: 'polygon',
-      ring: z.geometry.ring.slice(0, -1).map(([lat, lng]) => ({ lat, lng })),
-      uncertaintyM: z.uncertaintyM,
-      isSimulation: z.isSimulation,
-    };
-  });
-
-  return { all, validActive, invalidOrExpired, hazardZones };
+  return { all, validActive, invalidOrExpired };
 }
 
 export function formatIsoDateVi(iso: string | null): string {
@@ -1020,28 +996,3 @@ export function formatIsoDateVi(iso: string | null): string {
   return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-export function getSimStartPoint(provinceId: string): { lat: number; lng: number; headingDeg: number; target: { lat: number; lng: number } } | null {
-  const { validActive } = getProvinceZones(provinceId);
-  const first = validActive[0] ?? GREENMAP_DATASET.riskZones.find((z) => z.provinceId === provinceId);
-  if (!first) return null;
-
-  // Deterministic start ~2.4 km west-southwest of the first zone's edge, heading directly toward center
-  const center = first.geometry.kind === 'circle' ? first.geometry.center : first.geometry.ring[0];
-  const radius = first.geometry.kind === 'circle' ? first.geometry.radiusM : 0;
-  const distFromCenterM = radius + 2400;
-  // Bearing 225° (SW) from center → student heads 45° (NE) toward zone
-  const brRad = (225 * Math.PI) / 180;
-  const R = 6_371_008.8;
-  const p1 = (center[0] * Math.PI) / 180;
-  const l1 = (center[1] * Math.PI) / 180;
-  const d = distFromCenterM / R;
-  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(brRad));
-  const l2 = l1 + Math.atan2(Math.sin(brRad) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
-
-  return {
-    lat: (p2 * 180) / Math.PI,
-    lng: (((l2 * 180) / Math.PI + 540) % 360) - 180,
-    headingDeg: 45,
-    target: { lat: center[0], lng: center[1] },
-  };
-}

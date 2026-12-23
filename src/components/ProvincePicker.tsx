@@ -12,8 +12,6 @@ import { VietnamAtlasSvg } from './VietnamAtlasSvg';
 interface ProvincePickerProps {
   onOpenProvince: (id: OpenProvinceId) => void;
   onOpenTeacherGuide: () => void;
-  activeSessionProvinceName?: string | null;
-  onStopActiveSession?: () => void;
   assignmentProgress: Record<string, AssignmentProgress>;
   appVersion: string;
   onClearAssignmentProgress: () => void;
@@ -22,8 +20,6 @@ interface ProvincePickerProps {
 export function ProvincePicker({
   onOpenProvince,
   onOpenTeacherGuide,
-  activeSessionProvinceName,
-  onStopActiveSession,
   assignmentProgress,
   appVersion,
   onClearAssignmentProgress,
@@ -71,14 +67,14 @@ export function ProvincePicker({
             Bản đồ mô phỏng học tập phòng tránh sạt lở &amp; trơn trượt
           </h1>
           <p className="mt-1.5 text-sm sm:text-base text-[#6b4423] leading-relaxed">
-            Chọn <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để xem bản đồ mô phỏng, thử kịch bản cảnh báo theo hướng di chuyển, kiểm tra ước tính mưa theo ô lưới rộng và <strong>chơi tình huống hình ảnh hai tầng</strong>.
+            Chọn <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để chơi bài học game hóa, xem bản đồ vùng nguy cơ mô phỏng, ước tính mưa theo ô lưới rộng và <strong>chơi tình huống hình ảnh hai tầng</strong>.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#4a2c14] pt-1">
           <span className="inline-flex items-center gap-1.5">
             <Navigation className="w-4 h-4 text-[#0f766e]" aria-hidden="true" />
-            Lọc theo hướng di chuyển
+            Bài học game hóa 10 bài
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CloudRain className="w-4 h-4 text-[#0284c7]" aria-hidden="true" />
@@ -94,24 +90,6 @@ export function ProvincePicker({
           </span>
         </div>
       </header>
-
-      {activeSessionProvinceName && onStopActiveSession && (
-        <div
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-[#fff7ed] border border-[#d95f00] rounded-xl px-4 py-3 text-sm text-[#4a2c14]"
-          role="status"
-        >
-          <span>
-            Phiên theo dõi tại <strong>{activeSessionProvinceName}</strong> đang hoạt động.
-          </span>
-          <button
-            type="button"
-            onClick={onStopActiveSession}
-            className="min-h-[44px] min-w-[44px] break-words px-4 py-2 rounded-lg bg-[#d95f00] text-white font-semibold hover:bg-[#b44c00] transition-colors text-center shrink-0 cursor-pointer"
-          >
-            Tắt phiên ngay
-          </button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Exact GreenMap Vietnam 34-province SVG */}
@@ -232,10 +210,10 @@ export function ProvincePicker({
 
           <div className="text-xs text-[#6b4423] leading-relaxed px-1 space-y-1">
             <p>
-              Vào tỉnh sẽ mở trực tiếp bản đồ mô phỏng ở chế độ tắt GPS — em có thể tự chọn bật GPS/cảm biến sau hoặc thử ngay bằng nút <strong>Mô phỏng di chuyển</strong>.
+              Bấm tỉnh để vào hub bài học game hóa; trong hub có nút sang bản đồ vùng nguy cơ mô phỏng của tỉnh.
             </p>
             <p>
-              Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo mô phỏng. Bản đồ nền OpenStreetMap chỉ nhận vùng đang xem.
+              Ứng dụng không thu vị trí của em. Bản đồ nền OpenStreetMap chỉ nhận vùng bản đồ đang xem.
             </p>
             <p>GreenMap v{appVersion} · MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO.</p>
             {hasAssignmentProgress &&
@@ -291,7 +269,7 @@ export function ProvincePicker({
               <span>{lockedDialog} — đang khóa</span>
             </h3>
             <p className="mt-3 text-sm sm:text-base text-[#6b4423] leading-relaxed">
-              Hiện tại GreenMap chỉ mở <strong>bản đồ MÔ PHỎNG học tập</strong> tại <strong>Lạng Sơn, An Giang</strong> và <strong>Cần Thơ</strong>: vùng nguy cơ mẫu, kịch bản di chuyển mô phỏng, ước tính mưa theo mô hình và bài tập địa phương. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO. Các tỉnh khác đang khóa không có nghĩa là không có nguy cơ thiên tai.
+              Hiện tại GreenMap chỉ mở <strong>bản đồ MÔ PHỎNG học tập</strong> tại <strong>Lạng Sơn, An Giang</strong> và <strong>Cần Thơ</strong>: vùng nguy cơ mẫu, ước tính mưa theo mô hình, bài học game hóa và bài tập địa phương. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO. Các tỉnh khác đang khóa không có nghĩa là không có nguy cơ thiên tai.
             </p>
             <div className="mt-5 flex justify-end">
               <button

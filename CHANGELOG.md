@@ -7,6 +7,15 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.3] — 2026-12-23
+
+### Đã gỡ (loại bỏ GPS)
+
+- Gỡ toàn bộ định vị thật và mô phỏng vị trí khỏi trải nghiệm học sinh: nút bật GPS, hộp đồng ý GPS/cảm biến, marker vị trí học sinh, điều khiển mô phỏng di chuyển, cảnh báo theo khoảng cách/hướng di chuyển tới vùng nguy cơ, thẻ gia đình theo vị trí, cổng dự đoán thẻ gia đình, demo 3 bạn lọc theo hướng, thẻ cảm biến la bàn/chuyển động và rung/âm cảnh báo theo mức.
+- Giữ: bản đồ chọn tỉnh, hub 10 bài học game hóa, bản đồ tỉnh với vùng nguy cơ mô phỏng + điểm tập kết minh họa + danh sách vùng, ước tính mưa theo tâm tỉnh, game tình huống địa phương, Góc giáo viên. Luồng học 5 bước đổi thành Chọn tỉnh → Xem vùng → Bài học → Tình huống → Hành động.
+- Ứng dụng không thu vị trí của học sinh; thêm kiểm thử chặn API định vị/cảm biến vị trí và module cũ trong `src`.
+- Hiệu quả học tập/điện thoại thật vẫn CHƯA ĐO, nguồn CHƯA KIỂM CHỨNG.
+
 ## [0.3.2] — 2026-12-23
 
 ### Đã sửa (Đợt 1 cải tiến giáo dục)

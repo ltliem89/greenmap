@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
 import { formatIsoDateVi, isZoneActive, RISK_TYPE_LABEL } from '../data/greenmapData';
-import { RING_TOKENS } from '../lib/visualTokens';
 import type { Province, RiskZone } from '../types';
 
 interface RiskLayerProps {
@@ -9,10 +8,9 @@ interface RiskLayerProps {
   province: Province;
   validActive: RiskZone[];
   invalidOrExpired: RiskZone[];
-  nearestZoneId?: string | null;
 }
 
-export function RiskLayer({ map, province, validActive, invalidOrExpired, nearestZoneId }: RiskLayerProps) {
+export function RiskLayer({ map, province, validActive, invalidOrExpired }: RiskLayerProps) {
   useEffect(() => {
     if (!map) return;
 
@@ -37,7 +35,6 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
 
     const renderZone = (z: RiskZone) => {
       const active = isZoneActive(z);
-      const isPrimary = z.id === nearestZoneId || (validActive[0]?.id === z.id && !nearestZoneId);
       const isHigh = z.level === 2;
 
       const style: L.PathOptions = !active
@@ -70,7 +67,7 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
           : L.polygon(z.geometry.ring, style);
 
       const statusText = !active
-        ? 'ĐÃ HẾT HẠN DỮ LIỆU (XÁM) — không cảnh báo từ vùng này'
+        ? 'ĐÃ HẾT HẠN DỮ LIỆU (XÁM) — chỉ xem minh họa, không dùng quyết định thật'
         : isHigh
           ? 'Mức minh họa: CAO (MÔ PHỎNG)'
           : 'Mức minh họa: THEO DÕI (MÔ PHỎNG)';
@@ -88,38 +85,6 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
           </div>`
         )
         .addTo(group);
-
-      // Draw 500 m, 1 km and 2 km reference rings around active primary circle zone (NOT labeled "safe")
-      if (active && isPrimary && z.geometry.kind === 'circle') {
-        const rings = [RING_TOKENS.danger500M, RING_TOKENS.strong1000M, RING_TOKENS.warn2000M];
-        for (let i = 0; i < rings.length; i++) {
-          const r = rings[i];
-          L.circle(z.geometry.center, {
-            radius: z.geometry.radiusM + r.extraM,
-            color: r.color,
-            weight: r.weight,
-            dashArray: r.dashArray,
-            fill: false,
-            interactive: false,
-          }).addTo(group);
-
-          // Distribute ring labels on distinct compass bearings (500m east, 1km west, 2km north)
-          const rM = z.geometry.radiusM + r.extraM;
-          const cosLat = Math.max(0.2, Math.cos((z.geometry.center[0] * Math.PI) / 180));
-          const bearingRad = i === 0 ? Math.PI / 2 : i === 1 ? (3 * Math.PI) / 2 : 0;
-          const labelLat = z.geometry.center[0] + (Math.cos(bearingRad) * rM) / 111_320;
-          const labelLng = z.geometry.center[1] + (Math.sin(bearingRad) * rM) / (111_320 * cosLat);
-          L.marker([labelLat, labelLng], {
-            interactive: false,
-            icon: L.divIcon({
-              className: 'zone-label-icon',
-              html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:12px;line-height:1.2;font-weight:700;color:${r.color};background:rgba(255,255,255,0.96);border:1.5px solid ${r.color};border-radius:4px;padding:1px 6px;box-shadow:0 1px 2px rgba(15,23,42,0.14);">${r.label}</div>`,
-              iconSize: [0, 0],
-              iconAnchor: [0, 0],
-            }),
-          }).addTo(group);
-        }
-      }
 
       // Permanent visible label on every zone
       const centerPos: [number, number] =
@@ -154,7 +119,7 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
     return () => {
       map.removeLayer(group);
     };
-  }, [map, province, validActive, invalidOrExpired, nearestZoneId]);
+  }, [map, province, validActive, invalidOrExpired]);
 
   return null;
 }

@@ -35,19 +35,18 @@ export const ALLOWED_AN_TOAN_CONTEXTS: Array<{ pattern: RegExp; reason: string }
   { pattern: /không tự đoán an toàn/i, reason: 'Phủ định ở cổng khóa dự đoán' },
   { pattern: /không phải chuẩn an toàn chính thức/i, reason: 'Chú thích ngưỡng đề xuất' },
   { pattern: /mất an toàn điện/i, reason: 'Cảnh báo nguy cơ rò điện khi ngập' },
-  { pattern: /https an toàn/i, reason: 'Mô tả kỹ thuật giao thức HTTPS cho GPS' },
   { pattern: /quyết định an toàn/i, reason: 'Mô tả mục tiêu học tập luyện quyết định' },
   { pattern: /không phải "an toàn"|không phải “an toàn”/i, reason: 'Chữa hiểu lầm trong Góc giáo viên' },
 ];
 
 /** System jargon banned on student screens (VIỆC 2.4); use plain words instead. */
 export const FORBIDDEN_JARGON_PATTERNS: Array<{ pattern: RegExp; label: string; useInstead: string }> = [
-  { pattern: /opt-in/i, label: 'opt-in', useInstead: 'đồng ý hai phía' },
+  { pattern: /opt-in/i, label: 'opt-in', useInstead: 'tự chọn bật' },
   { pattern: /cooldown/i, label: 'cooldown', useInstead: 'chờ nhắc lại' },
   { pattern: /fail-closed/i, label: 'fail-closed', useInstead: 'thiếu dữ liệu' },
   { pattern: /độ tươi/i, label: 'độ tươi', useInstead: 'tín hiệu mới/cũ' },
   { pattern: /bảo vệ chuyến đi/i, label: 'bảo vệ chuyến đi', useInstead: 'luyện tập mô phỏng' },
-  { pattern: /sai số/i, label: 'sai số', useInstead: 'GPS lệch khoảng ±m' },
+  { pattern: /sai số/i, label: 'sai số', useInstead: 'lệch khoảng ±m' },
 ];
 
 export interface CopyViolation {

@@ -56,7 +56,7 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
             Bản đồ Việt Nam GreenMap (34 tỉnh/thành)
           </p>
           <p className="text-xs text-[#6b4423]">
-            Chạm vào <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để mở cảm biến, GPS &amp; bài tập.
+            Chạm vào <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để mở bài học game hóa &amp; bản đồ vùng mô phỏng.
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
             <>
               <strong className="text-[#4a2c14]">{hoveredProv.name}</strong>
               {' · '}
-              {hoveredProv.isHero ? 'Đang mở — bấm để vào bản đồ & cảm biến' : 'Đang khóa — chưa mở dữ liệu'}
+              {hoveredProv.isHero ? 'Đang mở — bấm để vào bài học & bản đồ vùng mô phỏng' : 'Đang khóa — chưa mở dữ liệu'}
             </>
           ) : (
             'Gợi ý: giữ Ctrl + cuộn chuột hoặc dùng nút +/- để phóng to.'
@@ -134,7 +134,7 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
                     tabIndex={prov.isHero ? 0 : -1}
                     aria-label={
                       prov.isHero
-                        ? `${prov.name} — đang mở, bấm để vào bản đồ chi tiết và bật cảm biến/GPS`
+                        ? `${prov.name} — đang mở, bấm để vào bài học và bản đồ vùng mô phỏng`
                         : `${prov.name} — đang khóa`
                     }
                     fill={isHovered && prov.isHero ? prov.selFill : prov.fill}

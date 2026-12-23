@@ -3,34 +3,15 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { scanForbiddenCopy } from './forbiddenCopy';
-import { COMPACT_BANNER_TEXT, DIRECTION_CHIPS, FAMILY_CHIPS, LEVEL_CHIP_COPY, SENSOR_CHIPS, SOURCE_CHIPS } from './copyAndBudget';
-import { ALERT_BANNER, LEVEL_COPY } from './alertEngine';
+import { COMPACT_BANNER_TEXT, SOURCE_CHIPS } from './copyAndBudget';
 import { GREENMAP_DATASET, LOCAL_ASSIGNMENTS, SAFE_LANDMARKS } from '../data/greenmapData';
 import { IMAGE_MANIFEST } from '../data/imageManifest';
 
 function collectActiveCopy(): Array<{ source: string; text: string }> {
   const entries: Array<{ source: string; text: string }> = [
     { source: 'COMPACT_BANNER_TEXT', text: COMPACT_BANNER_TEXT },
-    { source: 'ALERT_BANNER', text: ALERT_BANNER },
   ];
 
-  for (const [k, v] of Object.entries(LEVEL_CHIP_COPY)) {
-    entries.push({ source: `LEVEL_CHIP_COPY.${k}.chip`, text: v.chip });
-    entries.push({ source: `LEVEL_CHIP_COPY.${k}.primaryAction`, text: v.primaryAction });
-    entries.push({ source: `LEVEL_CHIP_COPY.${k}.afterAction`, text: v.afterAction });
-    entries.push({ source: `LEVEL_CHIP_COPY.${k}.subNote`, text: v.subNote });
-    entries.push({ source: `LEVEL_CHIP_COPY.${k}.fullExplain`, text: v.fullExplain });
-  }
-  for (const [k, v] of Object.entries(LEVEL_COPY)) {
-    entries.push({ source: `LEVEL_COPY.${k}.title`, text: v.title });
-    entries.push({ source: `LEVEL_COPY.${k}.nextAction`, text: v.nextAction });
-  }
-  for (const [k, v] of Object.entries(DIRECTION_CHIPS)) {
-    entries.push({ source: `DIRECTION_CHIPS.${k}`, text: `${v.label} ${v.explain}` });
-  }
-  for (const [k, v] of Object.entries({ ...SOURCE_CHIPS, ...SENSOR_CHIPS, ...FAMILY_CHIPS })) {
-    entries.push({ source: `CHIPS.${k}`, text: `${v.label} ${v.explain}` });
-  }
   for (const z of GREENMAP_DATASET.riskZones) {
     entries.push({ source: `riskZone.${z.id}`, text: `${z.name} ${z.description} ${z.action}` });
   }
@@ -54,7 +35,6 @@ function collectActiveCopy(): Array<{ source: string; text: string }> {
   // strings cannot hide from the gate.
   for (const rel of [
     '../components/SafetyBanner.tsx',
-    '../components/FamilyCard.tsx',
     '../components/RainAlertBanner.tsx',
     '../../index.html',
   ]) {

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
-import { LocateFixed, Maximize2, Minus, Plus, RotateCcw, WifiOff } from 'lucide-react';
-import type { LatLng, Province } from '../types';
+import { Maximize2, Minus, Plus, RotateCcw, WifiOff } from 'lucide-react';
+import type { Province } from '../types';
 
 export type TileStatus = 'loading' | 'ok' | 'degraded';
 
 interface ProvinceMapProps {
   province: Province;
-  focusPos?: LatLng | null;
-  onMapClick?: (pos: LatLng) => void;
   /** Báo trạng thái tile lên App để hiện panel dự phòng + danh sách vùng. */
   onTileStatusChange?: (status: TileStatus) => void;
   children?: (map: L.Map | null) => ReactNode;
@@ -24,8 +22,6 @@ const OSM_ATTRIBUTION =
 
 export function ProvinceMap({
   province,
-  focusPos,
-  onMapClick,
   onTileStatusChange,
   children,
 }: ProvinceMapProps) {
@@ -43,8 +39,6 @@ export function ProvinceMap({
   const loadedRef = useRef(false);
   const lastTileLoadRef = useRef(0);
   const errorsRef = useRef<number[]>([]);
-  const onMapClickRef = useRef(onMapClick);
-  onMapClickRef.current = onMapClick;
   const onTileStatusChangeRef = useRef(onTileStatusChange);
   onTileStatusChangeRef.current = onTileStatusChange;
 
@@ -96,18 +90,13 @@ export function ProvinceMap({
       }
     });
 
-    m.on('click', (e: L.LeafletMouseEvent) => {
-      onMapClickRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng });
-    });
-
     tiles.addTo(m);
     mapRef.current = m;
     tileRef.current = tiles;
     setMap(m);
 
     const onOffline = () => setTileStatus('degraded');
-    // Mạng trở lại: tự thử tải tile lại, không mất tỉnh/dự đoán/mức cảnh báo
-    // (trạng thái đó nằm ở App, bản đồ không tải lại trang).
+    // Mạng trở lại: tự thử tải tile lại, không mất tỉnh đang xem (trạng thái nằm ở App).
     const onOnline = () => {
       errorsRef.current = [];
       loadedRef.current = false;
@@ -300,15 +289,6 @@ export function ProvinceMap({
     }
   };
 
-  const handleCenterStudent = () => {
-    if (mapRef.current && focusPos) {
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      mapRef.current.setView([focusPos.lat, focusPos.lng], Math.max(mapRef.current.getZoom(), 13), {
-        animate: !reducedMotion,
-      });
-    }
-  };
-
   return (
     <div ref={shellRef} className="map-shell rounded-xl overflow-hidden border border-slate-300 bg-white">
       {/* Popup/tooltip Leaflet: chữ >=12px, nút đóng vùng chạm 44px
@@ -387,17 +367,6 @@ export function ProvinceMap({
         >
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
-        {focusPos && (
-          <button
-            type="button"
-            onClick={handleCenterStudent}
-            title="Căn về vị trí hiện tại"
-            aria-label="Căn bản đồ về vị trí đang theo dõi"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-[#9a3412] shadow-sm hover:bg-[#fff7ed]"
-          >
-            <LocateFixed className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
       </div>
 
       {/* Compact legend: bottom measured above the OSM attribution so the
@@ -409,17 +378,12 @@ export function ProvinceMap({
         <span className="inline-flex min-w-0 items-center gap-1 break-words font-medium">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-[#991b1b] bg-[#dc2626]/25 lg:h-3 lg:w-3" aria-hidden="true" />
           <span className="lg:hidden">Vùng MÔ PHỎNG</span>
-          <span className="hidden lg:inline">Vùng mô phỏng (500m/1km/2km)</span>
+          <span className="hidden lg:inline">Vùng nguy cơ mô phỏng</span>
         </span>
         <span className="inline-flex min-w-0 items-center gap-1 break-words font-medium">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc] lg:h-3 lg:w-3" aria-hidden="true" />
           <span className="lg:hidden">Tập kết MINH HỌA</span>
           <span className="hidden lg:inline">Tập kết MINH HỌA</span>
-        </span>
-        <span className="inline-flex min-w-0 items-center gap-1 break-words font-medium">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#334155] bg-[#1d4ed8] lg:h-3 lg:w-3" aria-hidden="true" />
-          <span className="lg:hidden">Em</span>
-          <span className="hidden lg:inline">Vị trí học sinh</span>
         </span>
       </div>
 

@@ -8,11 +8,9 @@ import {
   maskUncheckedSelections,
   scoreCheckedStages,
 } from '../components/AssignmentModal';
-import { evaluatePrediction, freezePredictionOutcome } from '../components/PredictionGate';
 import { LOCAL_ASSIGNMENTS } from '../data/greenmapData';
-import type { AlertResult } from '../types';
 
-// VIỆC 1 (P0) — trắc nghiệm hết lộ đáp án + khóa dự đoán giáo dục.
+// Trắc nghiệm hết lộ đáp án trước khi bấm Kiểm tra.
 
 test('Probing every option before "Kiểm tra" never raises displayed points (12 questions)', () => {
   let probed = 0;
@@ -143,86 +141,3 @@ test('AssignmentModal locks action at why tier and hides score until check (sour
   assert.ok(src.includes('role="status"'), 'checked feedback must be announced via role=status');
 });
 
-test('PredictionGate: no pre-selected draft, no "Đổi dự đoán" unlock after locking (source gate)', () => {
-  const src = fs.readFileSync(path.resolve(process.cwd(), 'src/components/PredictionGate.tsx'), 'utf8');
-  assert.ok(!src.includes('Đổi dự đoán'), 'in-place prediction change must be removed');
-  assert.ok(
-    src.includes('useState<PredictionChoice | null>(null)'),
-    'student must explicitly choose before locking (no default choice)'
-  );
-  assert.ok(src.includes('disabled={draftChoice === null}'), 'lock button disabled until a choice is made');
-  assert.ok(!src.includes('onClick={onResetPrediction}'), 'gate must not unlock itself after result is visible');
-  // Gợi ý lựa chọn không ghi sẵn điều kiện đáp án.
-  for (const leaked of ['1–2 km hướng tới và đủ đồng ý', 'đi ngang/ra xa hoặc thiếu đồng ý', 'GPS lệch khoảng lớn']) {
-    assert.ok(!src.includes(leaked), `choice hint leaks answer condition: ${leaked}`);
-  }
-  assert.ok(!src.includes('hint:'), 'prediction choices must not carry condition hints');
-  // Outcome không còn chỉ mở ở nhánh mạnh/có thẻ: chốt bằng nút, mọi nhánh.
-  assert.ok(!src.includes('outcomeReady'), 'outcome must not be gated to STRONG/DANGER/card branches');
-  assert.ok(src.includes('Chốt kết quả tại thời điểm này'), 'explicit freeze-outcome button required');
-  assert.ok(src.includes('freezePredictionOutcome'), 'outcome must come from a frozen snapshot');
-  assert.ok(src.includes('role="status"'), 'outcome feedback must be announced via role=status');
-});
-
-test('Scenario parameters freeze after locking prediction (source gate)', () => {
-  const sim = fs.readFileSync(path.resolve(process.cwd(), 'src/components/SimulationControls.tsx'), 'utf8');
-  // Mặc định tương thích ngược: chưa truyền scenarioFrozen thì đóng băng
-  // theo predictionLocked; hướng/rẽ/độ lệch đều disable khi đóng băng.
-  assert.ok(sim.includes('scenarioFrozen ?? predictionLocked'), 'freeze must default to predictionLocked');
-  assert.ok((sim.match(/disabled=\{!simActive \|\| frozen\}/g) ?? []).length >= 5, 'direction/turn buttons must disable when frozen');
-  assert.ok(sim.includes('disabled={frozen}'), 'accuracy options must disable when frozen');
-  assert.ok(sim.includes('role="status"'), 'frozen notice must be announced');
-
-  const fam = fs.readFileSync(path.resolve(process.cwd(), 'src/components/FamilyCard.tsx'), 'utf8');
-  assert.ok(fam.includes('scenarioFrozen'), 'FamilyCard must accept scenarioFrozen');
-  assert.ok((fam.match(/disabled=\{scenarioFrozen\}/g) ?? []).length >= 4, 'opt-in toggles + clear + stop-sharing must disable when frozen');
-  assert.ok(fam.includes('role="status"'), 'frozen opt-in notice must be announced');
-});
-
-test('evaluatePrediction only matches the locked choice against the actual outcome', () => {
-  const base = {
-    level: 'WARN',
-    angleDiffDeg: 10,
-    towardStreak: 3,
-  } as unknown as AlertResult;
-  assert.equal(evaluatePrediction('family_card', base, 1, true).matched, true);
-  assert.equal(evaluatePrediction('no_card', base, 1, true).matched, false);
-  assert.equal(evaluatePrediction('no_card', base, 0, false).matched, true);
-  const gray = { ...base, level: 'UNKNOWN_GRAY' } as unknown as AlertResult;
-  assert.equal(evaluatePrediction('gray_unknown', gray, 0, true).matched, true);
-  assert.equal(evaluatePrediction('family_card', gray, 0, true).matched, false);
-});
-
-test('freezePredictionOutcome opens every branch incl. no_card, only after a sample, snapshot immutable', () => {
-  const pred = (choice: 'family_card' | 'no_card' | 'gray_unknown') => ({
-    choice,
-    reason: '',
-    lockedAtMs: 1000,
-  });
-  const alertAt = (level: string) =>
-    ({ level, angleDiffDeg: 10, towardStreak: 3 }) as unknown as AlertResult;
-
-  // Chưa chạy (OFF): chưa có kết quả để chốt, không suy diễn no_card.
-  assert.equal(freezePredictionOutcome(pred('no_card'), alertAt('OFF'), 0, true, 2000), null);
-
-  // Nhánh no_card mở được ở mức thấp và ở WARN thiếu đồng ý.
-  const safe = freezePredictionOutcome(pred('no_card'), alertAt('MONITOR'), 0, true, 2000);
-  assert.equal(safe?.actual, 'no_card');
-  assert.equal(safe?.matched, true);
-  const warnNoOptIn = freezePredictionOutcome(pred('family_card'), alertAt('WARN'), 0, false, 2000);
-  assert.equal(warnNoOptIn?.actual, 'no_card');
-  assert.equal(warnNoOptIn?.matched, false);
-
-  // Nhánh có thẻ và xám vẫn chốt được như trước.
-  assert.equal(freezePredictionOutcome(pred('family_card'), alertAt('WARN'), 1, true, 2000)?.actual, 'family_card');
-  assert.equal(freezePredictionOutcome(pred('gray_unknown'), alertAt('UNKNOWN_GRAY'), 0, true, 2000)?.actual, 'gray_unknown');
-
-  // Snapshot đóng băng: trạng thái live đổi sau chốt không đổi snapshot.
-  assert.ok(safe && Object.isFrozen(safe), 'snapshot must be frozen');
-  const later = evaluatePrediction('no_card', alertAt('STRONG'), 2, true);
-  assert.equal(later.matched, false, 'live state really did flip after the freeze point');
-  assert.equal(safe?.matched, true, 'frozen snapshot must not follow live state');
-  assert.equal(safe?.level, 'MONITOR');
-  assert.equal(safe?.familyEventsCount, 0);
-  assert.equal(safe?.predictionLockedAtMs, 1000);
-});

@@ -69,116 +69,6 @@ export interface GreenMapDataset {
   riskZones: RiskZone[];
 }
 
-export type HazardZone =
-  | { id: string; name: string; kind: 'circle'; center: LatLng; radiusM: number; uncertaintyM: number; isSimulation: boolean }
-  | { id: string; name: string; kind: 'polygon'; ring: LatLng[]; uncertaintyM: number; isSimulation: boolean };
-
-export interface PositionSample {
-  lat: number;
-  lng: number;
-  accuracyM: number | null;
-  speedMps: number | null;
-  headingDeg: number | null;
-  timestampMs: number;
-  source: 'gps' | 'simulation';
-}
-
-export type AlertLevel =
-  | 'OFF'
-  | 'MONITOR'
-  | 'CAUTION_CLOSE'
-  | 'WARN'
-  | 'STRONG'
-  | 'DANGER_STOP'
-  | 'UNKNOWN_GRAY';
-
-export type DirectionStatus = 'toward' | 'away' | 'lateral' | 'stationary' | 'unknown';
-
-export interface FamilyEvent {
-  type: 'SIMULATED_FAMILY_EVENT';
-  simulation: true;
-  containsLiveLocation: false;
-  eventKind:
-    | 'ENTER_WARN'
-    | 'ESCALATE_STRONG'
-    | 'ENTER_DANGER'
-    | 'REMINDER_STRONG'
-    | 'REMINDER_DANGER'
-    | 'GPS_LOST_AFTER_DANGER';
-  level: AlertLevel;
-  zoneId: string;
-  zoneName: string;
-  distanceBand: 'dưới 500 m' | '500 m–1 km' | '1–2 km';
-  occurredAt: string;
-  delayed: boolean;
-  message: string;
-  nextActionForFamily: string;
-  acknowledged?: boolean;
-}
-
-export interface AlertResult {
-  banner: string;
-  level: AlertLevel;
-  retainedLevel: AlertLevel;
-  title: string;
-  nextAction: string;
-  distanceM: number | null;
-  inside: boolean;
-  zone: HazardZone | null;
-  nearestEdgePoint: LatLng | null;
-  headingDeg: number | null;
-  bearingToEdgeDeg: number | null;
-  angleDiffDeg: number | null;
-  speedMps: number | null;
-  vCloseMps: number | null;
-  etaSec: number | null;
-  towardConfirmed: boolean;
-  towardStreak: number;
-  directionStatus: DirectionStatus;
-  quality: 'good' | 'degraded' | 'gray';
-  accuracyM: number | null;
-  fixAgeMs: number | null;
-  pendingDowngrade: boolean;
-  pendingFamilyBlockedReason: 'OPT_IN' | 'GPS_QUALITY' | null;
-  familyEvent: FamilyEvent | null;
-  reasonCodes: string[];
-  dataTimestampMs: number | null;
-}
-
-export interface FamilyOptIn {
-  familyOptInStudent: boolean;
-  familyOptInFamily: boolean;
-  familyAcknowledged?: boolean;
-}
-
-export type GpsState = 'off' | 'requesting' | 'active' | 'denied' | 'error' | 'unsupported' | 'paused_hidden' | 'insecure_http';
-export type PositionMode = 'none' | 'simulation' | 'gps';
-
-export type SensorPermissionState = 'off' | 'requesting' | 'active' | 'denied' | 'unsupported' | 'paused_hidden';
-
-/** Compass reading is strictly display-only; never passed to AlertEngine. */
-export interface CompassReading {
-  headingDeg: number | null;
-  accuracyDeg: number | null;
-  atMs: number | null;
-  source: 'android-abs' | 'ios-webkit' | 'none';
-  forAlert: false;
-}
-
-export type MotionClass = 'stationary' | 'moving' | 'unknown';
-
-export interface SensorReading {
-  permission: SensorPermissionState;
-  motionEnabled: boolean;
-  motionClass: MotionClass;
-  slopeDeg: number; // Phone tilt magnitude (0..60), NOT road slope!
-  accelerationPeak: number; // Excess accel beyond gravity (m/s^2)
-  compass: CompassReading;
-  compassHeadingDeg: number | null;
-  isSimulated: boolean;
-  message: string | null;
-}
-
 export type RainMode = 'live' | 'sim-clear' | 'sim-nearby-rain' | 'sim-local-rain' | 'sim-heavy-rain';
 export type RainLevel = 'UNKNOWN' | 'CLEAR' | 'NEARBY_RAIN' | 'LOCAL_RAIN' | 'HEAVY_LOCAL_RAIN';
 
@@ -206,16 +96,6 @@ export interface RainAlertState {
   advice: string;
   updatedAtMs: number | null;
   scopeLabel: string;
-}
-
-export type SlipRiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-
-export interface SlipRiskAssessment {
-  level: SlipRiskLevel;
-  score: number; // 0..100 illustrative score (CHƯA ĐO)
-  label: string;
-  reasons: string[];
-  advice: string;
 }
 
 export type SafeLandmarkType = 'school' | 'ubnd' | 'medical' | 'shelter' | 'route';
