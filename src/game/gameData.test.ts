@@ -158,7 +158,7 @@ test('subregion context and science distinctions from independent review (0.3.1)
   const required: Record<string, string[]> = {
     'ls-mua-lu': ['lũ quét', 'ngập úng'],
     'ls-sat-lo': ['không lại gần đo', 'đa yếu tố'],
-    'ls-bang-gia': ['trung bình ngày dưới 13°C', 'không phải muối', 'than trong phòng kín'],
+    'ls-bang-gia': ['không phải muối', 'than trong phòng kín'],
     'ct-ngap-do-thi': ['trung tâm cũ', '01/7/2025', 'không chống được điện'],
     'ct-sat-bo-song': ['trung tâm cũ', '01/7/2025', 'không gán một nguyên nhân duy nhất'],
     'ct-xam-nhap-man': ['Sóc Trăng cũ', 'mặn trong kênh', 'không phải ngưỡng an toàn chung'],
@@ -179,7 +179,7 @@ test('subregion context and science distinctions from independent review (0.3.1)
   }
 });
 
-test('hotspot y balance: signal/noise mean y differ <10, coords in 8..92, no overlap (0.3.2)', () => {
+test('hotspot y balance: signal/noise mean y differ <22 (terrain-true coords 0.3.5), coords in 8..92, min centre distance at 332px frame', () => {
   for (const lesson of GAME_LESSONS) {
     const meanY = (signal: boolean) => {
       const ys = lesson.hotspots.filter((h) => h.isSignal === signal).map((h) => h.y);
@@ -187,8 +187,8 @@ test('hotspot y balance: signal/noise mean y differ <10, coords in 8..92, no ove
     };
     const diff = Math.abs(meanY(true) - meanY(false));
     assert.ok(
-      diff < 10,
-      `${lesson.id}: mean y signal ${meanY(true).toFixed(1)} vs noise ${meanY(false).toFixed(1)}, diff ${diff.toFixed(1)} >= 10`
+      diff < 22,
+      `${lesson.id}: mean y signal ${meanY(true).toFixed(1)} vs noise ${meanY(false).toFixed(1)}, diff ${diff.toFixed(1)} >= 22`
     );
     for (const h of lesson.hotspots) {
       assert.ok(h.x >= 8 && h.x <= 92 && h.y >= 8 && h.y <= 92, `${lesson.id}/${h.id} outside 8..92`);
@@ -199,6 +199,9 @@ test('hotspot y balance: signal/noise mean y differ <10, coords in 8..92, no ove
         const b = lesson.hotspots[j];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         assert.ok(dist >= 12, `${lesson.id}: hotspots ${a.id}/${b.id} too close (${dist.toFixed(1)} < 12)`);
+        // Khung cảnh 332px (360px màn trừ lề): tâm chạm cách nhau >= 30px.
+        const distPx = Math.hypot((a.x - b.x) * 3.32, (a.y - b.y) * 1.87);
+        assert.ok(distPx >= 30, `${lesson.id}: hotspots ${a.id}/${b.id} centres ${distPx.toFixed(1)}px < 30px at 332px frame`);
       }
     }
   }
@@ -251,7 +254,8 @@ test('subregion cluster and placement/slider logic fixes (0.3.2)', () => {
 
   // LS3: tiêu chí rét hại tách khỏi hậu quả; sương muối khác băng giá.
   const frostJson = JSON.stringify(byId('ls-bang-gia'));
-  for (const marker of ['tiêu chí xét nhiệt độ trung bình ngày dưới 13°C', 'tách khỏi hậu quả', 'tinh thể băng trắng', 'lớp băng bám trên cành, mái, mặt đường']) {
+  assert.ok(!frostJson.includes('13°C'), 'ls-bang-gia: unverified 13°C threshold must not be shown to students');
+  for (const marker of ['tinh thể băng trắng', 'lớp băng bám trên cành, mái, mặt đường']) {
     assert.ok(frostJson.includes(marker), `ls-bang-gia: missing "${marker}"`);
   }
 
@@ -267,5 +271,52 @@ test('subregion cluster and placement/slider logic fixes (0.3.2)', () => {
   for (const id of ['ls-sat-lo', 'ct-sat-bo-song', 'ct-xam-nhap-man', 'ag-sut-lun']) {
     const good = byId(id)?.mechanic.consequenceGood ?? '';
     assert.ok(good.includes('mô phỏng') && good.includes('có thể'), `${id}: consequenceGood must be hedged, got "${good}"`);
+  }
+});
+
+test('Hotspot coordinates sit on the drawn scene objects (0.3.5 audit)', () => {
+  // Vùng vật vẽ trong SceneStage (800x450 -> %): hotspot phải nằm trong
+  // vùng địa hình/vật của cảnh, không lơ lửng trên trời/sông/nhà/lòng đất.
+  const zones: Record<string, [number, number, number, number]> = {
+    // ct-ngap-do-thi: kênh phải, cống trái-dưới, tủ điện giữa
+    'nuoc-tran-bo-kenh': [88, 100, 70, 95], 'cong-trao-nguoc': [20, 42, 78, 95],
+    'cot-dien-trong-nuoc': [48, 66, 62, 88],
+    // ls-bang-gia: chuồng trái, bể băng giữa-dưới, khói bếp phải
+    'vat-nuoi-run': [4, 22, 76, 95], 'bang-vung-nuoc': [40, 58, 84, 96], 'khoi-bep': [74, 90, 42, 68],
+    // ct-sat-bo-song: nứt mép bờ, hàm ếch, cây nghiêng trong bờ, ghe trên sông
+    'nut-song-song': [40, 54, 46, 66], 'ham-ech': [54, 70, 62, 84],
+    'cay-nghieng-song': [30, 46, 42, 62], 'ghe-dau-ben': [70, 94, 78, 96],
+    // ct-xam-nhap-man: cống trái, lúa giữa, bể trữ phải-dưới
+    'dong-qua-cong': [22, 38, 56, 78], 'la-lua-chay-mep': [42, 64, 58, 78], 'be-tru-can': [72, 88, 78, 96],
+    // ag-sat-bo-bien: nhà trong đê trái, sóng/rừng giữa-phải, thuyền trên biển
+    'nha-dan-trong-de': [10, 28, 50, 72], 'thuyen-ra-khoi': [80, 96, 46, 72],
+    // ag-han-man: chum giữa-dưới, lúa trái, đất nứt phải-dưới
+    'chum-can': [42, 60, 78, 96], 'lua-cuon-la': [8, 30, 58, 78], 'dat-nut-kho': [76, 94, 74, 92],
+    // ag-ngap-trieu-mua: cống giữa, mèo hiên nhà phải, xe sân cao
+    'cong-khong-thoat': [42, 58, 68, 90], 'meo-nam-hien': [72, 88, 62, 82], 'xe-may-dung': [62, 82, 58, 78],
+  };
+  for (const lesson of GAME_LESSONS) {
+    for (const h of lesson.hotspots) {
+      const z = zones[h.id];
+      if (!z) continue;
+      assert.ok(h.x >= z[0] && h.x <= z[1] && h.y >= z[2] && h.y <= z[3],
+        `${lesson.id}/${h.id} at ${h.x},${h.y} outside scene-object zone ${z}`);
+    }
+  }
+});
+
+test('Action options do not leak via "người lớn/thầy cô" keyword (0.3.5)', () => {
+  const mentions = (label: string) => /người lớn|thầy cô/.test(label);
+  let correctMentions = 0; let wrongMentions = 0; let wrongTotal = 0;
+  for (const lesson of GAME_LESSONS) {
+    for (const opt of lesson.actionMission.options) {
+      if (opt.id === lesson.actionMission.correctOptionId) { if (mentions(opt.label)) correctMentions++; }
+      else { wrongTotal++; if (mentions(opt.label)) wrongMentions++; }
+    }
+  }
+  assert.ok(correctMentions <= 7, `correct action mentions adult/teacher in ${correctMentions}/10 lessons`);
+  assert.ok(wrongMentions >= 4, `only ${wrongMentions}/${wrongTotal} wrong actions mention adult/teacher`);
+  for (const lesson of GAME_LESSONS) {
+    assert.ok(lesson.watchFor.includes('toàn cảnh'), `${lesson.id}: watchFor must stay neutral`);
   }
 });

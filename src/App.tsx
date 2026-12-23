@@ -18,7 +18,7 @@ import { useRainMonitor } from './hooks/useRainMonitor';
 import type { AssignmentProgress, EducationalAssignment, OpenProvinceId, RainAlertState } from './types';
 
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
-const APP_VERSION = '0.3.4';
+const APP_VERSION = '0.3.5';
 
 const AssignmentModal = lazy(() => import('./components/AssignmentModal').then((m) => ({ default: m.AssignmentModal })));
 const TeacherGuideModal = lazy(() => import('./components/TeacherGuideModal').then((m) => ({ default: m.TeacherGuideModal })));
@@ -293,7 +293,7 @@ export default function App() {
 
   const renderFallbackPanel = (testId: string) =>
     showFallbackPanel ? (
-      <div role="status" data-testid={testId} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-slate-500 bg-slate-200 px-3 py-2 text-sm text-slate-900">
+      <div role="status" data-testid={testId} className="flex flex-col items-stretch gap-2 rounded-xl border-2 border-slate-500 bg-slate-200 px-3 py-2 text-sm text-slate-900 sm:flex-row sm:flex-wrap sm:items-center">
         <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="break-words">
@@ -436,8 +436,8 @@ export default function App() {
               </button>
             </div>
             {lessonStripNode}
-            {showFallbackPanel && renderFallbackPanel('offline-fallback-mobile')}
           </div>
+          {showFallbackPanel && <div className="px-3 pt-2">{renderFallbackPanel('offline-fallback-mobile')}</div>}
           <div id="lesson-anchor-map" tabIndex={-1} className="outline-none">{provinceMapNode}</div>
           <div className="space-y-3 px-3 py-3">
             <div className="flex flex-wrap items-center gap-1.5">{lowPowerToggleNode}</div>

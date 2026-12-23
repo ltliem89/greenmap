@@ -24,7 +24,6 @@ export const SceneIllustration: React.FC<SceneIllustrationProps> = ({ artId, alt
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={alt}
-      data-image-id={artId}
       className={className}
     >
       {renderScene(artId)}

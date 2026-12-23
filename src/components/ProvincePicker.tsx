@@ -82,7 +82,7 @@ export function ProvincePicker({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Radar className="w-4 h-4 text-[#c40000]" aria-hidden="true" />
-            Cảnh báo mô phỏng 3 mức
+            Vùng nguy cơ mô phỏng
           </span>
           <span className="inline-flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-[#7c3aed]" aria-hidden="true" />
@@ -104,7 +104,7 @@ export function ProvincePicker({
         <div className="lg:col-span-6 flex flex-col gap-5">
           <section aria-labelledby="open-provinces-heading">
             <h2 id="open-provinces-heading" className="text-lg font-extrabold text-[#4a2c14] mb-3">
-              3 tỉnh/thành trọng điểm đang mở
+              3 tỉnh/thành đang mở (bản mẫu)
             </h2>
             <div className="flex flex-col gap-3.5">
               {OPEN_PROVINCES.map((p) => {
@@ -140,7 +140,7 @@ export function ProvincePicker({
                         {p.localNote}
                       </p>
                       <div className="mt-2.5 text-xs font-semibold" style={{ color: accent }}>
-                        Mở bản đồ mô phỏng · {assignments.length} bộ game tình huống (4 màn)
+                        Vào bài học · {assignments.length} bộ game tình huống (4 màn)
                         {doneCount > 0 ? ` · đã chơi ${doneCount}/${assignments.length}` : ''}
                       </div>
                     </div>

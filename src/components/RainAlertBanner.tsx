@@ -14,7 +14,7 @@ const MODE_OPTIONS: Array<{ id: RainMode; label: string }> = [
   { id: 'live', label: 'Mô hình Open-Meteo' },
   { id: 'sim-clear', label: 'Mẫu: chưa mưa' },
   { id: 'sim-nearby-rain', label: 'Mẫu: mưa lân cận' },
-  { id: 'sim-local-rain', label: 'Mẫu: mưa tại chỗ' },
+  { id: 'sim-local-rain', label: 'Mẫu: mưa ở tâm tỉnh' },
   { id: 'sim-heavy-rain', label: 'Mẫu: mưa lớn' },
 ];
 
@@ -37,9 +37,9 @@ export function RainAlertBanner({
         : 'Thiếu dữ liệu: ';
   const compactStatus =
     rainState.level === 'HEAVY_LOCAL_RAIN'
-      ? `${sourcePrefix}mưa lớn tại khu vực`
+      ? `${sourcePrefix}mưa lớn quanh tâm tỉnh`
       : rainState.level === 'LOCAL_RAIN'
-        ? `${sourcePrefix}có mưa tại khu vực`
+        ? `${sourcePrefix}có mưa quanh tâm tỉnh`
         : rainState.level === 'NEARBY_RAIN'
           ? `${sourcePrefix}có mưa lân cận`
           : rainState.level === 'CLEAR'

@@ -7,6 +7,17 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.5] — 2026-12-24
+
+### Đã sửa (kiểm định ngữ cảnh–câu từ–hình ảnh 10 bài)
+
+- Dời 60 hotspot về đúng vật/địa hình trong cảnh (kênh/cống/tủ điện Cần Thơ, chuồng/bể băng Mẫu Sơn, hàm ếch/ghe bờ sông, chum/lúa/đất nứt hạn mặn…), giãn tâm chạm tối thiểu 30px ở khung 332px, thêm test tọa độ hotspot–cảnh và test chống lộ đáp án qua từ khóa "người lớn/thầy cô"; watchFor trung tính không liệt kê dấu hiệu.
+- Bỏ tuyết rơi/chỏm tuyết ở bài băng giá Mẫu Sơn (tránh lẫn sương muối), bỏ số 13°C chưa kiểm chứng khỏi lời giải thích, chữ nguồn học sinh đọc được, bỏ "an toàn" khẳng định trong GameShell, câu 0 sao chỉ đúng điểm yếu nhất.
+- Ngữ cảnh: khung bản đồ Cần Thơ/An Giang theo địa giới hợp nhất (đang đối chiếu, không phải ranh giới chính thức), tóm tắt nguy cơ theo tiểu vùng, thống nhất hành động đường vòng/bỏ câu màn hình xám thời GPS, trồng cây ngoài thân đê, tuyến vòng Lạng Sơn là tuyến cao phẳng người lớn xác nhận, bài bờ An Giang ghi rõ hai bối cảnh ven sông/kênh và ven biển Kiên Giang cũ.
+- Câu từ UI: mưa mô hình viết "ước tính quanh tâm tỉnh" không còn "ghi nhận/tại chỗ", thẻ tỉnh "Vào bài học", bỏ "cảnh báo 3 mức/trọng điểm", README vùng mẫu tự dựng chưa nguồn chính thức, IMAGE-SOURCES đúng 26 mục, bỏ mã hình ngữ nghĩa khỏi DOM.
+- Mobile: panel dự phòng bản đồ không còn nằm trong header sticky và chữ không bị bóp cột khi tile lỗi.
+- Hiệu quả học tập/điện thoại thật/tile thật vẫn CHƯA ĐO, nguồn 10 bài CHƯA KIỂM CHỨNG.
+
 ## [0.3.4] — 2026-12-24
 
 ### Đã gỡ (dọn cây mã nguồn)

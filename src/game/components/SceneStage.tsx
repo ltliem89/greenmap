@@ -29,9 +29,6 @@ const scl = (x: number, y = x): CSSProperties => ({ transform: `scale(${x}, ${y}
 const RAIN = Array.from({ length: 40 }, (_, i) => ({
   x: (i * 197 + 23) % 800, y: (i * 89) % 120, d: -(i % 12) * 0.14, len: 16 + (i % 4) * 5,
 }));
-const SNOW = Array.from({ length: 36 }, (_, i) => ({
-  x: (i * 173 + 31) % 800, y: (i * 71) % 110, d: -(i % 14) * 0.42, r: 2.4 + (i % 3) * 1.1,
-}));
 const SPARKS = Array.from({ length: 22 }, (_, i) => ({
   x: (i * 211 + 47) % 760 + 20, y: 300 + ((i * 53) % 120), d: -(i % 9) * 0.34, s: 0.7 + (i % 3) * 0.35,
 }));
@@ -45,16 +42,6 @@ function Rain({ t, n = 40 }: { t: number; n?: number }) {
     <g className="gm-scene-rain" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
       {RAIN.slice(0, count).map((p, i) => (
         <line key={i} x1={p.x} y1={p.y} x2={p.x - 6} y2={p.y + p.len} style={{ animationDelay: `${p.d}s` }} />
-      ))}
-    </g>
-  );
-}
-function Snow({ t }: { t: number }) {
-  const count = Math.round(lerp(8, 36, t));
-  return (
-    <g className="gm-scene-snow" fill="#ffffff" aria-hidden="true">
-      {SNOW.slice(0, count).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={p.r} style={{ animationDelay: `${p.d}s` }} />
       ))}
     </g>
   );
@@ -282,10 +269,10 @@ function Frost({ t }: { t: number }): ReactNode {
     <rect width="800" height="450" fill={t > 0.55 ? '#c7d8ea' : '#dcebf5'} /><Clouds dark={t * 0.4} y={44} />
     <path d="M-40 450 L240 90 L470 450 Z" fill="#7d94a8" />
     <path d="M300 450 L560 130 L820 450 Z" fill="#93aabd" />
-    {/* tuyết phủ đỉnh dày theo intensity */}
-    <g className="gm-scene-anim gm-scene-grow" style={scl(lerp(0.55, 1.25, t), lerp(0.5, 1.5, t))} fill="#ffffff">
-      <path d="M240 90 L178 172 L214 158 L240 186 L268 156 L304 174 Z" />
-      <path d="M560 130 L508 196 L538 184 L560 208 L584 182 L614 198 Z" />
+    {/* lớp băng mỏng bám sườn núi — không phải tuyết phủ đỉnh */}
+    <g fill="#ffffff" opacity={ice}>
+      <path d="M240 90 L196 150 L224 140 L240 162 L258 138 L286 152 Z" />
+      <path d="M560 130 L524 182 L548 172 L560 190 L574 170 L598 184 Z" />
     </g>
     {/* ruộng bậc thang phủ băng */}
     {[0, 1, 2].map((i) => (
@@ -320,7 +307,7 @@ function Frost({ t }: { t: number }): ReactNode {
     <ellipse cx="392" cy="424" rx="34" ry="10" fill="#64748b" />
     <ellipse className="gm-scene-anim" cx="392" cy="421" rx={lerp(10, 30, t)} ry="7" fill="#e0f2fe" opacity={ice} />
     <People x={498} y={400} t={t} variant={2} coat />
-    <Snow t={t} />
+    {/* băng giá bám cành/mái/đường — không vẽ tuyết rơi để khỏi lẫn sương muối/băng giá */}
   </>);
 }
 
@@ -470,7 +457,6 @@ function Salinity({ t }: { t: number }): ReactNode {
     </g>
     {/* bờ ruộng cao (318) trên lớp nước mặn mặt ruộng (330) */}
     <People x={548} y={318} t={t} variant={2} flip />
-    <Sparkles t={t} yShift={-18} />
   </>);
 }
 
@@ -953,15 +939,15 @@ const SCENES: Record<HazardKind, (p: { t: number }) => ReactNode> = {
 };
 const HAZARD_LABEL: Record<HazardKind, string> = {
   'mountain-flood': 'mưa lũ vùng núi, nước khe dâng qua đường',
-  landslide: 'sườn dốc nứt, cây nghiêng, đất trượt xuống chân dốc',
-  frost: 'băng giá phủ núi, mái nhà và cây',
-  'urban-flood': 'phố ngập nước, cống trào ngược',
+  landslide: 'sườn dốc vùng núi sau mưa',
+  frost: 'vùng núi cao trong đợt lạnh mạnh',
+  'urban-flood': 'khu phố ven kênh trong buổi nước lên',
   'riverbank-erosion': 'bờ sông bị khoét hàm ếch, nứt mép bờ',
   salinity: 'nước mặn lan qua cống vào ruộng lúa',
   'coastal-erosion': 'sóng biển vỗ bờ, rừng ngập mặn chắn sóng',
   subsidence: 'nhà và đê lún xuống so với cột mốc, máy bơm nước ngầm',
   'drought-salinity': 'đồng khô nứt, chum nước cạn dần dưới nắng gắt',
-  'tide-rain-flood': 'triều dâng ngoài đê và mưa làm úng trong đồng',
+  'tide-rain-flood': 'nước sông cao ngoài bờ bao và mưa làm úng trong đồng',
 };
 
 export function SceneStage(props: SceneStageProps) {
@@ -970,7 +956,7 @@ export function SceneStage(props: SceneStageProps) {
   // nâng lại, nắng hạn/chum cạn còn, triều còn sát bờ bao nhưng thấp hơn.
   const t = Math.max(0.34, clamp01(props.intensity));
   const Scene = SCENES[props.hazard] ?? MountainFlood;
-  const levelWord = t < 0.34 ? 'mức nhẹ' : t < 0.68 ? 'mức trung bình' : 'mức nặng';
+  const levelWord = t <= 0.34 ? 'mức nhẹ' : t < 0.68 ? 'mức trung bình' : 'mức nặng';
   return (
     <figure className="gm-scene-wrap" style={{ margin: 0 }}>
       <div className="gm-scene-stage" data-hazard={props.hazard} data-mini={props.mini ? 'true' : undefined}>

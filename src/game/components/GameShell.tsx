@@ -44,7 +44,7 @@ const STAGE_CAPTIONS: Record<GameStage, string> = {
   predict: 'Dự đoán điều sắp xảy ra trong mô phỏng',
   decide: 'Đưa ra quyết định của em',
   consequence: 'Hậu quả trong mô phỏng theo quyết định của em',
-  explain: 'Giải thích nguyên nhân và hành động an toàn',
+  explain: 'Giải thích nguyên nhân và hành động giảm rủi ro',
   result: 'Kết quả lượt chơi mô phỏng',
 };
 
@@ -86,9 +86,9 @@ function clamp01(value: number): number {
 // đạt chuẩn "Điều em đã học", thay cho tuyên bố học được vô điều kiện.
 const WEAKEST_GUIDANCE: Record<string, string> = {
   decision:
-    'Quyết định của em chưa đủ an toàn trong mô phỏng. Hãy đọc lại hậu quả và giải thích, rồi chơi lại và chọn cách an toàn hơn trước khi xác nhận.',
+    'Quyết định của em chưa giảm được rủi ro trong mô phỏng. Hãy đọc lại hậu quả và giải thích, rồi chơi lại và chọn cách giảm rủi ro hơn trước khi xác nhận.',
   action:
-    'Nhiệm vụ hành động chưa đúng ngay lần chọn đầu. Hãy nhớ hành động an toàn cần làm cùng người lớn, rồi chơi lại và chọn đúng ngay từ đầu.',
+    'Nhiệm vụ hành động chưa đúng ngay lần chọn đầu. Hãy nhớ hành động giảm rủi ro cần làm cùng người lớn, rồi chơi lại và chọn đúng ngay từ đầu.',
   prediction:
     'Dự đoán em đã khóa chưa khớp với diễn biến trong mô phỏng. Hãy quan sát kỹ dấu hiệu thật trong cảnh, rồi chơi lại và dự đoán lại.',
   signs:
@@ -675,14 +675,14 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
           {selectedActionId && explain.actionWhy ? (
             <p className="gm-game-watchfor" role="status">
               {explain.actionCorrect
-                ? 'Đúng — lựa chọn của em khớp với hành động an toàn trong mô phỏng và đã được khóa. '
-                : 'Chưa đúng — lựa chọn của em chưa phải hành động an toàn nhất trong mô phỏng và đã được khóa. '}
+                ? 'Đúng — lựa chọn của em khớp với hành động giảm rủi ro trong mô phỏng và đã được khóa. '
+                 : 'Chưa đúng — lựa chọn của em chưa phải hành động giảm rủi ro tốt nhất trong mô phỏng và đã được khóa. '}
               {explain.actionWhy}
             </p>
           ) : null}
           {selectedActionId && explain.safetyActions.length > 0 ? (
             <>
-              <h3 className="gm-game-section-title">Hành động an toàn cần nhớ</h3>
+              <h3 className="gm-game-section-title">Hành động giảm rủi ro cần nhớ</h3>
               <ul className="gm-game-list">
                 {explain.safetyActions.map((action) => (
                   <li key={action}>{action}</li>
@@ -746,14 +746,14 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
             </p>
           ) : stars === 0 ? (
             <p className="gm-game-panel-text">
-              Lượt này chưa nhận sao và huy hiệu vì quyết định chưa đủ an toàn trong mô
-              phỏng. Cần chơi lại và chọn cách an toàn hơn.
+              Lượt này chưa nhận sao và huy hiệu. Xem điểm cần sửa nhất ở dưới rồi
+              chơi lại nhé.
             </p>
           ) : (
             <p className="gm-game-panel-text">
-              Chưa nhận huy hiệu của bài. Huy hiệu cần quyết định đủ an toàn, hành động
-              đúng ngay lần chọn đầu, ghi nhận ít nhất 2/3 dấu hiệu thật và chạm không quá
-              1 điểm nhiễu.
+              Chưa nhận huy hiệu của bài. Huy hiệu cần quyết định giảm rủi ro tốt, hành
+              động đúng ngay lần chọn đầu, ghi nhận ít nhất 2/3 dấu hiệu trong cảnh và
+              chạm không quá 1 điểm không liên quan.
             </p>
           )}
           {/* 0.3.2 (làn A P0): chỉ khẳng định "Điều em đã học" khi đạt

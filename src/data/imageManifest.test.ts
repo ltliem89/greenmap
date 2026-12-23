@@ -106,10 +106,10 @@ test('An Giang hazard stays riverbank in flood season, explicitly not saltwater 
   assert.ok(prov.caption.includes('không phải xâm nhập mặn'), 'scene-prov-ag caption must negate saltwater intrusion');
 });
 
-test('IMAGE-SOURCES states the 33-entry scope and the outside-manifest groups', () => {
+test('IMAGE-SOURCES states the 26-entry scope and the outside-manifest groups', () => {
   const doc = readRepo('IMAGE-SOURCES.md');
   for (const needle of [
-    '33 mục',
+    '26 mục',
     'Minh họa vector vẽ trong mã GreenMap',
     'Chưa ghi quyền trong repo',
     'GreenMapLogo.tsx',

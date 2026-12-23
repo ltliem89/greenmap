@@ -12,7 +12,7 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 
 1. **Bản đồ chọn tỉnh (34 tỉnh/thành):** Mở 3 tỉnh mẫu (Lạng Sơn, An Giang, Cần Thơ); 31 tỉnh còn lại đang khóa (không có nghĩa là không có nguy cơ thiên tai).
 2. **Game hóa 10 bài học:** Bấm tỉnh vào hub bài học (Lạng Sơn 3, Cần Thơ 3, An Giang 4); mỗi bài 3–5 phút, 6 chặng quan sát cảnh động → tìm dấu hiệu → dự đoán khóa → quyết định/thao tác riêng → hậu quả chạy hình → giải thích/hành động, sao/huy hiệu lưu trên máy; trong hub có nút sang bản đồ mô phỏng. Liên kết sâu: `?hub=lang-son`, `?game=ls-mua-lu`, `?map=lang-son`.
-3. **Bản đồ OpenStreetMap & vùng nguy cơ mô phỏng:** 6 vùng mẫu có nguồn, bất định và hạn hiệu lực, kèm điểm tập kết minh họa và danh sách vùng. Vùng là minh họa học tập, không dùng để quyết định đi/tránh thật.
+3. **Bản đồ OpenStreetMap & vùng nguy cơ mô phỏng:** 6 vùng mẫu tự dựng (chưa có nguồn chính thức), ghi rõ độ lệch vị trí và hạn hiển thị mẫu, kèm điểm tập kết minh họa và danh sách vùng. Vùng là minh họa học tập, không dùng để quyết định đi/tránh thật.
 4. **Ước tính mưa theo tâm tỉnh:** Open-Meteo theo lưới ~5 km quanh tâm tỉnh, kèm kịch bản mẫu ghi rõ nhãn; thiếu dữ liệu thì hiện xám, không bịa số mưa.
 5. **Bài tập chọn hình hai tầng (12 tình huống):** Mỗi tỉnh gồm 4 màn hành động + “Vì sao?” có cân độ dài, xáo đáp án mỗi lượt, điểm/sao/huy hiệu và neo SGK (ghi rõ cần đối chiếu sách in, không bịa số trang).
 6. **Góc giáo viên:** Hướng dẫn dạy học 15 phút kèm khung đánh giá bản giấy.
@@ -26,7 +26,7 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 
 ## Chạy thử & kiểm thử
 
-Phiên bản hiện tại: **0.3.4** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API. Font chữ dùng font hệ thống, không tải font từ CDN.
+Phiên bản hiện tại: **0.3.5** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API. Font chữ dùng font hệ thống, không tải font từ CDN.
 
 ```bash
 bun install

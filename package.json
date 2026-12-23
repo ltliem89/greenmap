@@ -1,7 +1,7 @@
 {
   "name": "greenmap",
   "private": true,
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "GreenMap — mô phỏng học tập phòng tránh sạt lở & ngập cho học sinh THCS (Lạng Sơn, An Giang, Cần Thơ): 10 bài học game hóa, bản đồ vùng nguy cơ mô phỏng, game tình huống. Không thu vị trí học sinh. Mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO.",
   "type": "module",
   "packageManager": "bun@1.4.4",

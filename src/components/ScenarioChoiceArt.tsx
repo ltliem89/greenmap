@@ -28,7 +28,6 @@ export const ScenarioChoiceArt: React.FC<ScenarioChoiceArtProps> = ({ artKind, a
           className="h-full w-full"
           role="img"
           aria-label={meta?.alt ?? alt}
-          data-image-id={meta?.id}
         >
           <rect width="240" height="135" fill="#f1f5f9" />
           {renderVectorArt(artKind)}

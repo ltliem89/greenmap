@@ -23,7 +23,7 @@ export const RAIN_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
 
 export const RAIN_LEVEL_COPY: Record<RainLevel, { shortLabel: string; icon: string }> = {
   UNKNOWN: { shortLabel: 'Chưa biết mưa', icon: '○' },
-  CLEAR: { shortLabel: 'Chưa ghi nhận mưa', icon: '☀' },
+  CLEAR: { shortLabel: 'Mô hình chưa ước tính có mưa', icon: '☀' },
   NEARBY_RAIN: { shortLabel: 'Mưa ở khu vực lân cận', icon: '🌦' },
   LOCAL_RAIN: { shortLabel: 'Có mưa theo mô hình', icon: '🌧' },
   HEAVY_LOCAL_RAIN: { shortLabel: 'Mưa lớn theo mô hình', icon: '⛈' },
@@ -133,7 +133,7 @@ export function evaluateRainAlert(
   const hhmm = formatHourMinVi(updatedAtMs);
 
   let level: RainLevel = 'CLEAR';
-  let headline = `Mô hình thời tiết chưa ghi nhận mưa quanh ${scopeLabel} lúc ${hhmm}.`;
+  let headline = `Mô hình thời tiết chưa ước tính có mưa quanh ${scopeLabel} lúc ${hhmm}.`;
   let advice = 'Đây không phải kết luận an toàn — vẫn tránh chân taluy, mép bờ sông và theo dõi bản tin chính thức.';
 
   if (source === 'simulated') {
@@ -143,7 +143,7 @@ export function evaluateRainAlert(
       advice = 'Mưa lớn theo mô hình có thể làm dốc/bờ sông nguy hiểm hơn — dừng qua dốc/bờ sông, báo người lớn, theo bản tin chính quyền.';
     } else if (safeLocal >= 0.2) {
       level = 'LOCAL_RAIN';
-      headline = `Kịch bản mẫu mưa tại khu vực (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, số minh họa)`;
+      headline = `Trong kịch bản mẫu, mưa quanh tâm tỉnh (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, số minh họa)`;
       advice = 'Tránh dốc, chân taluy, bờ sông; báo người lớn và làm theo bản tin chính quyền/nhà trường.';
     } else if (nearbyMaxMmH >= 0.2 && maxNearby) {
       level = 'NEARBY_RAIN';
@@ -155,15 +155,15 @@ export function evaluateRainAlert(
   } else {
     if (safeLocal >= 7.5) {
       level = 'HEAVY_LOCAL_RAIN';
-      headline = `Mô hình thời tiết ghi nhận mưa lớn tại khu vực (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
+      headline = `Mô hình thời tiết ước tính mưa lớn quanh tâm tỉnh (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
       advice = 'Tránh dốc, chân taluy, bờ sông; báo người lớn và làm theo bản tin chính quyền/nhà trường.';
     } else if (safeLocal >= 0.2) {
       level = 'LOCAL_RAIN';
-      headline = `Mô hình thời tiết ghi nhận mưa tại khu vực (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
+      headline = `Mô hình thời tiết ước tính có mưa quanh tâm tỉnh (~${safeLocal.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
       advice = 'Tránh dốc, chân taluy, bờ sông; báo người lớn và làm theo bản tin chính quyền/nhà trường.';
     } else if (nearbyMaxMmH >= 0.2 && maxNearby) {
       level = 'NEARBY_RAIN';
-      headline = `Mô hình thời tiết ghi nhận mưa ở khu vực lân cận phía ${maxNearby.directionLabel} (~${nearbyMaxMmH.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
+      headline = `Mô hình thời tiết ước tính mưa ở khu vực lân cận phía ${maxNearby.directionLabel} (~${nearbyMaxMmH.toFixed(1).replace('.', ',')} mm/giờ, cập nhật lúc ${hhmm})`;
       advice = 'Mưa có thể lan tới hoặc gây nước dâng — chuẩn bị phương án dự phòng và theo bản tin chính quyền/nhà trường.';
     }
   }
