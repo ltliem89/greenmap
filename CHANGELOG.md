@@ -7,6 +7,22 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.6] — 2026-12-24
+
+### Đã thêm (đồ họa đa dạng, chân thật theo tỉnh/tiểu vùng)
+
+- Thêm lớp chi tiết đời thật vẽ vector cho cả 10 cảnh game, mỗi tỉnh một
+  phong cảnh riêng thay khuôn nhà/cây dùng chung: Lạng Sơn núi đá vôi tai
+  mèo, ruộng bậc thang, nhà trình tường mái ngói âm dương, cây hồi/quế,
+  vườn đào Mẫu Sơn, luống rau phủ nilon; Cần Thơ nhà ống mái tôn, dây điện,
+  bao cát chắn cửa, nhà sàn ven sông, cầu khỉ, dừa nước/bần, ghe tam bản,
+  lưới cá phơi; An Giang đước/mắm nhiều lớp, chòi canh vuông tôm, cọc tre
+  chắn sóng, cây thốt nốt, xe chở nước mùa khô, ghe sông Hậu, lục bình,
+  núi Sam mờ xa.
+- Giữ nguyên cơ chế game, đáp án và tọa độ hotspot (chi tiết mới tránh tâm
+  hotspot và nhóm nhân vật); nhãn MÔ PHỎNG HỌC TẬP giữ nguyên, hình minh họa
+  không trình bày như ảnh thật. Hiệu quả học tập/điện thoại thật: CHƯA ĐO.
+
 ## [0.3.5] — 2026-12-24
 
 ### Đã sửa (kiểm định ngữ cảnh–câu từ–hình ảnh 10 bài)

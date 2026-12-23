@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { HazardKind } from '../gameTypes';
 import './scene.css';
+import { MountainFloodDetails, LandslideDetails, FrostDetails } from './scenes/langSonDetails';
+import { UrbanFloodDetails, RiverbankDetails, SalinityDetails } from './scenes/canThoDetails';
+import { CoastalDetails, SubsidenceDetails, DroughtDetails, TideRainDetails } from './scenes/anGiangDetails';
 
 /**
  * Cảnh động SVG/CSS thuần cho 10 nguy cơ GreenMap (làn C).
@@ -224,6 +227,7 @@ function MountainFlood({ t }: { t: number }): ReactNode {
     {/* sân nền cao bên phải: trên mực nước cao nhất (346), xa khe/cầu tràn */}
     <path d="M664 300 H800 V340 L724 372 L664 340 Z" fill="#a8b8a2" />
     <rect x="664" y="292" width="136" height="12" rx="5" fill="#7fae7a" />
+    <MountainFloodDetails t={t} />
     <People x={716} y={294} t={t} variant={0} flip umbrella={t > 0.3} />
     <Rain t={t} />
   </>);
@@ -258,6 +262,7 @@ function Landslide({ t }: { t: number }): ReactNode {
     <path d="M540 418 h240" stroke="#f8fafc" strokeWidth="6" strokeDasharray="26 18" opacity={lerp(1, 0.25, t)} />
     <House x={652} y={380} s={0.9} lean={lerp(0, 2.2, t)} />
     {/* xa chân dốc: mép phải đường, ngoài vùng mảng trượt/vũng đục */}
+    <LandslideDetails t={t} />
     <People x={738} y={384} t={t} variant={1} flip umbrella={t > 0.45} />
     <Rain t={t} n={30} />
   </>);
@@ -306,6 +311,7 @@ function Frost({ t }: { t: number }): ReactNode {
     {/* chậu nước đóng băng */}
     <ellipse cx="392" cy="424" rx="34" ry="10" fill="#64748b" />
     <ellipse className="gm-scene-anim" cx="392" cy="421" rx={lerp(10, 30, t)} ry="7" fill="#e0f2fe" opacity={ice} />
+    <FrostDetails t={t} />
     <People x={498} y={400} t={t} variant={2} coat />
     {/* băng giá bám cành/mái/đường — không vẽ tuyết rơi để khỏi lẫn sương muối/băng giá */}
   </>);
@@ -364,6 +370,7 @@ function UrbanFlood({ t }: { t: number }): ReactNode {
       </g>
     </g>
     {/* vỉa hè cao (338) trên mực nước cao nhất (354), xa cống/tủ điện */}
+    <UrbanFloodDetails t={t} />
     <People x={662} y={338} t={t} variant={3} flip umbrella={t > 0.25} />
     <Rain t={t} n={34} />
   </>);
@@ -399,6 +406,7 @@ function RiverbankErosion({ t }: { t: number }): ReactNode {
     <Tree x={300} y={236} lean={lerp(0, 17, t)} />
     <path d="M20 292 h360" stroke="#8b7355" strokeWidth="4" strokeDasharray="18 14" opacity="0.6" />
     {/* phía trong bờ, cách vết nứt ~140 đơn vị, không đứng trên mảng sụp */}
+    <RiverbankDetails t={t} />
     <People x={232} y={234} t={t} variant={1} />
   </>);
 }
@@ -456,6 +464,7 @@ function Salinity({ t }: { t: number }): ReactNode {
       <ellipse className="gm-scene-anim" cx="0" cy={lerp(-24, 2, t)} rx="19" ry="6" fill="#93c5fd" />
     </g>
     {/* bờ ruộng cao (318) trên lớp nước mặn mặt ruộng (330) */}
+    <SalinityDetails t={t} />
     <People x={548} y={318} t={t} variant={2} flip />
   </>);
 }
@@ -492,6 +501,7 @@ function CoastalErosion({ t }: { t: number }): ReactNode {
     <House x={148} y={270} s={1} stilts roof="#0f766e" lean={lerp(0, 2.6, t)} />
     <g transform="translate(330 270)"><Crack t={t} w={4} d="M0 0 l-12 22 l10 18 l-14 24" /></g>
     {/* phía trong đê, xa khoảng trống hàng cây và mép xói */}
+    <CoastalDetails t={t} />
     <People x={252} y={270} t={t} variant={3} />
     <g className="gm-scene-flow" fill="#ffffff" opacity="0.9">
       <circle cx="640" cy="356" r="6" /><circle cx="700" cy="392" r="5" /><circle cx="606" cy="410" r="5" />
@@ -542,6 +552,7 @@ function Subsidence({ t }: { t: number }): ReactNode {
     </g>
     {/* bệ bê tông cao cạnh cột mốc: KHÔNG lún theo khối đất, xa nhà nứt */}
     <rect x="78" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    <SubsidenceDetails t={t} />
     <People x={140} y={298} t={t} variant={0} />
   </>);
 }
@@ -581,6 +592,7 @@ function DroughtSalinity({ t }: { t: number }): ReactNode {
       <path d="M-58 -40 h116" stroke="#92400e" strokeWidth="6" opacity="0.6" />
     </g>
     <House x={620} y={330} s={0.92} roof="#b45309" />
+    <DroughtDetails t={t} />
     <People x={516} y={342} t={t} variant={1} flip />
     <Dust t={t} /><Sparkles t={t * 0.8} yShift={26} />
   </>);
@@ -625,6 +637,7 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
     {/* sân nền cao cạnh nhà sàn: trên mực úng cao nhất (358), ngoài ruộng */}
     <rect x="566" y="310" width="150" height="12" rx="5" fill="#7fae7a" />
     <path d="M566 322 H716 L700 348 H582 Z" fill="#a58e74" />
+    <TideRainDetails t={t} />
     <People x={640} y={312} t={t} variant={2} flip umbrella={t > 0.2} />
     <Rain t={t} />
   </>);
