@@ -72,6 +72,13 @@ export const LEVEL_RANK: Record<AlertLevel, number> = {
 
 const BY_RANK: AlertLevel[] = ['OFF', 'MONITOR', 'CAUTION_CLOSE', 'WARN', 'STRONG', 'DANGER_STOP'];
 
+// "Sau đó:" only when an after-action exists — UNKNOWN_GRAY/OFF/MONITOR have
+// none, so their nextAction must never render "Sau đó: .".
+function nextActionCopy(level: AlertLevel): string {
+  const c = LEVEL_CHIP_COPY[level];
+  return c.afterAction ? `${c.primaryAction}. Sau đó: ${c.afterAction}.` : `${c.primaryAction}.`;
+}
+
 export const LEVEL_COPY: Record<AlertLevel, { shortLabel: string; icon: string; title: string; nextAction: string }> = {
   OFF: {
     shortLabel: LEVEL_CHIP_COPY.OFF.chip,
@@ -89,31 +96,31 @@ export const LEVEL_COPY: Record<AlertLevel, { shortLabel: string; icon: string; 
     shortLabel: LEVEL_CHIP_COPY.CAUTION_CLOSE.chip,
     icon: '◒',
     title: 'Ở gần, chưa rõ hướng đi',
-    nextAction: `${LEVEL_CHIP_COPY.CAUTION_CLOSE.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.CAUTION_CLOSE.afterAction}.`,
+    nextAction: nextActionCopy('CAUTION_CLOSE'),
   },
   WARN: {
     shortLabel: LEVEL_CHIP_COPY.WARN.chip,
     icon: '◆',
     title: '1–2 km, đang hướng tới vùng',
-    nextAction: `${LEVEL_CHIP_COPY.WARN.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.WARN.afterAction}.`,
+    nextAction: nextActionCopy('WARN'),
   },
   STRONG: {
     shortLabel: LEVEL_CHIP_COPY.STRONG.chip,
     icon: '▲',
     title: '500 m–1 km, đang tiến gần',
-    nextAction: `${LEVEL_CHIP_COPY.STRONG.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.STRONG.afterAction}.`,
+    nextAction: nextActionCopy('STRONG'),
   },
   DANGER_STOP: {
     shortLabel: LEVEL_CHIP_COPY.DANGER_STOP.chip,
     icon: '■',
     title: 'Rất gần hoặc trong vùng',
-    nextAction: `${LEVEL_CHIP_COPY.DANGER_STOP.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.DANGER_STOP.afterAction}.`,
+    nextAction: nextActionCopy('DANGER_STOP'),
   },
   UNKNOWN_GRAY: {
     shortLabel: LEVEL_CHIP_COPY.UNKNOWN_GRAY.chip,
     icon: '?',
     title: 'Thiếu dữ liệu — chưa rõ không có nghĩa là an toàn',
-    nextAction: `${LEVEL_CHIP_COPY.UNKNOWN_GRAY.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.UNKNOWN_GRAY.afterAction}.`,
+    nextAction: nextActionCopy('UNKNOWN_GRAY'),
   },
 };
 

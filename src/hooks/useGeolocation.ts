@@ -23,6 +23,21 @@ export function useGeolocation({ onSample }: UseGeolocationOptions) {
     activeGuardRef.current = false;
   }, []);
 
+  // Fail-closed: while waiting for / denied a fix there is no position, so
+  // feed the engine a no-data sample -> UNKNOWN_GRAY "Thiếu dữ liệu"
+  // (accuracyM null keeps App from storing a NaN currentFix).
+  const emitMissingData = useCallback(() => {
+    onSampleRef.current({
+      lat: Number.NaN,
+      lng: Number.NaN,
+      accuracyM: null,
+      speedMps: null,
+      headingDeg: null,
+      timestampMs: Date.now(),
+      source: 'gps',
+    });
+  }, []);
+
   const stop = useCallback(() => {
     clearWatchInternal();
     setGpsState('off');
@@ -33,21 +48,24 @@ export function useGeolocation({ onSample }: UseGeolocationOptions) {
   const pauseHidden = useCallback(() => {
     if (watchRef.current !== null || activeGuardRef.current) {
       clearWatchInternal();
+      emitMissingData();
       setGpsState('paused_hidden');
       setErrorMessage('Đã tạm dừng GPS khi ẩn ứng dụng để tiết kiệm pin. Bấm Bật GPS khi quay lại.');
     }
-  }, [clearWatchInternal]);
+  }, [clearWatchInternal, emitMissingData]);
 
   const start = useCallback(() => {
     if (activeGuardRef.current) return;
 
     if (typeof window !== 'undefined' && !window.isSecureContext) {
+      emitMissingData();
       setGpsState('insecure_http');
       setErrorMessage('GPS cần kết nối HTTPS an toàn. Vui lòng mở qua HTTPS hoặc dùng Mô phỏng di chuyển.');
       return;
     }
 
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      emitMissingData();
       setGpsState('unsupported');
       setErrorMessage('Trình duyệt này không hỗ trợ GPS. Hãy dùng chế độ Mô phỏng di chuyển.');
       return;
@@ -57,6 +75,7 @@ export function useGeolocation({ onSample }: UseGeolocationOptions) {
     activeGuardRef.current = true;
     setGpsState('requesting');
     setErrorMessage(null);
+    emitMissingData();
 
     try {
       watchRef.current = navigator.geolocation.watchPosition(
@@ -78,6 +97,7 @@ export function useGeolocation({ onSample }: UseGeolocationOptions) {
         (err) => {
           if (err.code === err.PERMISSION_DENIED) {
             clearWatchInternal();
+            emitMissingData();
             setGpsState('denied');
             setErrorMessage(
               'Quyền truy cập vị trí bị từ chối hoặc khung xem trước đang chặn GPS. Hãy bật quyền vị trí trong trình duyệt hoặc dùng Mô phỏng di chuyển.'
@@ -94,12 +114,13 @@ export function useGeolocation({ onSample }: UseGeolocationOptions) {
       );
     } catch {
       clearWatchInternal();
+      emitMissingData();
       setGpsState('error');
       setErrorMessage(
         'Khung trình duyệt hiện tại chặn yêu cầu định vị GPS. Hãy dùng chế độ Mô phỏng di chuyển để xem luồng cảnh báo.'
       );
     }
-  }, [clearWatchInternal]);
+  }, [clearWatchInternal, emitMissingData]);
 
   useEffect(() => {
     const onVisibility = () => {

@@ -113,7 +113,7 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
             interactive: false,
             icon: L.divIcon({
               className: 'zone-label-icon',
-              html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:11px;line-height:1.2;font-weight:700;color:${r.color};background:rgba(255,255,255,0.96);border:1.5px solid ${r.color};border-radius:4px;padding:1px 6px;box-shadow:0 1px 2px rgba(15,23,42,0.14);">${r.label}</div>`,
+              html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:12px;line-height:1.2;font-weight:700;color:${r.color};background:rgba(255,255,255,0.96);border:1.5px solid ${r.color};border-radius:4px;padding:1px 6px;box-shadow:0 1px 2px rgba(15,23,42,0.14);">${r.label}</div>`,
               iconSize: [0, 0],
               iconAnchor: [0, 0],
             }),
@@ -134,7 +134,7 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
         interactive: false,
         icon: L.divIcon({
           className: 'zone-label-icon',
-          html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:11px;line-height:1.25;font-weight:700;color:${
+          html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:12px;line-height:1.25;font-weight:700;color:${
             active ? '#7f1d1d' : '#1e293b'
           };background:rgba(255,255,255,0.96);border:1.5px solid ${
             active ? '#991b1b' : '#475569'

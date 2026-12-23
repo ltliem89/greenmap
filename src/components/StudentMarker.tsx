@@ -21,17 +21,17 @@ function buildStudentHtml(
   const badgeText = source === 'simulation' ? '◆ MÔ PHỎNG' : '◎ GPS';
   const arrowSvg =
     headingDeg !== null
-      ? `<svg width="50" height="50" viewBox="0 0 50 50" style="position:absolute;top:-7px;left:-7px;transform:rotate(${headingDeg}deg);pointer-events:none;">
+      ? `<svg width="50" height="50" viewBox="0 0 50 50" style="position:absolute;top:-3px;left:-3px;transform:rotate(${headingDeg}deg);pointer-events:none;">
           <polygon points="25,1 30,12 20,12" fill="${haloColor}" stroke="#ffffff" stroke-width="1.5"/>
         </svg>`
       : '';
 
-  return `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
+  return `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
     ${arrowSvg}
     <div style="width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,0.92);border:3.5px solid ${haloColor};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,0.38);">
       <div style="width:12px;height:12px;border-radius:9999px;background:${STUDENT_DOT_HEX};"></div>
     </div>
-    <div style="position:absolute;top:37px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;color:#0f172a;background:rgba(255,255,255,0.96);border:1px solid #334155;border-radius:4px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,0.14);">${badgeText}</div>
+    <div style="position:absolute;top:45px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#0f172a;background:rgba(255,255,255,0.96);border:1px solid #334155;border-radius:4px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,0.14);">${badgeText}</div>
   </div>`;
 }
 
@@ -66,8 +66,8 @@ export function StudentMarker({
     const icon = L.divIcon({
       className: 'student-div-icon',
       html: buildStudentHtml(color, headingDeg, source),
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
     });
 
     if (!markerRef.current) {

@@ -7,10 +7,12 @@ interface SceneIllustrationProps {
 }
 
 /**
- * Clean, honest flat educational vector illustrations (VIỆC 3).
- * Every scene strictly matches its province × hazard and models SAFE actions
- * (standing away from cliffs/cracks/floodwater, choosing high ground, gray unknown states).
- * Never photorealistic, never implies unverified real locations.
+ * Clean, honest flat educational vector illustrations — 12 scene-* entries
+ * registered in src/data/imageManifest.ts with path pointing at this file.
+ * Nguồn: minh họa vector vẽ trong mã GreenMap; chưa ghi quyền trong repo.
+ * Every scene matches its province × hazard as in the app data (An Giang =
+ * bờ sông mùa nước, không phải xâm nhập mặn) and models standing away from
+ * cliffs/cracks/floodwater. Never photorealistic, never a real location.
  */
 export const SceneIllustration: React.FC<SceneIllustrationProps> = ({ artId, alt, className = 'h-full w-full' }) => {
   return (
@@ -19,6 +21,7 @@ export const SceneIllustration: React.FC<SceneIllustrationProps> = ({ artId, alt
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={alt}
+      data-image-id={artId}
       className={className}
     >
       {renderScene(artId)}
@@ -115,7 +118,7 @@ function renderScene(artId: string): React.ReactNode {
         </>
       );
 
-    // 5. An Giang — bờ sông phù sa có vết nứt, học sinh đứng sâu trong đê
+    // 5. An Giang — bờ sông phù sa mùa nước (không phải xâm nhập mặn), vết nứt, học sinh đứng sâu trong đê
     case 'scene-prov-ag':
       return (
         <>

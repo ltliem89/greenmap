@@ -44,6 +44,64 @@ interface AssignmentModalProps {
   onComplete: (progress: AssignmentProgress) => void;
 }
 
+/**
+ * VIỆC 1 (P0) — chống lộ đáp án trắc nghiệm.
+ * Điểm/sao CHỈ tính từ các màn đã bấm "Kiểm tra": lựa chọn chưa kiểm tra bị
+ * che (mask) thành null trước khi chấm, nên bấm dò qua mọi phương án trước
+ * "Kiểm tra" không làm điểm hiển thị tăng và không lộ đúng/sai.
+ */
+export function maskUncheckedSelections(
+  selected: Array<number | null>,
+  checkedStages: boolean[]
+): Array<number | null> {
+  return selected.map((v, i) => (checkedStages[i] ? v : null));
+}
+
+export function scoreCheckedStages(
+  questions: EducationalAssignment['questions'],
+  selectedAction: Array<number | null>,
+  selectedWhy: Array<number | null>,
+  checkedStages: boolean[]
+) {
+  return scoreAssignment(
+    questions,
+    maskUncheckedSelections(selectedAction, checkedStages),
+    maskUncheckedSelections(selectedWhy, checkedStages)
+  );
+}
+
+/**
+ * Vị trí hiển thị của đáp án đúng cân bằng A/B/C/D trong mỗi lượt chơi:
+ * mỗi khối 4 màn nhận đủ 4 vị trí đúng một lần, thứ tự khối xáo theo hạt
+ * giống của lượt (không dùng hạt giống cố định làm lệch vị trí hiển thị).
+ */
+export function balancedTargetPositions(count: number, seed: number): number[] {
+  const targets: number[] = [];
+  for (let block = 0; targets.length < count; block += 1) {
+    targets.push(...buildShuffledOrder(4, seed + block * 101));
+  }
+  return targets.slice(0, count);
+}
+
+/** Thứ tự hiển thị (displayIdx -> origIdx) đặt đáp án đúng tại targetPos. */
+export function buildBalancedDisplayOrder(
+  length: number,
+  correctIndex: number,
+  targetPos: number,
+  seed: number
+): number[] {
+  const others = Array.from({ length }, (_, i) => i).filter((i) => i !== correctIndex);
+  const shuffledOthers = buildShuffledOrder(others.length, seed).map((i) => others[i]);
+  const order: number[] = [];
+  let next = 0;
+  for (let pos = 0; pos < length; pos += 1) {
+    order.push(pos === targetPos ? correctIndex : shuffledOthers[next++]);
+  }
+  return order;
+}
+
+const randomAttemptSeed = () => Math.floor(Math.random() * 1_000_000_000) + 1;
+
 export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   open,
   assignment,
@@ -57,7 +115,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   onMarkAssigned,
   onComplete,
 }) => {
-  const [seed, setSeed] = useState(1);
+  const [seed, setSeed] = useState(randomAttemptSeed);
   const [stageIdx, setStageIdx] = useState(0);
   const [selectedAction, setSelectedAction] = useState<Array<number | null>>([]);
   const [selectedWhy, setSelectedWhy] = useState<Array<number | null>>([]);
@@ -68,19 +126,25 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   const [copyStatus, setCopyStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [markToast, setMarkToast] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || !assignment) return;
-    const len = assignment.questions.length;
+  const resetAttempt = (questionCount: number) => {
+    // Lượt mới: hạt giống mới, điểm/lựa chọn lượt cũ xóa sạch, không cộng dồn.
+    setSeed(randomAttemptSeed());
     setStageIdx(0);
-    setSelectedAction(Array(len).fill(null));
-    setSelectedWhy(Array(len).fill(null));
-    setCheckedStages(Array(len).fill(false));
+    setSelectedAction(Array(questionCount).fill(null));
+    setSelectedWhy(Array(questionCount).fill(null));
+    setCheckedStages(Array(questionCount).fill(false));
     setShowSummary(false);
     setLives(3);
     setSceneImgError(false);
     setCopyStatus(null);
     setMarkToast(null);
-  }, [open, assignment?.id, seed]);
+  };
+
+  useEffect(() => {
+    if (!open || !assignment) return;
+    resetAttempt(assignment.questions.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, assignment?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -97,15 +161,39 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
 
   const currentQuestion = assignment?.questions[stageIdx] ?? null;
 
+  const questionCount = assignment?.questions.length ?? 0;
+  const actionTargets = useMemo(
+    () => balancedTargetPositions(questionCount, seed),
+    [questionCount, seed]
+  );
+  const whyTargets = useMemo(() => {
+    const targets = balancedTargetPositions(questionCount, seed * 7 + 13);
+    // Tránh trùng nguyên dãy vị trí với tầng hành động trong cùng một lượt.
+    if (targets.length > 1 && targets.every((t, i) => t === actionTargets[i])) {
+      return targets.map((t) => (t + 1) % 4);
+    }
+    return targets;
+  }, [questionCount, seed, actionTargets]);
+
   const optionOrder = useMemo(() => {
     if (!currentQuestion) return [];
-    return buildShuffledOrder(currentQuestion.visualOptions.length, seed * 31 + stageIdx * 7 + 3);
-  }, [currentQuestion?.id, seed, stageIdx]);
+    return buildBalancedDisplayOrder(
+      currentQuestion.visualOptions.length,
+      currentQuestion.correctIndex,
+      actionTargets[stageIdx] ?? 0,
+      seed * 31 + stageIdx * 7 + 3
+    );
+  }, [currentQuestion, seed, stageIdx, actionTargets]);
 
   const whyOrder = useMemo(() => {
     if (!currentQuestion) return [];
-    return buildShuffledOrder(currentQuestion.whyOptions.length, seed * 17 + stageIdx * 11 + 5);
-  }, [currentQuestion?.id, seed, stageIdx]);
+    return buildBalancedDisplayOrder(
+      currentQuestion.whyOptions.length,
+      currentQuestion.correctWhyIndex,
+      whyTargets[stageIdx] ?? 0,
+      seed * 17 + stageIdx * 11 + 5
+    );
+  }, [currentQuestion, seed, stageIdx, whyTargets]);
 
   const rankedLandmarks = useMemo(() => {
     if (!assignment) return [];
@@ -121,12 +209,13 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     }));
   }, [assignment, landmarks, studentPos, isSimPosition]);
 
-  const liveResult = useMemo(() => {
+  // Điểm hiển thị chỉ từ màn đã "Kiểm tra" — chọn/dò trước đó điểm không đổi.
+  const checkedResult = useMemo(() => {
     if (!assignment) {
       return { score: 0, total: 0, points: 0, maxPoints: 0, stars: 0, passed: false, allAnswered: false, whyCorrectCount: 0 };
     }
-    return scoreAssignment(assignment.questions, selectedAction, selectedWhy);
-  }, [assignment, selectedAction, selectedWhy]);
+    return scoreCheckedStages(assignment.questions, selectedAction, selectedWhy, checkedStages);
+  }, [assignment, selectedAction, selectedWhy, checkedStages]);
 
   if (!open || !assignment) return null;
 
@@ -135,7 +224,9 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   const stageChecked = checkedStages[stageIdx] ?? false;
 
   const handleSelectAction = (origIdx: number) => {
-    if (stageChecked) return;
+    // Chọn hành động là khóa ngay khi sang tầng lý do; đã thấy kết quả càng
+    // không đổi được. Muốn làm lại phải chơi lượt mới từ đầu.
+    if (stageChecked || stageAction !== null) return;
     setSelectedAction((prev) => {
       const next = [...prev];
       next[stageIdx] = origIdx;
@@ -175,7 +266,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     if (stageIdx < assignment.questions.length - 1) {
       setStageIdx((i) => i + 1);
     } else {
-      const finalScore = scoreAssignment(assignment.questions, selectedAction, selectedWhy);
+      const finalScore = scoreCheckedStages(assignment.questions, selectedAction, selectedWhy, checkedStages);
       if (!muted) playGameSound('win');
       setShowSummary(true);
       onComplete({
@@ -194,7 +285,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   };
 
   const handleReplay = () => {
-    setSeed((s) => s + 1);
+    resetAttempt(assignment.questions.length);
   };
 
   const handleMarkLocal = () => {
@@ -245,10 +336,10 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
         <header className="flex flex-col gap-2 border-b border-slate-200 bg-slate-900 px-3.5 py-2.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-start justify-between gap-2 sm:block sm:min-w-0">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-amber-300">
+              <p className="text-xs font-medium uppercase tracking-wider text-amber-300">
                 Mô phỏng học tập · {assignment.badgeTitle}
               </p>
-              <h2 className="text-sm font-bold leading-snug sm:truncate sm:text-base">{assignment.title}</h2>
+              <h2 className="break-words text-sm font-bold leading-snug sm:text-base">{assignment.title}</h2>
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
@@ -256,7 +347,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 type="button"
                 onClick={onToggleMute}
                 aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
               >
                 {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               </button>
@@ -264,7 +355,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng trò chơi tình huống"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -286,14 +377,14 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
 
             {/* Points */}
             <div className="rounded-lg bg-amber-400/20 px-2.5 py-1 text-xs font-bold tabular-nums text-amber-200">
-              {liveResult.points}/{assignment.questions.length * 100} điểm
+              {checkedResult.points}/{assignment.questions.length * 100} điểm
             </div>
 
             <button
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
-              className="hidden h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
             >
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -301,7 +392,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng trò chơi tình huống"
-              className="hidden h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
             >
               <X className="h-5 w-5" />
             </button>
@@ -309,8 +400,8 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
         </header>
 
         {/* Stage dots */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-600 sm:px-5">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-600 sm:px-5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {assignment.questions.map((q, idx) => {
               const checked = checkedStages[idx];
               const ok = checked && selectedAction[idx] === q.correctIndex;
@@ -326,7 +417,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                     }
                   }}
                   aria-label={`Tình huống ${idx + 1}: ${q.conceptLabel}`}
-                  className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition ${
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 break-words rounded-full px-2.5 py-1 text-center text-xs font-semibold transition ${
                     !showSummary && idx === stageIdx
                       ? 'bg-slate-900 text-white'
                       : bothOk
@@ -344,7 +435,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               );
             })}
           </div>
-          <span className="text-[11px] font-medium text-slate-500">
+          <span className="text-xs font-medium text-slate-500">
             {showSummary ? 'Tổng kết' : `Màn ${stageIdx + 1}/${assignment.questions.length}`}
           </span>
         </div>
@@ -357,8 +448,14 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               {(() => {
                 const artId = currentQuestion.sceneArtId ?? 'scene-prov-ls';
                 const meta = IMAGE_MANIFEST_BY_ID[artId];
-                const altText = meta?.alt ?? currentQuestion.sceneAlt;
-                const captionText = meta?.caption ?? 'Minh họa học tập — không phải hiện trường thật.';
+                // Trước "Kiểm tra": alt/caption trung tính, không lộ hành động
+                // đúng. Sau khi kiểm tra mới hiện alt/caption đầy đủ của manifest.
+                const altText = stageChecked
+                  ? meta?.alt ?? currentQuestion.sceneAlt
+                  : `Minh họa tình huống ${currentQuestion.conceptLabel.toLowerCase()} — không phải hiện trường thật.`;
+                const captionText = stageChecked
+                  ? meta?.caption ?? 'Minh họa học tập — không phải hiện trường thật.'
+                  : 'Minh họa học tập — không phải hiện trường thật.';
                 return (
                   <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                     <div className="relative aspect-[16/9] max-h-48 w-full bg-slate-100">
@@ -369,11 +466,11 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                           {altText}
                         </div>
                       )}
-                      <span className="absolute left-2.5 top-2.5 rounded bg-slate-900/85 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                      <span className="absolute left-2.5 top-2.5 rounded bg-slate-900/85 px-2 py-0.5 text-xs font-bold text-amber-300">
                         {currentQuestion.sceneBadge}
                       </span>
                     </div>
-                    <figcaption className="border-t border-slate-200 px-3 py-1.5 text-[11px] text-slate-600">
+                    <figcaption className="border-t border-slate-200 px-3 py-1.5 text-xs text-slate-600">
                       {captionText}
                     </figcaption>
                     <div className="border-t border-slate-200 bg-white px-3.5 py-2.5">
@@ -401,7 +498,11 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                   <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
                     Bước 1 · Chọn hình hành động em muốn làm
                   </h3>
-                  <span className="text-[11px] text-slate-500">Không phải mọi cách đều miễn phí rủi ro</span>
+                  <span className="text-xs text-slate-500">
+                    {stageAction === null
+                      ? 'Chọn là khóa hành động, rồi chọn lý do'
+                      : 'Đã khóa hành động — chọn lý do rồi bấm Kiểm tra'}
+                  </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {optionOrder.map((origIdx, displayIdx) => {
@@ -415,14 +516,14 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                       if (isCorrectOpt) {
                         cardStyle = 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200 card-pop';
                         badgeNode = (
-                          <span className="inline-flex items-center gap-1 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-700 px-1.5 py-0.5 text-xs font-bold text-white">
                             <CheckCircle2 className="h-3 w-3" /> Đúng
                           </span>
                         );
                       } else if (isPicked && !isCorrectOpt) {
                         cardStyle = 'border-rose-500 bg-rose-50 ring-2 ring-rose-200 card-shake';
                         badgeNode = (
-                          <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">
                             <XCircle className="h-3 w-3" /> Rủi ro
                           </span>
                         );
@@ -437,9 +538,10 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                       <button
                         key={origIdx}
                         type="button"
-                        disabled={stageChecked}
+                        disabled={stageChecked || stageAction !== null}
+                        aria-pressed={isPicked}
                         onClick={() => handleSelectAction(origIdx)}
-                        className={`group flex flex-col overflow-hidden rounded-2xl border p-2 text-left transition focus-visible:outline-2 focus-visible:outline-teal-700 ${cardStyle}`}
+                        className={`group flex min-h-[44px] min-w-[44px] flex-col overflow-hidden rounded-2xl border p-2 text-left transition focus-visible:outline-2 focus-visible:outline-teal-700 disabled:cursor-default ${cardStyle}`}
                       >
                         <div className="relative">
                           <ScenarioChoiceArt artKind={opt.artKind} imageUrl={opt.imageUrl} alt={opt.label} />
@@ -451,7 +553,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                         <div className="mt-2 px-1 pb-0.5">
                           <p className="text-sm font-bold leading-snug text-slate-900">{opt.label}</p>
                           {stageChecked && opt.costTag && (
-                            <p className="mt-0.5 text-[11px] font-medium text-slate-600">{opt.costTag}</p>
+                            <p className="mt-0.5 text-xs font-medium text-slate-600">{opt.costTag}</p>
                           )}
                         </div>
                       </button>
@@ -485,7 +587,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                           type="button"
                           disabled={stageChecked}
                           onClick={() => handleSelectWhy(origIdx)}
-                          className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs leading-snug transition sm:text-sm ${cls}`}
+                          className={`min-h-[44px] min-w-[44px] break-words rounded-xl border px-3 py-2 text-left text-xs leading-snug transition sm:text-sm ${cls}`}
                         >
                           {text}
                         </button>
@@ -535,7 +637,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               )}
 
               {/* Grounding & Local Context Strip */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
                 <p className="flex items-start gap-1.5">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
                   <span>
@@ -564,16 +666,16 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                     <Star
                       key={i}
                       className={`h-8 w-8 ${
-                        i < liveResult.stars ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                        i < checkedResult.stars ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
                       }`}
                     />
                   ))}
                 </div>
                 <p className="text-2xl font-bold tabular-nums">
-                  {liveResult.points}/{liveResult.maxPoints} điểm
+                  {checkedResult.points}/{checkedResult.maxPoints} điểm
                 </p>
                 <p className="mt-1 text-xs text-slate-200">
-                  Đúng hành động: {liveResult.score}/{liveResult.total} màn · Đúng cả lý do: {liveResult.whyCorrectCount}/{liveResult.total} màn
+                  Đúng hành động: {checkedResult.score}/{checkedResult.total} màn · Đúng cả lý do: {checkedResult.whyCorrectCount}/{checkedResult.total} màn
                 </p>
               </div>
 
@@ -600,7 +702,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                     <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
                       {LANDMARK_NAME_STANDARD} · {LANDMARK_CHIP_STANDARD}
                     </h3>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       Hỏi thầy cô và chính quyền vị trí tập trung thật trước khi áp dụng.
                     </p>
                   </div>
@@ -613,13 +715,13 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                           <span>{LANDMARK_NAME_STANDARD}</span>
                         </span>
-                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold text-slate-700">
                           {LANDMARK_CHIP_STANDARD}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] leading-snug text-slate-600">{landmark.roleNote}</p>
+                      <p className="mt-1 text-xs leading-snug text-slate-600">{landmark.roleNote}</p>
                       {distanceM !== null && (
-                        <p className="mt-1.5 text-[11px] font-medium tabular-nums text-slate-700">
+                        <p className="mt-1.5 text-xs font-medium tabular-nums text-slate-700">
                           Từ điểm mô phỏng: cách ~{formatDistanceVi(distanceM)} hướng {compassText}
                         </p>
                       )}
@@ -633,7 +735,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 <button
                   type="button"
                   onClick={handleMarkLocal}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center gap-2 break-words rounded-xl bg-slate-900 px-4 py-2 text-center text-xs font-semibold text-white hover:bg-slate-800"
                 >
                   <Send className="h-4 w-4" />
                   Đánh dấu giao bài (mô phỏng)
@@ -641,7 +743,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyContent}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center gap-2 break-words rounded-xl border border-slate-300 bg-white px-4 py-2 text-center text-xs font-semibold text-slate-800 hover:bg-slate-50"
                 >
                   <ClipboardCopy className="h-4 w-4" />
                   Sao chép nội dung bài tập
@@ -673,7 +775,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-xl px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                className="min-h-[44px] min-w-[44px] break-words rounded-xl px-3 text-center text-xs font-semibold text-slate-600 hover:bg-slate-100"
               >
                 Đóng
               </button>
@@ -683,7 +785,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                   type="button"
                   disabled={stageAction === null || stageWhy === null}
                   onClick={handleCheckStage}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 break-words rounded-xl bg-teal-700 px-5 py-2 text-center text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   Kiểm tra lựa chọn
                 </button>
@@ -691,7 +793,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 <button
                   type="button"
                   onClick={handleAdvance}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm hover:bg-slate-800"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 break-words rounded-xl bg-slate-900 px-5 py-2 text-center text-sm font-bold text-white shadow-sm hover:bg-slate-800"
                 >
                   <span>
                     {stageIdx < assignment.questions.length - 1
@@ -707,7 +809,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               <button
                 type="button"
                 onClick={handleReplay}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 break-words rounded-xl border border-slate-300 bg-white px-4 py-2 text-center text-xs font-bold text-slate-800 hover:bg-slate-50"
               >
                 <RotateCcw className="h-4 w-4" />
                 Chơi lại (đổi vị trí thẻ)
@@ -715,7 +817,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-xl bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800"
+                className="min-h-[44px] min-w-[44px] break-words rounded-xl bg-teal-700 px-5 py-2 text-center text-sm font-bold text-white hover:bg-teal-800"
               >
                 Xong
               </button>

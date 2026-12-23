@@ -40,8 +40,11 @@ export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZo
           <div className="aspect-[16/9] max-h-44 w-full bg-slate-100">
             <SceneIllustration artId={sceneId} alt={sceneMeta.alt} className="h-full w-full" />
           </div>
-          <figcaption className="border-t border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-700">
+          <figcaption className="border-t border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700">
             {sceneMeta.caption}
+            <span className="block font-normal text-slate-500">
+              Nguồn: {sceneMeta.source} · {sceneMeta.license}.
+            </span>
           </figcaption>
         </figure>
       )}
@@ -105,7 +108,7 @@ export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZo
       )}
 
       <p className="mt-3 pt-3 border-t border-slate-200 text-xs text-slate-600">
-        Bản đồ nền: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline text-slate-900 font-medium">© OpenStreetMap contributors</a> · Khung bao tỉnh chỉ là khung mô phỏng gần đúng, chưa phải ranh giới hành chính chính thức.
+        Bản đồ nền: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="break-words underline text-slate-900 font-medium">© OpenStreetMap contributors</a> · Khung bao tỉnh chỉ là khung mô phỏng gần đúng, chưa phải ranh giới hành chính chính thức.
       </p>
     </section>
   );

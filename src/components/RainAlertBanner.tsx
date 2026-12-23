@@ -14,12 +14,13 @@ interface RainAlertBannerProps {
   onRefresh: () => void;
 }
 
+// Every label ≤ 3 words (chip budget).
 const MODE_OPTIONS: Array<{ id: RainMode; label: string }> = [
-  { id: 'live', label: 'Mô hình (Open-Meteo)' },
-  { id: 'sim-clear', label: 'Mẫu: Chưa mưa' },
-  { id: 'sim-nearby-rain', label: 'Mẫu: Mưa lân cận' },
-  { id: 'sim-local-rain', label: 'Mẫu: Mưa tại khu vực' },
-  { id: 'sim-heavy-rain', label: 'Mẫu: Mưa lớn' },
+  { id: 'live', label: 'Mô hình Open-Meteo' },
+  { id: 'sim-clear', label: 'Mẫu: chưa mưa' },
+  { id: 'sim-nearby-rain', label: 'Mẫu: mưa lân cận' },
+  { id: 'sim-local-rain', label: 'Mẫu: mưa tại chỗ' },
+  { id: 'sim-heavy-rain', label: 'Mẫu: mưa lớn' },
 ];
 
 export function RainAlertBanner({
@@ -55,12 +56,12 @@ export function RainAlertBanner({
         data-rain-level={rainState.level}
         className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs text-slate-900"
       >
-        <span className="font-bold">{compactStatus}</span>
+        <span className="min-w-0 break-words font-bold">{compactStatus}</span>
         <button
           type="button"
           onClick={() => setExpandedWhileUrgent(true)}
           aria-expanded={false}
-          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 font-semibold text-slate-700"
+          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 font-semibold text-slate-700"
         >
           <span>Xem mưa</span>
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -109,7 +110,7 @@ export function RainAlertBanner({
           <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-sm font-extrabold leading-tight sm:text-base">
+              <span className="min-w-0 break-words text-sm font-extrabold leading-tight sm:text-base">
                 {copy.icon} {rainState.headline}
               </span>
               {rainState.temperatureC !== null && (
@@ -118,7 +119,7 @@ export function RainAlertBanner({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs leading-snug opacity-95 sm:text-sm">
+            <p className="mt-1 break-words text-xs leading-snug opacity-95 sm:text-sm">
               {rainState.loading ? 'Đang lấy ước tính mưa theo ô lưới ~5 km…' : rainState.advice}
             </p>
             {rainState.error && (
@@ -126,7 +127,7 @@ export function RainAlertBanner({
                 {rainState.error}
               </p>
             )}
-            <p className="mt-1.5 text-[11px] opacity-85">
+            <p className="mt-1.5 text-xs opacity-85">
               {sourceLabel}
               {!isUnknown && rainState.nearbyPoints.length > 0 && (
                 <>
@@ -138,7 +139,7 @@ export function RainAlertBanner({
                 </>
               )}
             </p>
-            <p className="mt-1 text-[11px] opacity-75">
+            <p className="mt-1 text-xs opacity-75">
               Phạm vi: {rainState.scopeLabel} · Ngưỡng 0,2 / 7,5 mm/giờ là đề xuất thử nghiệm — <strong>CHƯA ĐO</strong>.
             </p>
           </div>
@@ -150,7 +151,7 @@ export function RainAlertBanner({
             onClick={onRefresh}
             disabled={rainState.loading || rainMode !== 'live'}
             aria-label="Thử tải lại ước tính mưa"
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/90 px-3 text-xs font-semibold hover:bg-white disabled:opacity-45"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/90 px-3 text-xs font-semibold hover:bg-white disabled:opacity-45"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {isUnknown ? 'Thử lại' : 'Làm mới'}
@@ -160,7 +161,7 @@ export function RainAlertBanner({
               type="button"
               onClick={() => setExpandedWhileUrgent(false)}
               aria-label="Thu gọn ước tính mưa"
-              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-current/25 bg-white/90 px-2 text-xs font-semibold"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-current/25 bg-white/90 px-2 text-xs font-semibold"
             >
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -168,9 +169,9 @@ export function RainAlertBanner({
         </div>
       </div>
 
-      {/* Separate opt-in toggle for coarse snapped near-me weather (default OFF, locked on real GPS) */}
+      {/* Separate consent toggle for coarse snapped near-me weather (default OFF, locked on real GPS) */}
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-2.5">
-        <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-medium">
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium">
           <input
             type="checkbox"
             checked={rainNearMeOptIn}
@@ -183,7 +184,7 @@ export function RainAlertBanner({
           </span>
         </label>
         {isRealGpsActive && (
-          <span className="text-[11px] font-semibold opacity-80">
+          <span className="text-xs font-semibold opacity-80">
             Đang khóa khi bật GPS thật (dùng tâm tỉnh để bảo vệ riêng tư).
           </span>
         )}
@@ -191,7 +192,7 @@ export function RainAlertBanner({
 
       {/* Scenario switcher */}
       <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-current/15 pt-2">
-        <span className="mr-1 text-[11px] font-bold uppercase tracking-wide opacity-80">Kịch bản mẫu:</span>
+        <span className="mr-1 text-xs font-bold uppercase tracking-wide opacity-80">Kịch bản mẫu:</span>
         {MODE_OPTIONS.map((opt) => {
           const active = rainMode === opt.id;
           return (
@@ -199,7 +200,7 @@ export function RainAlertBanner({
               key={opt.id}
               type="button"
               onClick={() => onChangeRainMode(opt.id)}
-              className={`min-h-[36px] cursor-pointer whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] cursor-pointer break-words rounded-md border px-2.5 py-1 text-center text-xs font-semibold leading-tight transition-colors ${
                 active
                   ? 'border-slate-900 bg-slate-900 text-white'
                   : 'border-slate-400/50 bg-white/85 text-slate-800 hover:bg-white'

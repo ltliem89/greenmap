@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { GpsState, PositionMode } from '../types';
 import type { SimDirectionMode } from '../hooks/useSimulation';
+import { VibrationToggle } from './AlertPanel';
 
 interface SimulationControlsProps {
   positionMode: PositionMode;
@@ -25,6 +26,8 @@ interface SimulationControlsProps {
   simAccuracyM: number;
   demoAutoActive: boolean;
   predictionGate?: ReactNode;
+  /** Chưa khóa dự đoán thì khóa nút chạy mô phỏng/demo (cổng ở App). */
+  predictionLocked: boolean;
   onStartSim: () => void;
   onStartDemo2Min: () => void;
   onTogglePauseSim: () => void;
@@ -63,6 +66,7 @@ export function SimulationControls({
   simAccuracyM,
   demoAutoActive,
   predictionGate,
+  predictionLocked,
   onStartSim,
   onStartDemo2Min,
   onTogglePauseSim,
@@ -85,6 +89,17 @@ export function SimulationControls({
       aria-label="Điều khiển vị trí mô phỏng và GPS thật"
       className="bg-white border border-slate-300 rounded-xl p-4 sm:p-5"
     >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 break-words text-xs font-semibold leading-tight text-slate-700">
+          Rung cảnh báo (giữ trong phiên)
+        </span>
+        <VibrationToggle />
+      </div>
+
+      {/* Cổng dự đoán luôn hiện trên cả hai tab: khóa xong mới chạy được
+          mô phỏng/demo; đặt trên tab để không bị giấu khi đang ở tab GPS. */}
+      {predictionGate && <div className="mb-4">{predictionGate}</div>}
+
       {/* Segmented tabs: Mô phỏng di chuyển | GPS thật */}
       <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-4" role="tablist">
         <button
@@ -92,7 +107,7 @@ export function SimulationControls({
           role="tab"
           aria-selected={activeTab === 'sim'}
           onClick={() => setActiveTab('sim')}
-          className={`min-h-[44px] px-3 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+          className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-md text-sm font-semibold leading-tight transition-colors whitespace-normal break-words cursor-pointer ${
             activeTab === 'sim'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -105,7 +120,7 @@ export function SimulationControls({
           role="tab"
           aria-selected={activeTab === 'gps'}
           onClick={() => setActiveTab('gps')}
-          className={`min-h-[44px] px-3 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+          className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-md text-sm font-semibold leading-tight transition-colors whitespace-normal break-words cursor-pointer ${
             activeTab === 'gps'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -117,23 +132,36 @@ export function SimulationControls({
 
       {activeTab === 'sim' ? (
         <div className="space-y-4">
-          {predictionGate}
+          {!simActive && !predictionLocked && (
+            <p
+              id="prediction-lock-hint"
+              className="rounded-lg border border-[#9a3412] bg-[#fff7ed] px-3 py-2 text-xs font-semibold leading-snug text-[#7c2d12]"
+            >
+              Khóa dự đoán ở trên trước khi chạy mô phỏng hoặc demo 2 phút.
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {!simActive ? (
               <>
                 <button
                   type="button"
+                  disabled={!predictionLocked}
+                  aria-describedby={!predictionLocked ? 'prediction-lock-hint' : undefined}
+                  title={!predictionLocked ? 'Khóa dự đoán trước khi chạy mô phỏng' : undefined}
                   onClick={onStartSim}
-                  className="flex-1 min-h-[48px] px-4 py-2.5 rounded-lg bg-[#9a3412] text-white text-sm font-semibold hover:bg-[#7c2d12] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[48px] min-w-[44px] px-4 py-2.5 rounded-lg bg-[#9a3412] text-white text-sm font-semibold hover:bg-[#7c2d12] inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Play className="w-4 h-4" aria-hidden="true" />
                   Chạy mô phỏng
                 </button>
                 <button
                   type="button"
+                  disabled={!predictionLocked}
+                  aria-describedby={!predictionLocked ? 'prediction-lock-hint' : undefined}
+                  title={!predictionLocked ? 'Khóa dự đoán trước khi chạy demo' : undefined}
                   onClick={onStartDemo2Min}
-                  className="min-h-[48px] px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] min-w-[44px] px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Timer className="w-4 h-4" aria-hidden="true" />
                   Chạy demo 2 phút
@@ -144,7 +172,7 @@ export function SimulationControls({
                 <button
                   type="button"
                   onClick={onTogglePauseSim}
-                  className="flex-1 min-h-[48px] px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[48px] min-w-[44px] px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {simPaused ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
                   {simPaused ? 'Tiếp tục' : 'Dừng'}
@@ -153,7 +181,7 @@ export function SimulationControls({
                   type="button"
                   onClick={onResetSim}
                   aria-label="Về điểm bắt đầu cách mép vùng 2,4 km"
-                  className="min-h-[48px] px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] min-w-[44px] px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
                   Đặt lại
@@ -161,7 +189,7 @@ export function SimulationControls({
                 <button
                   type="button"
                   onClick={onStopAll}
-                  className="min-h-[48px] px-3.5 py-2.5 rounded-lg border border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d] text-sm font-semibold hover:bg-[#fecaca] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] min-w-[44px] px-3.5 py-2.5 rounded-lg border border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d] text-sm font-semibold hover:bg-[#fecaca] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Square className="w-4 h-4" aria-hidden="true" />
                   Tắt
@@ -186,7 +214,7 @@ export function SimulationControls({
                 type="button"
                 disabled={!simActive}
                 onClick={onHeadToward}
-                className={`min-h-[48px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                className={`min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'toward'
                     ? 'bg-[#ffedd5] border-[#c2410c] text-[#7c2d12]'
                     : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
@@ -199,7 +227,7 @@ export function SimulationControls({
                 type="button"
                 disabled={!simActive}
                 onClick={onHeadAway}
-                className={`min-h-[48px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                className={`min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'away'
                     ? 'bg-[#fef9c3] border-[#a16207] text-[#422006]'
                     : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
@@ -212,7 +240,7 @@ export function SimulationControls({
                 type="button"
                 disabled={!simActive}
                 onClick={onHeadLateral}
-                className={`col-span-2 sm:col-span-1 min-h-[48px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                className={`col-span-2 sm:col-span-1 min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'lateral'
                     ? 'bg-slate-200 border-slate-600 text-slate-900'
                     : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
@@ -226,7 +254,7 @@ export function SimulationControls({
                 type="button"
                 disabled={!simActive}
                 onClick={() => onTurnBy(-20)}
-                className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 break-words leading-tight cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <CornerUpLeft className="w-4 h-4" aria-hidden="true" />
                 Rẽ trái 20°
@@ -235,7 +263,7 @@ export function SimulationControls({
                 type="button"
                 disabled={!simActive}
                 onClick={() => onTurnBy(20)}
-                className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 break-words leading-tight cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <CornerUpRight className="w-4 h-4" aria-hidden="true" />
                 Rẽ phải 20°
@@ -246,10 +274,10 @@ export function SimulationControls({
           {/* Speed slider + presets */}
           <div>
             <div className="flex items-baseline justify-between gap-2 mb-1.5">
-              <label htmlFor="sim-speed-slider" className="text-xs font-semibold text-slate-700 min-w-0">
+              <label htmlFor="sim-speed-slider" className="min-w-0 break-words text-xs font-semibold leading-tight text-slate-700">
                 Tốc độ mô phỏng (◆ không phải thật)
               </label>
-              <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap shrink-0">
+              <span className="min-w-0 break-words text-right font-mono text-xs font-semibold leading-tight text-slate-900 tabular-nums">
                 {simSpeedMps.toFixed(1).replace('.', ',')} m/s ({(simSpeedMps * 3.6).toFixed(0)} km/h)
               </span>
             </div>
@@ -261,7 +289,7 @@ export function SimulationControls({
               step={0.5}
               value={simSpeedMps}
               onChange={(e) => onChangeSpeed(Number(e.target.value))}
-              className="w-full h-2 accent-[#9a3412] cursor-pointer"
+              className="h-11 w-full min-w-[44px] cursor-pointer accent-[#9a3412]"
             />
             <div className="flex flex-wrap gap-1.5 mt-2">
               {SPEED_PRESETS.map((preset) => (
@@ -269,7 +297,7 @@ export function SimulationControls({
                   key={preset.label}
                   type="button"
                   onClick={() => onChangeSpeed(preset.value)}
-                  className={`min-h-[36px] px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-md border text-xs font-medium leading-tight break-words cursor-pointer ${
                     Math.abs(simSpeedMps - preset.value) < 0.2
                       ? 'bg-slate-900 border-slate-900 text-white'
                       : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -292,14 +320,14 @@ export function SimulationControls({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangeAccuracy(opt.value)}
-                  className={`min-h-[44px] px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
                     simAccuracyM === opt.value
                       ? 'bg-slate-900 border-slate-900 text-white'
                       : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
                   }`}
                 >
                   <span className="font-mono tabular-nums">{opt.label}</span>
-                  <span className="block text-[10px] font-normal opacity-85">{opt.note}</span>
+                  <span className="block break-words text-xs font-normal leading-tight opacity-85">{opt.note}</span>
                 </button>
               ))}
             </div>
@@ -320,7 +348,7 @@ export function SimulationControls({
               <button
                 type="button"
                 onClick={onRequestGps}
-                className="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-[#9a3412] text-white text-sm font-semibold hover:bg-[#7c2d12] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] min-w-[44px] px-4 py-2.5 rounded-lg bg-[#9a3412] text-white text-sm font-semibold hover:bg-[#7c2d12] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MapPin className="w-4 h-4" aria-hidden="true" />
                 Bật phiên theo dõi mô phỏng (GPS)
@@ -329,7 +357,7 @@ export function SimulationControls({
               <button
                 type="button"
                 onClick={onStopAll}
-                className="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d] text-sm font-semibold hover:bg-[#fecaca] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] min-w-[44px] px-4 py-2.5 rounded-lg border border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d] text-sm font-semibold hover:bg-[#fecaca] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Square className="w-4 h-4" aria-hidden="true" />
                 Tắt phiên theo dõi (dừng GPS &amp; xóa RAM)
@@ -351,13 +379,17 @@ export function SimulationControls({
               <p className="font-medium leading-snug">{gpsError}</p>
               <button
                 type="button"
+                disabled={!predictionLocked}
+                title={!predictionLocked ? 'Khóa dự đoán ở trên trước khi chạy mô phỏng' : undefined}
                 onClick={() => {
                   setActiveTab('sim');
                   onStartSim();
                 }}
-                className="min-h-[36px] px-3 py-1 rounded-md bg-[#7f1d1d] text-white text-xs font-semibold hover:bg-[#450a0a] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-md bg-[#7f1d1d] text-white text-xs font-semibold leading-tight break-words hover:bg-[#450a0a] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Chuyển sang Mô phỏng di chuyển
+                {predictionLocked
+                  ? 'Chuyển sang Mô phỏng di chuyển'
+                  : 'Khóa dự đoán ở trên rồi mới chạy mô phỏng'}
               </button>
             </div>
           )}

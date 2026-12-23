@@ -1,4 +1,5 @@
 import React from 'react';
+import { IMAGE_MANIFEST_BY_ID } from '../data/imageManifest';
 import type { ChoiceArtKind } from '../types';
 
 interface ScenarioChoiceArtProps {
@@ -8,18 +9,37 @@ interface ScenarioChoiceArtProps {
 }
 
 /**
- * Uniform flat neutral vector art for scenario choice cards (VIỆC 3).
+ * Uniform flat neutral vector art for scenario choice cards.
  * Uses identical slate/stone/muted fills across all options so NO card leaks
  * the right or wrong answer via green/red color coding or photo style.
+ * Caption + alt come from the image manifest (choice-* entries, registered
+ * in src/data/imageManifest.ts with path pointing at this file); the `alt`
+ * prop (option label) is only a fallback if an entry is ever missing.
+ * Nguồn: minh họa vector vẽ trong mã GreenMap; chưa ghi quyền trong repo.
  */
 export const ScenarioChoiceArt: React.FC<ScenarioChoiceArtProps> = ({ artKind, alt }) => {
+  const meta = IMAGE_MANIFEST_BY_ID[`choice-${artKind.replaceAll('_', '-')}`];
   return (
-    <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:h-28">
-      <svg viewBox="0 0 240 135" preserveAspectRatio="xMidYMid slice" className="h-full w-full" role="img" aria-label={alt}>
-        <rect width="240" height="135" fill="#f1f5f9" />
-        {renderVectorArt(artKind)}
-      </svg>
-    </div>
+    <figure className="m-0 w-full overflow-hidden rounded-xl bg-slate-100">
+      <div className="relative flex h-24 w-full items-center justify-center overflow-hidden sm:h-28">
+        <svg
+          viewBox="0 0 240 135"
+          preserveAspectRatio="xMidYMid slice"
+          className="h-full w-full"
+          role="img"
+          aria-label={meta?.alt ?? alt}
+          data-image-id={meta?.id}
+        >
+          <rect width="240" height="135" fill="#f1f5f9" />
+          {renderVectorArt(artKind)}
+        </svg>
+      </div>
+      {meta && (
+        <figcaption className="min-h-8 border-t border-slate-200 px-2 py-1 text-xs font-medium leading-tight text-slate-600">
+          {meta.caption}
+        </figcaption>
+      )}
+    </figure>
   );
 };
 
@@ -69,26 +89,35 @@ function renderVectorArt(kind: ChoiceArtKind): React.ReactNode {
         </>
       );
     case 'wait_under_eave':
+      // Không vẽ người nép khô ráo dưới mái taluy (dạy ngược): sườn dốc ở
+      // trái, đá rơi ở chân dốc, vạch đứt ngăn cách, người đứng cách xa
+      // ngoài vùng đá rơi và vẫn chịu mưa như mọi vị trí khác.
       return (
         <>
-          <polygon points="0,12 108,42 108,135 0,135" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
-          <path d="M108 42 Q145 50 165 62" fill="none" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
-          <circle cx="122" cy="84" r="10" fill="#475569" />
-          <rect x="112" y="94" width="20" height="24" rx="6" fill="#64748b" />
-          <path d="M178 18 L170 46 M200 12 L192 40 M222 22 L214 50 M184 62 L176 90 M208 58 L200 86" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+          <polygon points="0,12 84,48 96,135 0,135" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
           <rect x="0" y="118" width="240" height="17" fill="#cbd5e1" />
+          <circle cx="104" cy="112" r="7" fill="#475569" />
+          <circle cx="122" cy="120" r="5" fill="#64748b" />
+          <circle cx="112" cy="96" r="4" fill="#475569" />
+          <line x1="140" y1="52" x2="140" y2="130" stroke="#334155" strokeWidth="2.5" strokeDasharray="6 4" />
+          <circle cx="182" cy="84" r="10" fill="#475569" />
+          <rect x="172" y="94" width="20" height="24" rx="6" fill="#64748b" />
+          <path d="M158 18 L150 46 M182 12 L174 40 M206 22 L198 50 M164 62 L156 90 M196 58 L188 86 M222 40 L214 68" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
         </>
       );
     case 'check_crack':
+      // Không vẽ người tiến sát chụp vết nứt (dạy ngược): người và máy ảnh
+      // ở sau vạch đứt ngăn cách, vết nứt nằm phía xa bên kia vạch.
       return (
         <>
-          <rect x="0" y="72" width="175" height="63" fill="#cbd5e1" />
-          <rect x="175" y="72" width="65" height="63" fill="#94a3b8" />
-          <path d="M148 72 L138 92 L152 108 L142 135" fill="none" stroke="#334155" strokeWidth="3.5" strokeLinejoin="round" />
-          <rect x="64" y="42" width="48" height="32" rx="6" fill="#475569" />
-          <circle cx="88" cy="58" r="10" fill="#cbd5e1" stroke="#f8fafc" strokeWidth="2" />
-          <circle cx="48" cy="84" r="9" fill="#475569" />
-          <path d="M48 93 L48 118 M48 100 L64 66" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
+          <rect x="0" y="72" width="150" height="63" fill="#cbd5e1" />
+          <rect x="150" y="72" width="90" height="63" fill="#94a3b8" />
+          <path d="M204 72 L194 92 L208 108 L198 135" fill="none" stroke="#334155" strokeWidth="3.5" strokeLinejoin="round" />
+          <line x1="150" y1="34" x2="150" y2="132" stroke="#334155" strokeWidth="2.5" strokeDasharray="6 4" />
+          <rect x="66" y="42" width="40" height="27" rx="6" fill="#475569" />
+          <circle cx="86" cy="55" r="8" fill="#cbd5e1" stroke="#f8fafc" strokeWidth="2" />
+          <circle cx="44" cy="84" r="9" fill="#475569" />
+          <path d="M44 93 L44 118 M44 100 L62 64" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
         </>
       );
     case 'split_group':

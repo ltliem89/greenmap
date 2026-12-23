@@ -1,25 +1,31 @@
 /**
- * Automated Forbidden Copy & Jargon Gate (VIỆC 2).
- * Scans reachable UI/data strings to guarantee:
- *  - Zero affirmative "an toàn" claims (only negative/disclaimer allowlist)
- *  - Zero fake "đã gửi" / "cảnh báo thật" claims
- *  - Zero raw system jargon on student-facing screens
+ * Automated Forbidden Copy & Jargon Gate (VIỆC 2.5).
+ *  - Affirmative banned phrases = 0, even inside a negated sentence.
+ *  - Every single occurrence of "an toàn" must sit inside an allowlisted
+ *    negation/warning context (checked per occurrence, not per string).
+ *  - "cảnh báo thật" only inside the mandatory negation
+ *    "không phải cảnh báo thật" (banner exception).
+ *  - No raw system jargon on student-facing screens.
  */
 
 export const FORBIDDEN_AFFIRMATIVE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /điểm trú an toàn/i, label: 'điểm trú an toàn' },
   { pattern: /điểm dự phòng an toàn/i, label: 'điểm dự phòng an toàn' },
-  { pattern: /nơi an toàn gần nhất/i, label: 'nơi an toàn gần nhất' },
+  { pattern: /nơi an toàn/i, label: 'nơi an toàn' },
   { pattern: /điểm an toàn/i, label: 'điểm an toàn' },
+  { pattern: /tuyến an toàn/i, label: 'tuyến an toàn' },
   { pattern: /đường an toàn/i, label: 'đường an toàn' },
   { pattern: /an toàn tuyệt đối/i, label: 'an toàn tuyệt đối' },
   { pattern: /đã báo gia đình/i, label: 'đã báo gia đình' },
-  { pattern: /đã gửi tới học sinh/i, label: 'đã gửi tới học sinh (trừ khi phủ định chưa gửi)' },
+  { pattern: /đã gửi/i, label: 'đã gửi' },
 ];
 
+/** Mandatory negation: stripped before the "cảnh báo thật" scan. */
+export const ALLOWED_CANH_BAO_THAT_NEGATION = /không phải cảnh báo thật/gi;
+
 /**
- * Every surviving occurrence of "an toàn" in student-facing strings must match
- * one of these documented negative/safety-warning contexts.
+ * Every surviving occurrence of "an toàn" must be covered by one of these
+ * documented negative/warning contexts, each with its reason.
  */
 export const ALLOWED_AN_TOAN_CONTEXTS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /không có nghĩa là an toàn/i, reason: 'Phủ định hiểu nhầm khi thiếu dữ liệu hoặc khóa tỉnh' },
@@ -34,6 +40,16 @@ export const ALLOWED_AN_TOAN_CONTEXTS: Array<{ pattern: RegExp; reason: string }
   { pattern: /không phải "an toàn"|không phải “an toàn”/i, reason: 'Chữa hiểu lầm trong Góc giáo viên' },
 ];
 
+/** System jargon banned on student screens (VIỆC 2.4); use plain words instead. */
+export const FORBIDDEN_JARGON_PATTERNS: Array<{ pattern: RegExp; label: string; useInstead: string }> = [
+  { pattern: /opt-in/i, label: 'opt-in', useInstead: 'đồng ý hai phía' },
+  { pattern: /cooldown/i, label: 'cooldown', useInstead: 'chờ nhắc lại' },
+  { pattern: /fail-closed/i, label: 'fail-closed', useInstead: 'thiếu dữ liệu' },
+  { pattern: /độ tươi/i, label: 'độ tươi', useInstead: 'tín hiệu mới/cũ' },
+  { pattern: /bảo vệ chuyến đi/i, label: 'bảo vệ chuyến đi', useInstead: 'luyện tập mô phỏng' },
+  { pattern: /sai số/i, label: 'sai số', useInstead: 'GPS lệch khoảng ±m' },
+];
+
 export interface CopyViolation {
   source: string;
   rule: string;
@@ -44,27 +60,45 @@ export function scanForbiddenCopy(entries: Array<{ source: string; text: string 
   const violations: CopyViolation[] = [];
 
   for (const { source, text } of entries) {
-    // 1. Check banned affirmative patterns (skip explicit negative "không ... đã gửi tới học sinh")
+    if (!text) continue;
+    const snippet = text.slice(0, 120);
+
+    // 1. Banned affirmative phrases: flagged even inside a negated sentence.
     for (const rule of FORBIDDEN_AFFIRMATIVE_PATTERNS) {
       if (rule.pattern.test(text)) {
-        // Guard: "chưa gửi tới học sinh" is honest negative wording; only flag "đã gửi tới học sinh"
+        violations.push({ source, rule: `Mẫu cấm: ${rule.label}`, snippet });
+      }
+    }
+
+    // 2. "cảnh báo thật" only inside the mandatory negation.
+    const withoutNegation = text.replace(ALLOWED_CANH_BAO_THAT_NEGATION, '');
+    if (/cảnh báo thật/i.test(withoutNegation)) {
+      violations.push({ source, rule: 'Mẫu cấm: cảnh báo thật (ngoài phủ định bắt buộc)', snippet });
+    }
+
+    // 3. Per-occurrence "an toàn": each hit must lie inside an allowed context span.
+    const allowedSpans: Array<[number, number]> = [];
+    for (const allowed of ALLOWED_AN_TOAN_CONTEXTS) {
+      const global = new RegExp(allowed.pattern.source, 'gi');
+      for (const m of text.matchAll(global)) {
+        allowedSpans.push([m.index, m.index + m[0].length]);
+      }
+    }
+    for (const m of text.matchAll(/an toàn/gi)) {
+      const covered = allowedSpans.some(([start, end]) => m.index >= start && m.index < end);
+      if (!covered) {
         violations.push({
           source,
-          rule: `Mẫu cấm: ${rule.label}`,
-          snippet: text.slice(0, 120),
+          rule: 'Chữ "an toàn" ngoài danh sách phủ định cho phép',
+          snippet,
         });
       }
     }
 
-    // 2. Check every occurrence of "an toàn" matches the negative allowlist
-    if (/an toàn/i.test(text)) {
-      const allowed = ALLOWED_AN_TOAN_CONTEXTS.some((a) => a.pattern.test(text));
-      if (!allowed) {
-        violations.push({
-          source,
-          rule: 'Chữ "an toàn" ngoài danh sách phủ định cho phép',
-          snippet: text.slice(0, 120),
-        });
+    // 4. Student-screen jargon.
+    for (const rule of FORBIDDEN_JARGON_PATTERNS) {
+      if (rule.pattern.test(text)) {
+        violations.push({ source, rule: `Thuật ngữ hệ thống: ${rule.label} → dùng "${rule.useInstead}"`, snippet });
       }
     }
   }

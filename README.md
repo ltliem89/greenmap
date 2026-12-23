@@ -26,11 +26,22 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 
 ## Chạy thử & kiểm thử
 
+Phiên bản hiện tại: **0.2.0** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API và không có thành phần 3D. Font chữ dùng font hệ thống, không tải font từ CDN.
+
 ```bash
-npm install
-npm test
-npm run lint
-npm run build
+bun install
+bun run dev      # máy chủ phát triển, cổng 3000
+bun run test     # bộ kiểm thử (tsx --test); đừng dùng `bun test`
+bun run lint     # tsc --noEmit
+bun run build    # đóng gói production vào dist/
+bun run preview  # xem thử bản build
 ```
+
+## Trạng thái đo lường — CHƯA ĐO
+
+- Hiệu quả học tập (học sinh có quyết định an toàn hơn sau khi dùng hay không): **CHƯA ĐO** — chưa có dữ liệu người dùng thật.
+- Vận hành thực tế (GPS/la bàn/cảm biến trên máy thật, tile bản đồ, cảnh báo tới gia đình): **CHƯA ĐO** — thẻ gia đình hiện chỉ là mô phỏng trong ứng dụng, chưa gửi thật.
+- Các ngưỡng khoảng cách/mưa nêu trên là đề xuất thử nghiệm của bản mô phỏng, chưa được kiểm chứng thực địa.
+- Kết quả `bun run test` / `lint` / `build` chỉ chứng minh mã nguồn nhất quán, không chứng minh hiệu quả ngoài thực tế.
 
 Mọi số liệu trong ứng dụng chưa kiểm chứng thực địa đều được ghi nhãn `MÔ PHỎNG`, `MINH HỌA` hoặc `CHƯA ĐO`.

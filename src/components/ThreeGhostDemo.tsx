@@ -196,14 +196,14 @@ export const ThreeGhostDemo: React.FC = () => {
           <svg viewBox="0 0 320 240" className="w-full rounded-xl border border-slate-200 bg-slate-50" role="img" aria-label="Sơ đồ 3 học sinh A, B, C quanh vùng mô phỏng">
             {/* Hysteresis ring 2.2 km */}
             <circle cx="160" cy="120" r={99} fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
-            <text x="160" y="18" textAnchor="middle" fontSize="9" fill="#64748b">Đệm hạ 2,2 km</text>
+            <text x="160" y="18" textAnchor="middle" fontSize="12" fill="#64748b">Đệm hạ 2,2 km</text>
             {/* Warn ring 2.0 km */}
             <circle cx="160" cy="120" r={93} fill="none" stroke="#ea580c" strokeWidth="1.2" strokeDasharray="6 3" opacity="0.6" />
             {/* 1.5 km start dashed guide */}
             <circle cx="160" cy="120" r={77.5} fill="none" stroke="#cbd5e1" strokeWidth="1" />
             {/* Hazard core 1.0 km */}
             <circle cx="160" cy="120" r={31} fill="#ef4444" fillOpacity="0.22" stroke="#b91c1c" strokeWidth="2" strokeDasharray="5 3" />
-            <text x="160" y="123" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#7f1d1d">Vùng mẫu</text>
+            <text x="160" y="123" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#7f1d1d">Vùng mẫu</text>
 
             {/* Ghosts */}
             {snaps.map((s) => {
@@ -215,7 +215,7 @@ export const ThreeGhostDemo: React.FC = () => {
                 <g key={s.meta.id}>
                   <line x1={s.x} y1={s.y} x2={tx} y2={ty} stroke={s.meta.color} strokeWidth="2.5" strokeLinecap="round" />
                   <circle cx={s.x} cy={s.y} r={isWarn ? 11 : 9} fill={isWarn ? s.meta.color : '#ffffff'} stroke={s.meta.color} strokeWidth="2.5" />
-                  <text x={s.x} y={s.y + 3.5} textAnchor="middle" fontSize="10" fontWeight="bold" fill={isWarn ? '#ffffff' : s.meta.color}>
+                  <text x={s.x} y={s.y + 3.5} textAnchor="middle" fontSize="12" fontWeight="bold" fill={isWarn ? '#ffffff' : s.meta.color}>
                     {s.meta.id}
                   </text>
                 </g>
@@ -244,7 +244,7 @@ export const ThreeGhostDemo: React.FC = () => {
                     </span>
                     <span className="tabular-nums">{meta.icon} {meta.shortLabel}</span>
                   </div>
-                  <p className="mt-1 font-mono text-[10px] tabular-nums opacity-85">
+                  <p className="mt-1 break-words font-mono text-xs tabular-nums opacity-85">
                     {buildReasonStrip(s.alert)}
                   </p>
                 </div>
@@ -256,7 +256,7 @@ export const ThreeGhostDemo: React.FC = () => {
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
-              className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-800"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 break-words rounded-xl bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white hover:bg-slate-800"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               {running ? 'Tạm dừng' : 'Chạy thử'}
@@ -267,7 +267,7 @@ export const ThreeGhostDemo: React.FC = () => {
                 setTurnBInward((v) => !v);
                 if (!running) runTick(!turnBInward);
               }}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500 bg-amber-50 px-3 text-xs font-bold text-amber-950 hover:bg-amber-100"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 break-words rounded-xl border border-amber-500 bg-amber-50 px-3 py-2 text-center text-xs font-bold text-amber-950 hover:bg-amber-100"
             >
               <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
               {turnBInward ? 'Cho B đi ngang' : 'Quay B hướng vào'}
@@ -276,7 +276,7 @@ export const ThreeGhostDemo: React.FC = () => {
               type="button"
               onClick={resetDemo}
               aria-label="Đặt lại sân khấu 3 học sinh"
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

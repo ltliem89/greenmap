@@ -95,6 +95,37 @@ export function isVibrationSupported(): boolean {
   return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 }
 
+/**
+ * Session-only vibration preference (Việc 4): single source of truth shared by
+ * every mobile toggle (collapsed sheet, AlertPanel, SimulationControls).
+ * Kept in module state only — never persisted to storage, so it resets with
+ * the page session. Turning it off cancels any vibration already running and
+ * blocks triggerAlertVibration immediately, whatever the caller passes.
+ */
+let vibrationPreferenceEnabled = true;
+const vibrationPreferenceListeners = new Set<() => void>();
+
+export function getVibrationPreference(): boolean {
+  return vibrationPreferenceEnabled;
+}
+
+export function setVibrationPreference(enabled: boolean): void {
+  if (vibrationPreferenceEnabled === enabled) {
+    if (!enabled) stopVibration();
+    return;
+  }
+  vibrationPreferenceEnabled = enabled;
+  if (!enabled) stopVibration();
+  vibrationPreferenceListeners.forEach((listener) => listener());
+}
+
+export function subscribeVibrationPreference(listener: () => void): () => void {
+  vibrationPreferenceListeners.add(listener);
+  return () => {
+    vibrationPreferenceListeners.delete(listener);
+  };
+}
+
 export const VIBRATION_PATTERNS: Partial<Record<AlertLevel, number[]>> = {
   WARN: [120],
   STRONG: [200, 80, 200],
@@ -102,26 +133,23 @@ export const VIBRATION_PATTERNS: Partial<Record<AlertLevel, number[]>> = {
   UNKNOWN_GRAY: [80, 80, 80],
 };
 
-let didVibrate = false;
-
 export function triggerAlertVibration(level: AlertLevel, enabled: boolean): boolean {
-  if (!enabled || !isVibrationSupported()) return false;
+  if (!enabled || !vibrationPreferenceEnabled || !isVibrationSupported()) return false;
   const pattern = VIBRATION_PATTERNS[level];
   if (!pattern) return false;
   try {
-    const ok = navigator.vibrate(pattern);
-    if (ok) didVibrate = true;
-    return ok;
+    return navigator.vibrate(pattern);
   } catch {
     return false;
   }
 }
 
 export function stopVibration(): void {
-  if (!didVibrate || !isVibrationSupported()) return;
+  if (!isVibrationSupported()) return;
   try {
+    // Always attempt to cancel: "tắt rung" must stop a pattern already
+    // running even if this module did not start it in this session.
     navigator.vibrate(0);
-    didVibrate = false;
   } catch {
     // Ignore errors
   }

@@ -1,40 +1,38 @@
 {
   "name": "greenmap",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "GreenMap — mô phỏng học tập phòng tránh sạt lở & trơn trượt cho học sinh THCS (Lạng Sơn, An Giang, Cần Thơ). Mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO.",
   "type": "module",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.0",
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/geo.test.ts src/lib/alertEngine.test.ts src/lib/weatherAndRisk.test.ts src/lib/visualTokens.test.ts src/lib/copyAndBudget.test.ts src/lib/forbiddenCopy.test.ts src/data/greenmapData.test.ts"
+    "test": "tsx --test src/lib/geo.test.ts src/lib/alertEngine.test.ts src/lib/weatherAndRisk.test.ts src/lib/visualTokens.test.ts src/lib/copyAndBudget.test.ts src/lib/forbiddenCopy.test.ts src/data/greenmapData.test.ts src/data/imageManifest.test.ts src/lib/quizGate.test.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/leaflet": "^1.9.23",
-    "@types/three": "^0.188.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
     "leaflet": "1.9.4",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
-    "react-dom": "^19.0.1",
-    "three": "^0.188.0",
-    "vite": "^8.3.0"
+    "react-dom": "^19.0.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "@vitejs/plugin-react": "^6.1.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "vite": "^8.3.0"
   }
 }

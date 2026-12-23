@@ -29,14 +29,14 @@ export function SlipSensorCard({
         aria-label="Cảm biến và trơn trượt"
         className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900"
       >
-        <span className="font-bold">
+        <span className="min-w-0 break-words font-bold">
           Trơn trượt: {slipRisk.label} ({slipRisk.score}/100)
         </span>
         <button
           type="button"
           onClick={() => setExpandedWhileUrgent(true)}
           aria-expanded={false}
-          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2.5 font-semibold text-slate-700"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 break-words rounded-md border border-slate-300 px-2.5 py-1 text-center font-semibold text-slate-700"
         >
           <span>Cảm biến</span>
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -86,7 +86,7 @@ export function SlipSensorCard({
           <button
             type="button"
             onClick={onRequestSensor}
-            className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg border border-[#0f766e] bg-white px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
+            className="min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-lg border border-[#0f766e] bg-white px-3 py-2 text-center text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
           >
             {realSensorActive ? 'Bật lại' : 'Bật cảm biến hướng'}
           </button>
@@ -95,7 +95,7 @@ export function SlipSensorCard({
               type="button"
               onClick={() => setExpandedWhileUrgent(false)}
               aria-label="Thu gọn cảm biến"
-              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700"
             >
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -118,7 +118,7 @@ export function SlipSensorCard({
         </div>
         <p className="mt-1 text-xs leading-snug">{slipRisk.advice}</p>
         {slipRisk.reasons.length > 0 && (
-          <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] opacity-90">
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs opacity-90">
             {slipRisk.reasons.slice(0, 3).map((r, i) => (
               <li key={i}>{r}</li>
             ))}
@@ -138,25 +138,25 @@ export function SlipSensorCard({
           </span>
         </div>
         {sensor.compass.source !== 'none' ? (
-          <p className="mt-1 text-[11px] text-slate-600">
+          <p className="mt-1 text-xs text-slate-600">
             Nguồn: {sensor.compass.source === 'ios-webkit' ? 'iOS WebKit' : 'Android tuyệt đối'}
             {sensor.compass.accuracyDeg !== null && ` · Lệch ±${sensor.compass.accuracyDeg}°`}
             {compassPoor && ' — tín hiệu yếu, hãy xoay máy hình số 8 để hiệu chuẩn.'}
           </p>
         ) : (
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Chưa có la bàn tuyệt đối. Hướng cảnh báo chỉ dùng hướng di chuyển GPS.
           </p>
         )}
       </div>
 
       {/* Separate opt-in motion detection checkbox */}
-      <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs text-slate-800">
+      <label className="flex min-h-[48px] cursor-pointer items-center gap-2 py-1 text-xs text-slate-800">
         <input
           type="checkbox"
           checked={sensor.motionEnabled}
           onChange={(e) => onToggleMotionOptIn(e.target.checked)}
-          className="h-4 w-4 accent-[#0f766e]"
+          className="h-5 w-5 shrink-0 cursor-pointer accent-[#0f766e]"
         />
         <span>
           Bật cảm biến rung/chuyển động (tùy chọn):{' '}
@@ -175,7 +175,7 @@ export function SlipSensorCard({
       {/* Phone tilt slider — honest copy & locked while real sensor is active */}
       <div className="space-y-2 pt-1">
         <div className="flex items-baseline justify-between gap-2">
-          <label htmlFor="slope-sensor-slider" className="text-xs font-semibold text-[#4a2c14]">
+          <label htmlFor="slope-sensor-slider" className="flex min-h-[44px] min-w-0 cursor-pointer items-center break-words text-xs font-semibold text-[#4a2c14]">
             Độ nghiêng máy (không phải dốc mặt đường) — mô phỏng
           </label>
           <span className="font-mono text-xs font-bold tabular-nums text-[#4a2c14]">
@@ -191,16 +191,16 @@ export function SlipSensorCard({
           disabled={realSensorActive}
           value={Math.min(45, sensor.slopeDeg)}
           onChange={(e) => onChangeSimulatedSlope(Number(e.target.value))}
-          className="h-2 w-full cursor-pointer accent-[#0f766e] disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 w-full cursor-pointer accent-[#0f766e] disabled:cursor-not-allowed disabled:opacity-50"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] tabular-nums text-[#6b4423]">
+          <span className="font-mono text-xs tabular-nums text-[#6b4423]">
             Rung thiết bị: {sensor.accelerationPeak.toFixed(1)} m/s²
           </span>
           <button
             type="button"
             onClick={onTriggerShake}
-            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-lg border border-[#d6c2a1] bg-white px-3 py-1 text-xs font-semibold text-[#4a2c14] hover:bg-[#faf2e4]"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 break-words rounded-lg border border-[#d6c2a1] bg-white px-3 py-1 text-center text-xs font-semibold text-[#4a2c14] hover:bg-[#faf2e4]"
           >
             <Zap className="h-3.5 w-3.5 text-[#d95f00]" aria-hidden="true" />
             Thử rung máy
@@ -209,7 +209,7 @@ export function SlipSensorCard({
       </div>
 
       {sensor.message && (
-        <p className="text-[11px] leading-snug text-[#6b4423]">{sensor.message}</p>
+        <p className="text-xs leading-snug text-[#6b4423]">{sensor.message}</p>
       )}
     </section>
   );

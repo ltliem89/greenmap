@@ -1,7 +1,7 @@
 import type { AlertLevel, DirectionStatus } from '../types';
 
 /**
- * Locked word budgets for student-facing UI (VIỆC 1).
+ * Locked word budgets for student-facing UI (VIỆC 2).
  * 1 word = 1 whitespace-separated token ("1–2km", "±50m" count as 1 token).
  * Do NOT relax these constants after measuring.
  */
@@ -27,8 +27,8 @@ export function countWords(text: string): number {
   return cleaned.split(/\s+/).filter(Boolean).length;
 }
 
-/** 7 tokens (≤ 8 words): keeps both "MÔ PHỎNG" and "KHÔNG PHẢI CẢNH BÁO THẬT". */
-export const COMPACT_BANNER_TEXT = 'MÔ PHỎNG: KHÔNG PHẢI CẢNH BÁO THẬT';
+/** Mandatory banner, locked verbatim (VIỆC 2.1): budget exception, never shorten. */
+export const COMPACT_BANNER_TEXT = 'MÔ PHỎNG HỌC TẬP — KHÔNG PHẢI CẢNH BÁO THẬT';
 
 export interface LevelChipCopy {
   chip: string; // ≤ 3 words
@@ -90,10 +90,11 @@ export const LEVEL_CHIP_COPY: Record<AlertLevel, LevelChipCopy> = {
   },
   UNKNOWN_GRAY: {
     chip: 'Thiếu dữ liệu',
-    primaryAction: 'Đừng đi gần',
-    afterAction: 'Hỏi thầy cô',
+    // Single primary action only (VIỆC 2.3); no separate "Sau đó:" line.
+    primaryAction: 'Đừng đi gần, báo người lớn',
+    afterAction: '',
     subNote: 'Chưa rõ không có nghĩa là an toàn',
-    fullExplain: 'Tín hiệu GPS yếu, cũ hoặc mất. Chưa rõ không có nghĩa là an toàn — đừng đi gần và hỏi thầy cô.',
+    fullExplain: 'Tín hiệu GPS yếu, cũ hoặc mất. Chưa rõ không có nghĩa là an toàn — đừng đi gần, báo người lớn.',
   },
 };
 
@@ -159,7 +160,7 @@ export const LANDMARK_NAME_STANDARD = 'Điểm tập kết minh họa';
 export const LANDMARK_CHIP_STANDARD = 'Chưa kiểm chứng';
 
 export const SENSOR_CHIPS = {
-  sim: { label: 'Đang mô phỏng', explain: 'Đang dùng vị trí giả lập trong trình duyệt, không đọc GPS.' },
+  sim: { label: 'Vị trí giả', explain: 'Đang mô phỏng vị trí giả lập trong trình duyệt, không đọc GPS.' },
   gpsOk: { label: 'GPS trên máy', explain: 'Đang đọc GPS trực tiếp trên máy này, không lưu hay gửi đi.' },
   gpsLost: { label: 'Mất GPS', explain: 'Tín hiệu GPS yếu, cũ hoặc mất — chuyển xám Thiếu dữ liệu.' },
   gpsOff: { label: 'Chưa cấp quyền', explain: 'Chưa bật GPS. Em có thể luyện tập bằng chế độ Mô phỏng.' },
@@ -172,23 +173,51 @@ export const FAMILY_CHIPS = {
   consentMissing: { label: 'Thiếu đồng ý', explain: 'Thiếu đồng ý hai phía nên không tạo thẻ gia đình.' },
 } as const;
 
+/** Every distance-band chip the sheet can show (derived from the real function). */
+export const DISTANCE_BAND_CHIPS: string[] = [
+  getDistanceBandChip(null, true).chip,
+  getDistanceBandChip(null, false).chip,
+  getDistanceBandChip(100, false).chip,
+  getDistanceBandChip(700, false).chip,
+  getDistanceBandChip(1500, false).chip,
+  getDistanceBandChip(3000, false).chip,
+];
+
+/**
+ * Worst-case static words on the collapsed sheet, counted from real copy with
+ * the chip combination that can actually co-occur at each level:
+ * Row 1 [level chip][distance chip][direction chip]
+ * Row 2 [primary action][Sau đó: afterAction][subNote honesty line]
+ * Row 3 [Vùng mô phỏng][sensor chip][Chưa gửi thật]
+ * Dynamic numbers/names excluded per VIỆC 2.1. Budget: ≤ 28.
+ * UNKNOWN_GRAY drops the redundant direction chip on the collapsed sheet
+ * (AlertPanel CollapsedAlertSummary), so its count excludes that chip: 27.
+ */
+const SHEET_CHIP_COMBO: Record<AlertLevel, { distanceM: number | null; direction: DirectionStatus; sensor: string }> = {
+  OFF: { distanceM: null, direction: 'unknown', sensor: SENSOR_CHIPS.gpsOff.label },
+  MONITOR: { distanceM: 3000, direction: 'away', sensor: SENSOR_CHIPS.gpsOff.label },
+  CAUTION_CLOSE: { distanceM: 700, direction: 'unknown', sensor: SENSOR_CHIPS.gpsOff.label },
+  WARN: { distanceM: 1500, direction: 'toward', sensor: SENSOR_CHIPS.gpsOff.label },
+  STRONG: { distanceM: 700, direction: 'toward', sensor: SENSOR_CHIPS.gpsOff.label },
+  DANGER_STOP: { distanceM: 100, direction: 'toward', sensor: SENSOR_CHIPS.gpsOff.label },
+  UNKNOWN_GRAY: { distanceM: null, direction: 'unknown', sensor: SENSOR_CHIPS.gpsLost.label },
+};
+
 export function getCollapsedSheetStaticWords(level: AlertLevel, inside = false): number {
   const c = LEVEL_CHIP_COPY[level];
+  const combo = SHEET_CHIP_COMBO[level];
   const action = level === 'DANGER_STOP' && inside ? DANGER_INSIDE_PRIMARY_ACTION : c.primaryAction;
-  // Row 1: [level chip] [distance band] [direction chip]
-  // Row 2: [primaryAction] [Sau đó: afterAction]
-  // Row 3: [Vùng mô phỏng] [Mô phỏng vị trí] [Chưa gửi thật]
-  const parts = [
-    c.chip,
-    'Dưới 500 m',
-    'Chưa rõ hướng',
-    action,
-    c.afterAction ? `Sau đó: ${c.afterAction}` : '',
-    SOURCE_CHIPS.simZone.label,
-    SENSOR_CHIPS.gpsOff.label,
-    FAMILY_CHIPS.notSent.label,
-  ];
-  return parts.reduce((sum, p) => sum + countWords(p), 0);
+  return (
+    countWords(c.chip) +
+    countWords(getDistanceBandChip(combo.distanceM, inside).chip) +
+    (level === 'UNKNOWN_GRAY' ? 0 : countWords(DIRECTION_CHIPS[combo.direction].label)) +
+    countWords(action) +
+    (c.afterAction ? countWords(`Sau đó: ${c.afterAction}`) : 0) +
+    countWords(c.subNote) +
+    countWords(SOURCE_CHIPS.simZone.label) +
+    countWords(combo.sensor) +
+    countWords(FAMILY_CHIPS.notSent.label)
+  );
 }
 
 export interface BudgetCheckRow {
@@ -201,10 +230,17 @@ export interface BudgetCheckRow {
 export function auditWordBudgets(): BudgetCheckRow[] {
   const rows: BudgetCheckRow[] = [
     {
-      surface: 'Banner mô phỏng',
+      // Locked verbatim string; documented budget exception (VIỆC 2.1).
+      surface: 'Banner mô phỏng (nguyên chuỗi bắt buộc)',
       words: countWords(COMPACT_BANNER_TEXT),
-      budget: WORD_BUDGETS.bannerMaxWords,
-      ok: countWords(COMPACT_BANNER_TEXT) <= WORD_BUDGETS.bannerMaxWords,
+      budget: countWords(COMPACT_BANNER_TEXT),
+      ok: COMPACT_BANNER_TEXT === 'MÔ PHỎNG HỌC TẬP — KHÔNG PHẢI CẢNH BÁO THẬT',
+    },
+    {
+      surface: 'Hành động DANGER_STOP trong vùng',
+      words: countWords(DANGER_INSIDE_PRIMARY_ACTION),
+      budget: WORD_BUDGETS.primaryActionMaxWords,
+      ok: countWords(DANGER_INSIDE_PRIMARY_ACTION) <= WORD_BUDGETS.primaryActionMaxWords,
     },
   ];
 
@@ -229,13 +265,15 @@ export function auditWordBudgets(): BudgetCheckRow[] {
         ok: countWords(copy.afterAction) <= WORD_BUDGETS.afterActionMaxWords,
       });
     }
-    const sheetWords = getCollapsedSheetStaticWords(level, false);
-    rows.push({
-      surface: `Sheet thu gọn ${level}`,
-      words: sheetWords,
-      budget: WORD_BUDGETS.collapsedSheetMaxWords,
-      ok: sheetWords <= WORD_BUDGETS.collapsedSheetMaxWords,
-    });
+    for (const inside of level === 'DANGER_STOP' ? [false, true] : [false]) {
+      const sheetWords = getCollapsedSheetStaticWords(level, inside);
+      rows.push({
+        surface: `Sheet thu gọn ${level}${inside ? ' (trong vùng)' : ''}`,
+        words: sheetWords,
+        budget: WORD_BUDGETS.collapsedSheetMaxWords,
+        ok: sheetWords <= WORD_BUDGETS.collapsedSheetMaxWords,
+      });
+    }
   }
 
   for (const [k, d] of Object.entries(DIRECTION_CHIPS)) {
@@ -248,6 +286,7 @@ export function auditWordBudgets(): BudgetCheckRow[] {
   }
 
   for (const chip of [
+    ...DISTANCE_BAND_CHIPS,
     SOURCE_CHIPS.simZone.label,
     SOURCE_CHIPS.unverified.label,
     LANDMARK_CHIP_STANDARD,

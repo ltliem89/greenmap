@@ -7,19 +7,28 @@ import {
   CheckCircle2,
   ExternalLink,
   Gamepad2,
+  Leaf,
   Send,
   Smartphone,
   Volume2,
   VolumeX,
+  WifiOff,
 } from 'lucide-react';
-import { AlertPanel } from './components/AlertPanel';
+import {
+  AlertPanel,
+  CollapsedAlertSummary,
+  MobileBottomSheet,
+  VibrationToggle,
+  type SheetDetent,
+} from './components/AlertPanel';
 import { AssignmentModal } from './components/AssignmentModal';
 import { FamilyCard } from './components/FamilyCard';
 import { GpsConsentModal } from './components/GpsConsentModal';
 import { GreenMapLogo } from './components/GreenMapLogo';
 import { MapErrorBoundary } from './components/MapErrorBoundary';
 import { PredictionGate, type LockedPrediction } from './components/PredictionGate';
-import { ProvinceMap } from './components/ProvinceMap';
+import { LessonStepStrip, type LessonStep } from './components/LessonStepStrip';
+import { ProvinceMap, type TileStatus } from './components/ProvinceMap';
 import { ProvincePicker } from './components/ProvincePicker';
 import { RainAlertBanner } from './components/RainAlertBanner';
 import { RiskLayer } from './components/RiskLayer';
@@ -38,22 +47,17 @@ import {
   PROVINCE_BY_ID,
 } from './data/greenmapData';
 import { useAlertEngine } from './hooks/useAlertEngine';
-import { useDeviceSensors } from './hooks/useDeviceSensors';
+import { useDeviceSensors, useVibrationPreference } from './hooks/useDeviceSensors';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useRainMonitor } from './hooks/useRainMonitor';
 import { useSimulation } from './hooks/useSimulation';
 import { LEVEL_RANK } from './lib/alertEngine';
 import {
-  DANGER_INSIDE_PRIMARY_ACTION,
   DIRECTION_CHIPS,
-  FAMILY_CHIPS,
   getDistanceBandChip,
   LEVEL_CHIP_COPY,
-  SENSOR_CHIPS,
-  SOURCE_CHIPS,
 } from './lib/copyAndBudget';
 import {
-  isVibrationSupported,
   playWarningChime,
   stopVibration,
   triggerAlertVibration,
@@ -64,10 +68,10 @@ import type {
   EducationalAssignment,
   OpenProvinceId,
   PositionMode,
+  RainAlertState,
 } from './types';
 
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
-type SheetDetent = 'collapsed' | 'half' | 'full';
 
 function loadAssignmentProgress(): Record<string, AssignmentProgress> {
   if (typeof window === 'undefined') return {};
@@ -91,6 +95,27 @@ function loadAssignmentProgress(): Record<string, AssignmentProgress> {
   }
 }
 
+/**
+ * Cổng máy yếu/mạng yếu (VIỆC 7.1): saveData, mạng 2G, CPU/RAM rất thấp.
+ * Chỉ tắt hiệu ứng nặng (demo 3D, animation, blur, font CDN) — logic
+ * cảnh báo/GPS/mô phỏng giữ nguyên. Người dùng ghi đè bằng nút Tiết kiệm.
+ */
+function detectLowPower(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const conn = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+    deviceMemory?: number;
+  }).connection;
+  if (conn?.saveData) return true;
+  if (conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return true;
+  const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (typeof deviceMemory === 'number' && deviceMemory <= 2) return true;
+  if (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2) {
+    return true;
+  }
+  return false;
+}
+
 export default function App() {
   const [selectedProvinceId, setSelectedProvinceId] = useState<OpenProvinceId | null>(null);
   const [positionMode, setPositionMode] = useState<PositionMode>('none');
@@ -103,17 +128,36 @@ export default function App() {
   );
   // Audio OFF by default (LỆNH 10); vibration ON where supported
   const [muted, setMuted] = useState(true);
-  const [vibrationEnabled, setVibrationEnabled] = useState(true);
-  const vibrationSupported = useMemo(() => isVibrationSupported(), []);
+  // Rung: một nguồn sự thật dùng chung với VibrationToggle trong
+  // AlertPanel/SimulationControls (useVibrationPreference), không state riêng.
+  const { vibrationEnabled, vibrationSupported, toggleVibration } = useVibrationPreference();
   // Privacy gate: weather near-me opt-in is OFF by default and locked during real GPS
   const [rainNearMeOptIn, setRainNearMeOptIn] = useState(false);
   const [sentToast, setSentToast] = useState<string | null>(null);
   const [teacherGuideOpen, setTeacherGuideOpen] = useState(false);
   const [lockedPrediction, setLockedPrediction] = useState<LockedPrediction | null>(null);
+  // Tăng mỗi lượt mới để PredictionGate remount: xóa bản nháp lựa chọn/lý do
+  // của lượt trước, lượt mới không chọn sẵn đáp án cũ.
+  const [roundId, setRoundId] = useState(0);
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('collapsed');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
   );
+  // VIỆC 6: dải bước 1-5 trong shell; VIỆC 7: offline + máy yếu/saveData
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [tileDegraded, setTileDegraded] = useState(false);
+  const [autoLowPower, setAutoLowPower] = useState<boolean>(() => detectLowPower());
+  const [lowPowerOverride, setLowPowerOverride] = useState<boolean | null>(null);
+  const lowPower = lowPowerOverride ?? autoLowPower;
+  const [zoneViewed, setZoneViewed] = useState(false);
+  const [activeStep, setActiveStep] = useState<LessonStep | null>(null);
+  const [pickerStepHint, setPickerStepHint] = useState<string | null>(null);
+  const shellRef = useRef<HTMLElement | null>(null);
+  // Sheet mới (MobileBottomSheet) tự giữ DOM cuộn bên trong; App chỉ nhớ
+  // vị trí cuộn để khôi phục khi xoay qua breakpoint desktop/mobile.
+  const sheetScrollTopRef = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -122,6 +166,16 @@ export default function App() {
     setIsDesktop(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const conn = (navigator as Navigator & {
+      connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (!conn?.addEventListener) return;
+    const onChange = () => setAutoLowPower(detectLowPower());
+    conn.addEventListener('change', onChange);
+    return () => conn.removeEventListener('change', onChange);
   }, []);
 
   const selectedProvince = selectedProvinceId ? PROVINCE_BY_ID[selectedProvinceId] : null;
@@ -198,6 +252,46 @@ export default function App() {
 
   const { rainMode, setRainMode, rainState, refresh: refreshRain } = useRainMonitor(rainCenter, rainScopeLabel);
 
+  // Mất mạng: mưa "live" cũ chuyển xám Thiếu dữ liệu, xóa mọi số mưa —
+  // không bịa mưa, không hiện như an toàn (VIỆC 7.2). Mưa MÔ PHỎNG do
+  // giáo viên chủ động chọn vẫn giữ, vì đã ghi rõ là mô phỏng.
+  const displayRainState: RainAlertState = useMemo(() => {
+    if (isOnline || rainState.source !== 'live') return rainState;
+    return {
+      ...rainState,
+      level: 'UNKNOWN',
+      source: 'unavailable',
+      loading: false,
+      error: 'Mất mạng — chưa lấy được dữ liệu mưa.',
+      localRainMmH: null,
+      nearbyMaxMmH: null,
+      nearbyDirection: null,
+      nearbyPoints: [],
+      temperatureC: null,
+      headline: 'Thiếu dữ liệu mưa (mất mạng)',
+      advice:
+        'Chưa rõ không có nghĩa là an toàn. Đang xem sơ đồ và danh sách vùng mô phỏng; nghe bản tin chính thức.',
+      updatedAtMs: null,
+    };
+  }, [isOnline, rainState]);
+
+  // Online/offline toàn cục: mạng trở lại tự làm mới mưa, giữ nguyên
+  // tỉnh/dự đoán/mức cảnh báo đang giữ (không tải lại trang).
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      refreshRain();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    setIsOnline(navigator.onLine);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [refreshRain]);
+
   const nearestRiskMeta = useMemo(() => {
     if (alert.zone) {
       return zoneBundle.all.find((z) => z.id === alert.zone!.id) ?? null;
@@ -209,7 +303,7 @@ export default function App() {
     () =>
       computeSlipRisk({
         baseRisk: nearestRiskMeta?.slipRiskBase ?? 0.55,
-        rainLevel: rainState.level,
+        rainLevel: displayRainState.level,
         slopeDeg: sensors.sensor.slopeDeg,
         accelerationPeak: sensors.sensor.accelerationPeak,
         distanceToZoneM: alert.distanceM,
@@ -217,7 +311,7 @@ export default function App() {
       }),
     [
       nearestRiskMeta?.slipRiskBase,
-      rainState.level,
+      displayRainState.level,
       sensors.sensor.slopeDeg,
       sensors.sensor.accelerationPeak,
       alert.distanceM,
@@ -305,24 +399,26 @@ export default function App() {
     setPositionMode('none');
   }, [gps, sim, sensors, resetAll]);
 
-  // Stop vibration & tracking cleanly when hidden
+  // Ẩn tab/khóa màn hình: dừng rung và TẠM DỪNG mô phỏng để điểm mô phỏng
+  // không tự chạy tiếp khi học sinh không nhìn thấy. SimMover nằm trong
+  // useSimulation (ngoài phạm vi sửa lần này) nên App tạm dừng qua
+  // sim.togglePause(); quay lại học sinh tự bấm "Tiếp tục", không tự chạy.
   useEffect(() => {
-    const onHidden = () => {
-      if (document.visibilityState === 'hidden') {
-        stopVibration();
-      }
-    };
-    const onPageHide = () => {
+    const pauseWhenHidden = () => {
       stopVibration();
+      if (sim.active && !sim.paused) sim.togglePause();
+    };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') pauseWhenHidden();
     };
     document.addEventListener('visibilitychange', onHidden);
-    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pagehide', pauseWhenHidden);
     return () => {
       document.removeEventListener('visibilitychange', onHidden);
-      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pagehide', pauseWhenHidden);
       stopVibration();
     };
-  }, []);
+  }, [sim.active, sim.paused, sim.togglePause]);
 
   // Open province directly in OFF mode (NO auto-opening GPS consent modal!)
   const handleOpenProvince = useCallback(
@@ -333,7 +429,10 @@ export default function App() {
         setRainNearMeOptIn(false);
         setLockedPrediction(null);
         setSheetDetent('collapsed');
+        setZoneViewed(false);
       }
+      setActiveStep(null);
+      setPickerStepHint(null);
       setSelectedProvinceId(id);
       setGpsConsentOpen(false);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
@@ -343,6 +442,8 @@ export default function App() {
 
   const handleBackToPicker = useCallback(() => {
     stopAll();
+    // Dự đoán đã khóa GIỮ NGUYÊN: chọn lại cùng tỉnh là xem tiếp được.
+    setActiveStep(1);
     setSelectedProvinceId(null);
     setGpsConsentOpen(false);
     setActiveAssignment(null);
@@ -350,21 +451,47 @@ export default function App() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   }, [stopAll]);
 
+  // Cổng dự đoán: chưa khóa thì không chạy mô phỏng/demo bằng bất kỳ
+  // đường nào (nút trong SimulationControls, CTA sheet thu gọn, modal GPS).
+  const guardPredictionLocked = useCallback((): boolean => {
+    if (lockedPrediction) return true;
+    setActiveStep(3);
+    setSheetDetent('half');
+    setSentToast('Khóa dự đoán trước khi chạy mô phỏng/demo.');
+    window.setTimeout(() => setSentToast(null), 5000);
+    return false;
+  }, [lockedPrediction]);
+
   const handleStartSim = useCallback(() => {
+    if (!guardPredictionLocked()) return;
     gps.stop();
     resetAll();
     clearFamilyEvents();
     setPositionMode('simulation');
     sim.start();
-  }, [gps, resetAll, clearFamilyEvents, sim]);
+  }, [guardPredictionLocked, gps, resetAll, clearFamilyEvents, sim]);
 
   const handleStartDemo2Min = useCallback(() => {
+    if (!guardPredictionLocked()) return;
     gps.stop();
     resetAll();
     clearFamilyEvents();
     setPositionMode('simulation');
     sim.startDemo2Min();
-  }, [gps, resetAll, clearFamilyEvents, sim]);
+  }, [guardPredictionLocked, gps, resetAll, clearFamilyEvents, sim]);
+
+  // Lượt mới CÙNG tỉnh, đồng bộ trong một handler: dừng mọi phiên, xóa
+  // mức/thẻ gia đình và xóa dự đoán cùng lúc — không có khoảnh khắc nào
+  // cổng mở trong khi đáp án cũ còn hiện để khóa lại theo đáp án.
+  const handleResetRound = useCallback(() => {
+    stopAll();
+    clearFamilyEvents();
+    setLockedPrediction(null);
+    setRoundId((r) => r + 1);
+    setActiveStep(3);
+    setSentToast('Đã bắt đầu lượt mới cùng tỉnh — khóa dự đoán mới trước khi chạy lại.');
+    window.setTimeout(() => setSentToast(null), 5000);
+  }, [stopAll, clearFamilyEvents]);
 
   const handleRequestGps = useCallback(() => {
     setGpsConsentOpen(true);
@@ -434,23 +561,166 @@ export default function App() {
     return provinceAssignments.find((a) => a.id === nearestRiskMeta.assignmentId) ?? null;
   }, [nearestRiskMeta, alert.inside, alert.level, alert.distanceM, provinceAssignments]);
 
+  const predictionLocked = lockedPrediction !== null;
+  // Ẩn mức/hành động tới khi khóa dự đoán để không lộ đáp án của lượt
+  // mô phỏng. Ngoại lệ an toàn: GPS thật đang chạy thì không giấu cảnh
+  // báo (mô phỏng/demo đã bị khóa ở trên nên không lộ đáp án qua đường đó).
+  const hideAlertUntilPrediction = !predictionLocked && positionMode !== 'gps';
+
   const predictionGateNode = (
-    <PredictionGate
-      alert={alert}
-      familyEventsCount={familyEvents.length}
-      bothOptIn={studentOptIn && familyOptIn}
-      prediction={lockedPrediction}
-      onLockPrediction={setLockedPrediction}
-      onResetPrediction={() => setLockedPrediction(null)}
-    />
+    <div className="space-y-2">
+      <PredictionGate
+        key={roundId}
+        alert={alert}
+        familyEventsCount={familyEvents.length}
+        bothOptIn={studentOptIn && familyOptIn}
+        prediction={lockedPrediction}
+        onLockPrediction={setLockedPrediction}
+        onResetPrediction={handleResetRound}
+      />
+      {predictionLocked && (
+        <button
+          type="button"
+          onClick={handleResetRound}
+          className="min-h-[44px] min-w-[44px] w-full cursor-pointer break-words rounded-lg border border-[#9a3412] bg-white px-3 py-2 text-xs font-bold leading-tight text-[#9a3412] hover:bg-[#fff7ed] sm:text-sm"
+        >
+          Lượt mới cùng tỉnh (dừng mô phỏng, xóa thẻ, khóa dự đoán lại)
+        </button>
+      )}
+    </div>
   );
 
   const activeSessionProvinceName =
     positionMode !== 'none' && selectedProvince ? selectedProvince.name : null;
 
-  const cycleDetent = () => {
-    setSheetDetent((d) => (d === 'collapsed' ? 'half' : d === 'half' ? 'full' : 'collapsed'));
-  };
+  // ---- VIỆC 6: dải bước 1-5 (thường trực trong shell, không giấu modal) ----
+  const completedSteps: boolean[] = [
+    selectedProvince !== null,
+    zoneViewed || lockedPrediction !== null || positionMode !== 'none',
+    lockedPrediction !== null,
+    positionMode !== 'none',
+    familyEvents.length > 0,
+  ];
+  const derivedStep = (completedSteps.findIndex((done) => !done) + 1 || 5) as LessonStep;
+  const currentStep: LessonStep = activeStep ?? derivedStep;
+  const prevDerivedStepRef = useRef(derivedStep);
+  useEffect(() => {
+    // Tiến triển thật (khóa dự đoán, bắt đầu mô phỏng...) thì dải bước tự
+    // nhảy theo, kể cả khi đang xem lại bước trước.
+    if (derivedStep > prevDerivedStepRef.current) setActiveStep(null);
+    prevDerivedStepRef.current = derivedStep;
+  }, [derivedStep]);
+
+  const scrollToAnchor = useCallback(
+    (id: string) => {
+      const reduced =
+        lowPower || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Chờ sheet mở (transition 220ms) rồi mới cuộn tới neo.
+      window.setTimeout(
+        () => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const container = el.closest('[data-sheet-content="true"]') as HTMLElement | null;
+          if (container) {
+            const top =
+              el.getBoundingClientRect().top -
+              container.getBoundingClientRect().top +
+              container.scrollTop -
+              8;
+            container.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+          } else {
+            el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          }
+          el.focus({ preventScroll: true });
+        },
+        reduced ? 0 : 260
+      );
+    },
+    [lowPower]
+  );
+
+  const handleSelectStep = useCallback(
+    (step: LessonStep) => {
+      if (!selectedProvince) {
+        if (step !== 1) {
+          setPickerStepHint(`Chọn tỉnh trước (bước 1) rồi mới tới bước ${step}.`);
+        }
+        setActiveStep(1);
+        return;
+      }
+      setActiveStep(step);
+      if (step === 1) {
+        handleBackToPicker();
+        return;
+      }
+      if (step === 2) {
+        // Xem vùng trên bản đồ chi tiết: thu sheet để bản đồ hiện tối đa.
+        setZoneViewed(true);
+        if (!isDesktop) setSheetDetent('collapsed');
+        else window.scrollTo({ top: 0, behavior: lowPower ? 'auto' : 'smooth' });
+        return;
+      }
+      if (!isDesktop) setSheetDetent('half');
+      // Bước 3 (khóa dự đoán) và 4 (mô phỏng/GPS) cùng neo điều khiển;
+      // bấm bước trước chỉ cuộn xem lại, không xóa dự đoán đã khóa.
+      scrollToAnchor(step === 5 ? 'lesson-anchor-family' : 'lesson-anchor-sim');
+    },
+    [selectedProvince, handleBackToPicker, isDesktop, lowPower, scrollToAnchor]
+  );
+
+  const handleTileStatusChange = useCallback((status: TileStatus) => {
+    setTileDegraded(status === 'degraded');
+  }, []);
+
+  const handleRetryConnection = useCallback(() => {
+    refreshRain();
+    window.dispatchEvent(new Event('greenmap:retry-tiles'));
+  }, [refreshRain]);
+
+  const showFallbackPanel = !isOnline || tileDegraded;
+
+  // Đo chiều cao sheet thật -> --sheet-h để attribution/legend luôn nằm
+  // trên sheet khi xoay màn hoặc chữ 150% (không mốc cứng px).
+  useEffect(() => {
+    const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+    const shell = shellRef.current;
+    if (!sheet || !shell || typeof ResizeObserver === 'undefined') return;
+    const apply = () => {
+      shell.style.setProperty('--sheet-h', `${Math.round(sheet.getBoundingClientRect().height)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(sheet);
+    return () => ro.disconnect();
+  }, [isDesktop, selectedProvinceId, sheetDetent]);
+
+  // Xoay qua breakpoint desktop<->mobile: khôi phục vị trí cuộn của sheet.
+  const prevIsDesktopRef = useRef(isDesktop);
+  useEffect(() => {
+    const flipped = prevIsDesktopRef.current !== isDesktop;
+    prevIsDesktopRef.current = isDesktop;
+    if (flipped && !isDesktop && sheetDetent !== 'collapsed') {
+      const top = sheetScrollTopRef.current;
+      if (top > 0) {
+        window.setTimeout(() => {
+          const container = document.querySelector('[data-sheet-content="true"]');
+          if (container) container.scrollTop = top;
+        }, 60);
+      }
+    }
+  }, [isDesktop, sheetDetent]);
+
+  // Nhớ vị trí cuộn trong sheet mới (vùng cuộn nằm trong MobileBottomSheet).
+  useEffect(() => {
+    if (isDesktop || !selectedProvinceId) return;
+    const container = document.querySelector('[data-sheet-content="true"]');
+    if (!container) return;
+    const onScroll = () => {
+      sheetScrollTopRef.current = container.scrollTop;
+    };
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => container.removeEventListener('scroll', onScroll);
+  }, [isDesktop, selectedProvinceId]);
 
   const renderAssignmentCards = (compact?: boolean) =>
     provinceAssignments.map((assign) => {
@@ -485,7 +755,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleMarkAssigned(assign.id)}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#0f766e] bg-white px-3.5 text-xs font-bold text-[#0f766e] hover:bg-teal-50 sm:text-sm"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#0f766e] bg-white px-3.5 text-xs font-bold text-[#0f766e] hover:bg-teal-50 sm:text-sm"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 Đánh dấu giao bài (mô phỏng)
@@ -494,7 +764,7 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveAssignment(assign)}
                 style={{ backgroundColor: accent }}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-bold text-white hover:brightness-95 sm:text-sm"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white hover:brightness-95 sm:text-sm"
               >
                 <Gamepad2 className="h-4 w-4" aria-hidden="true" />
                 {prog?.completed ? 'Chơi lại tình huống' : 'Chơi tình huống'}
@@ -509,33 +779,219 @@ export default function App() {
   const levelChip = LEVEL_CHIP_COPY[alert.level];
   const distChip = getDistanceBandChip(alert.distanceM, alert.inside);
   const dirChip = DIRECTION_CHIPS[alert.directionStatus];
-  const primarySheetAction =
-    alert.level === 'DANGER_STOP' && alert.inside
-      ? DANGER_INSIDE_PRIMARY_ACTION
-      : alert.directionStatus === 'away' && isUrgentAlert
-        ? 'Tiếp tục đi ra xa'
-        : levelChip.primaryAction;
-  const sensorChipLabel =
-    positionMode === 'simulation'
-      ? SENSOR_CHIPS.sim.label
-      : positionMode === 'gps'
-        ? alert.level === 'UNKNOWN_GRAY'
-          ? SENSOR_CHIPS.gpsLost.label
-          : SENSOR_CHIPS.gpsOk.label
-        : SENSOR_CHIPS.gpsOff.label;
+
+  const goToPredictionGate = () => {
+    setActiveStep(3);
+    if (!isDesktop) setSheetDetent('half');
+    scrollToAnchor('lesson-anchor-sim');
+  };
+
+  // AlertPanel dùng chung desktop + sheet mobile; chưa khóa dự đoán thì
+  // thay bằng thẻ khóa, không hiện mức/hành động (trừ GPS thật, xem trên).
+  const alertPanelNode = hideAlertUntilPrediction ? (
+    <section
+      aria-label="Mức cảnh báo đang ẩn tới khi khóa dự đoán"
+      data-testid="alert-panel-prediction-locked"
+      className="rounded-xl border-2 border-dashed border-slate-400 bg-slate-100 p-4 text-slate-900"
+    >
+      <p className="break-words text-base font-extrabold leading-tight">
+        Bước 3: Khóa dự đoán trước
+      </p>
+      <p className="mt-1 break-words text-sm leading-snug">
+        Mức cảnh báo và hành động đang ẩn để không lộ đáp án. Khóa dự đoán
+        rồi mới chạy mô phỏng/demo và xem kết quả đối chiếu.
+      </p>
+      <button
+        type="button"
+        onClick={goToPredictionGate}
+        className="mt-3 min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold leading-tight text-white hover:bg-slate-800"
+      >
+        Tới phần khóa dự đoán
+      </button>
+    </section>
+  ) : (
+    <AlertPanel alert={alert} positionMode={positionMode} />
+  );
+
+  // Header dính của MobileBottomSheet: thu gọn dùng CollapsedAlertSummary
+  // (chưa khóa dự đoán thì bản ẩn mức + CTA khóa dự đoán, thay quick-actions
+  // cũ); mở vừa/rộng chỉ một dòng tóm tắt để chừa chỗ cho nội dung.
+  const sheetHeaderNode =
+    sheetDetent === 'collapsed' ? (
+      hideAlertUntilPrediction ? (
+        <div className="space-y-1 px-3 pb-1.5 pt-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="inline-flex items-center gap-1 break-words rounded bg-slate-900 px-1.5 py-0.5 text-xs font-extrabold leading-tight text-white">
+              Bước 3 · Khóa dự đoán
+            </span>
+            <span className="ml-auto">
+              <VibrationToggle compact />
+            </span>
+          </div>
+          <p className="break-words text-[clamp(1.125rem,5.5vw,1.25rem)] font-extrabold leading-tight text-slate-950">
+            Mức cảnh báo đang ẩn
+          </p>
+          <div className="flex items-stretch gap-2 [@media(max-height:460px)]:hidden">
+            <p className="flex flex-wrap content-center items-center break-words text-xs font-bold leading-tight text-slate-700">
+              Khóa dự đoán rồi mới chạy mô phỏng
+            </p>
+            <button
+              type="button"
+              onClick={goToPredictionGate}
+              className="min-h-[52px] min-w-[44px] flex-1 cursor-pointer break-words rounded-lg bg-slate-900 px-3 text-sm font-bold leading-tight text-white hover:bg-slate-800"
+            >
+              Khóa dự đoán
+            </button>
+          </div>
+        </div>
+      ) : (
+        <CollapsedAlertSummary
+          alert={alert}
+          positionMode={positionMode}
+          primaryCta={
+            sim.active
+              ? {
+                  label: sim.paused ? 'Tiếp tục mô phỏng' : 'Dừng mô phỏng',
+                  onClick: sim.togglePause,
+                }
+              : positionMode === 'gps'
+                ? undefined
+                : { label: 'Chạy mô phỏng', onClick: handleStartSim }
+          }
+        />
+      )
+    ) : (
+      <div className="flex min-h-[44px] min-w-[44px] items-center justify-between gap-2 border-b border-slate-200 px-3 pb-1 pt-5">
+        <p className="min-w-0 break-words text-sm font-extrabold leading-tight text-slate-900">
+          {hideAlertUntilPrediction
+            ? 'Bước 3: Khóa dự đoán trước khi xem mức cảnh báo'
+            : `${levelChip.chip} · ${distChip.chip} · ${dirChip.label}`}
+        </p>
+        {sheetDetent === 'full' ? (
+          <ChevronDown className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+        ) : (
+          <ChevronUp className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+        )}
+      </div>
+    );
+
+  // Panel dự phòng offline/tile lỗi (VIỆC 7.2): xám Thiếu dữ liệu, sơ đồ +
+  // danh sách vùng + Thử lại; không bịa mưa, không hiện như an toàn.
+  const renderFallbackPanel = (testId: string) =>
+    showFallbackPanel ? (
+    <div
+      role="status"
+      data-testid={testId}
+      className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-slate-500 bg-slate-200 px-3 py-2 text-sm text-slate-900"
+    >
+      <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
+        <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="break-words">
+          {!isOnline
+            ? 'Mất mạng — Thiếu dữ liệu mưa. Sơ đồ và danh sách vùng MÔ PHỎNG vẫn xem được; chưa rõ không có nghĩa là an toàn.'
+            : 'Bản đồ nền lỗi — đang xem sơ đồ vùng MÔ PHỎNG; chưa rõ không có nghĩa là an toàn.'}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-wrap gap-1.5">
+        {selectedProvince && (
+          <button
+            type="button"
+            onClick={() => {
+              setZoneViewed(true);
+              if (!isDesktop) setSheetDetent('half');
+              scrollToAnchor('lesson-anchor-zones');
+            }}
+            className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg border border-slate-700 bg-white px-3 text-sm font-bold text-slate-900"
+          >
+            Danh sách vùng
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleRetryConnection}
+          className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg bg-slate-900 px-3 text-sm font-bold text-white"
+        >
+          Thử lại
+        </button>
+      </span>
+    </div>
+  ) : null;
+
+  const lowPowerToggleNode = (
+    <button
+      type="button"
+      aria-pressed={lowPower}
+      title="Tắt demo 3D và hiệu ứng nặng cho máy yếu/mạng yếu (saveData tự bật)"
+      onClick={() => setLowPowerOverride(!lowPower)}
+      className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${
+        lowPower
+          ? 'border-[#0f766e] bg-[#ecfdf5] text-[#064e3b]'
+          : 'border-[#d6c2a1] bg-[#fffdf7] text-[#4a2c14] hover:bg-white'
+      }`}
+    >
+      <Leaf className="h-4 w-4" aria-hidden="true" />
+      Tiết kiệm: {lowPower ? 'Bật' : 'Tắt'}
+      {lowPowerOverride === null && autoLowPower ? ' (tự động)' : ''}
+    </button>
+  );
+
+  // Máy yếu/saveData: cổng tắt demo 3D nặng, giữ phần học cốt lõi.
+  const threeGhostNode = lowPower ? (
+    <section
+      aria-label="Demo 3D đã tắt để tiết kiệm máy và mạng"
+      className="rounded-2xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-800"
+    >
+      <p className="font-bold">Đã tắt demo 3D để tiết kiệm máy/mạng.</p>
+      <p className="mt-1">
+        Bản đồ, vùng mô phỏng, khóa dự đoán và cảnh báo vẫn dùng bình thường.
+      </p>
+      <button
+        type="button"
+        onClick={() => setLowPowerOverride(false)}
+        className="mt-2 min-h-[44px] min-w-[44px] cursor-pointer rounded-lg border border-slate-600 bg-white px-3 text-sm font-bold text-slate-900"
+      >
+        Bật lại hiệu ứng
+      </button>
+    </section>
+  ) : (
+    <ThreeGhostDemo />
+  );
+
+  const lessonStripNode = (
+    <LessonStepStrip
+      currentStep={selectedProvince ? currentStep : 1}
+      completedSteps={selectedProvince ? completedSteps : [false, false, false, false, false]}
+      onSelectStep={handleSelectStep}
+    />
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#fffaf0] text-[#4a2c14]">
+    <div
+      className={`flex min-h-dvh flex-col bg-[#fffaf0] text-[#4a2c14] ${lowPower ? 'low-power' : ''}`}
+    >
       <SafetyBanner />
 
       {!selectedProvince ? (
-        <ProvincePicker
+        <>
+          <div className="safe-x border-b border-[#e3d3b8] bg-[#fffdf7] py-2">
+            <div className="mx-auto max-w-[1380px]">
+              {lessonStripNode}
+              {pickerStepHint && (
+                <p role="status" className="mt-1.5 text-sm font-semibold text-[#9a3412]">
+                  {pickerStepHint}
+                </p>
+              )}
+              {showFallbackPanel && <div className="mt-2">{renderFallbackPanel('offline-fallback-picker')}</div>}
+            </div>
+          </div>
+          <ProvincePicker
           onOpenProvince={handleOpenProvince}
           onOpenTeacherGuide={() => setTeacherGuideOpen(true)}
           activeSessionProvinceName={activeSessionProvinceName}
           onStopActiveSession={stopAll}
-          assignmentProgress={assignmentProgress}
-        />
+            assignmentProgress={assignmentProgress}
+          />
+        </>
       ) : isDesktop ? (
           /* ========== DESKTOP LAYOUT (>=1024px) ========== */
           <main className="mx-auto w-full max-w-[1380px] space-y-4 px-6 py-5">
@@ -544,14 +1000,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleBackToPicker}
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0f766e] bg-[#fffdf7] px-3.5 text-sm font-bold text-[#0f766e] hover:bg-teal-50"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0f766e] bg-[#fffdf7] px-3.5 text-sm font-bold text-[#0f766e] hover:bg-teal-50"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Bản đồ Việt Nam
                 </button>
                 <GreenMapLogo compact />
                 <div className="min-w-0">
-                  <h1 className="truncate text-xl font-extrabold leading-snug" style={{ color: accent }}>
+                  <h1 className="break-words text-xl font-extrabold leading-snug" style={{ color: accent }}>
                     {selectedProvince.name} — Mô phỏng sạt lở, mưa &amp; game tình huống
                   </h1>
                   <p className="text-xs leading-snug text-[#6b4423]">{selectedProvince.localNote}</p>
@@ -562,7 +1018,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setTeacherGuideOpen(true)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f766e] bg-[#fffdf7] px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f766e] bg-[#fffdf7] px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   Góc giáo viên
@@ -571,7 +1027,7 @@ export default function App() {
                   type="button"
                   onClick={() => setMuted((m) => !m)}
                   aria-label={muted ? 'Bật âm thanh cảnh báo' : 'Tắt âm thanh cảnh báo'}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white"
                 >
                   {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
                   {muted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật'}
@@ -579,23 +1035,29 @@ export default function App() {
                 <button
                   type="button"
                   disabled={!vibrationSupported}
-                  onClick={() => setVibrationEnabled((v) => !v)}
+                  onClick={toggleVibration}
                   title={vibrationSupported ? 'Bật/tắt rung cảnh báo trên điện thoại hỗ trợ' : 'Thiết bị này không hỗ trợ rung trình duyệt'}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Smartphone className="h-4 w-4" aria-hidden="true" />
                   {vibrationSupported ? (vibrationEnabled ? 'Rung: Bật' : 'Rung: Tắt') : 'Rung: Không hỗ trợ'}
                 </button>
+                {lowPowerToggleNode}
                 <button
                   type="button"
                   onClick={handleRequestGps}
                   style={{ backgroundColor: accent }}
-                  className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-xs font-bold text-white hover:brightness-95"
+                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg px-3.5 text-xs font-bold text-white hover:brightness-95"
                 >
                   Cảm biến &amp; GPS
                 </button>
               </div>
             </div>
+
+            <div className="rounded-xl border border-slate-300 bg-white/70 p-1.5">
+              {lessonStripNode}
+            </div>
+            {renderFallbackPanel('offline-fallback-desktop')}
 
             {sentToast && (
               <div className="flex items-center gap-2 rounded-xl border border-[#0f766e] bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-950" role="status">
@@ -605,7 +1067,7 @@ export default function App() {
             )}
 
             <RainAlertBanner
-              rainState={rainState}
+              rainState={displayRainState}
               rainMode={rainMode}
               rainNearMeOptIn={rainNearMeOptIn}
               isRealGpsActive={isRealGpsActive}
@@ -634,7 +1096,7 @@ export default function App() {
                   type="button"
                   onClick={() => setActiveAssignment(nearRecurringAssignment)}
                   style={{ backgroundColor: accent }}
-                  className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white hover:brightness-95"
+                  className="min-h-[44px] min-w-[44px] cursor-pointer whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white hover:brightness-95"
                 >
                   Chơi tình huống ngay
                 </button>
@@ -648,6 +1110,7 @@ export default function App() {
                     province={selectedProvince}
                     focusPos={currentFix?.pos ?? null}
                     onMapClick={handleMapClick}
+                    onTileStatusChange={handleTileStatusChange}
                   >
                     {(map) => (
                       <>
@@ -661,8 +1124,8 @@ export default function App() {
                         <SafeLandmarksLayer
                           map={map}
                           landmarks={safeLandmarks}
-                          nearbyRainPoints={rainState.nearbyPoints}
-                          rainLevel={rainState.level}
+                          nearbyRainPoints={displayRainState.nearbyPoints}
+                          rainLevel={displayRainState.level}
                         />
                         <StudentMarker
                           map={map}
@@ -679,7 +1142,8 @@ export default function App() {
                 </MapErrorBoundary>
 
                 {renderAssignmentCards(false)}
-                <ThreeGhostDemo />
+                {threeGhostNode}
+                <div id="lesson-anchor-zones" tabIndex={-1} className="scroll-mt-2 outline-none" />
                 <RiskZoneList
                   province={selectedProvince}
                   validActive={zoneBundle.validActive}
@@ -688,7 +1152,7 @@ export default function App() {
               </div>
 
               <div className="col-span-5 space-y-4 xl:col-span-4">
-                <AlertPanel alert={alert} positionMode={positionMode} />
+                {alertPanelNode}
 
                 <SlipSensorCard
                   sensor={sensors.sensor}
@@ -699,6 +1163,8 @@ export default function App() {
                   onChangeSimulatedSlope={sensors.setSimulatedSlope}
                   onTriggerShake={sensors.triggerSimulatedShake}
                 />
+
+                <div id="lesson-anchor-sim" tabIndex={-1} className="scroll-mt-2 outline-none" />
 
                 <SimulationControls
                   positionMode={positionMode}
@@ -711,6 +1177,7 @@ export default function App() {
                   simAccuracyM={sim.accuracyM}
                   demoAutoActive={sim.demoAutoActive}
                   predictionGate={predictionGateNode}
+                  predictionLocked={predictionLocked}
                   onStartSim={handleStartSim}
                   onStartDemo2Min={handleStartDemo2Min}
                   onTogglePauseSim={sim.togglePause}
@@ -724,6 +1191,8 @@ export default function App() {
                   onChangeAccuracy={sim.changeAccuracy}
                   onRequestGps={handleRequestGps}
                 />
+
+                <div id="lesson-anchor-family" tabIndex={-1} className="scroll-mt-2 outline-none" />
 
                 <FamilyCard
                   events={familyEvents}
@@ -747,7 +1216,7 @@ export default function App() {
                   href="https://vndms.dmptc.gov.vn/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold underline hover:text-[#4a2c14]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 px-2 font-semibold underline hover:text-[#4a2c14]"
                 >
                   VNDMS <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
@@ -755,7 +1224,7 @@ export default function App() {
                   href="https://nchmf.gov.vn/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold underline hover:text-[#4a2c14]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 px-2 font-semibold underline hover:text-[#4a2c14]"
                 >
                   KTTV Quốc gia <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
@@ -765,19 +1234,50 @@ export default function App() {
           </main>
         ) : (
           /* ========== MOBILE APP-SHELL (<1024px) with 3-detent Bottom Sheet ========== */
-          <main className="mobile-app-shell relative flex w-full flex-1 flex-col">
-            {/* Compact floating header chip over full-screen map */}
-            <div className="pointer-events-none absolute inset-x-2 top-2 z-[850] flex items-center justify-between gap-2">
+          <main
+            ref={shellRef}
+            className="mobile-app-shell relative flex w-full flex-1 flex-col"
+          >
+            {/* Header nổi + dải bước 1-5 thường trực (VIỆC 6); xoay ngang
+                dải bước lên cùng hàng, dọc nằm hàng dưới. Safe-area 4 phía. */}
+            <div className="mobile-shell-topbar pointer-events-none absolute inset-x-0 top-0 z-[850] flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleBackToPicker}
-                aria-label="Quay về bản đồ Việt Nam"
-                className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-3 text-xs font-bold text-[#0f766e] shadow-md backdrop-blur-xs"
+                aria-label="Quay về bản đồ Việt Nam chọn tỉnh"
+                className="pointer-events-auto inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-3 text-sm font-bold text-[#0f766e] shadow-md"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>{selectedProvince.name}</span>
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="break-words">{selectedProvince.name}</span>
               </button>
-              <div className="pointer-events-auto flex items-center gap-1.5">
+              <div className="lesson-strip-wrap pointer-events-auto order-3 w-full min-w-0 rounded-xl border border-slate-300 bg-white/95 p-1 shadow-md">
+                {lessonStripNode}
+              </div>
+              {showFallbackPanel && (
+                <div className="pointer-events-auto order-4 w-full">
+                  {renderFallbackPanel('offline-fallback-topbar')}
+                </div>
+              )}
+              <div className="pointer-events-auto order-2 ml-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!vibrationSupported}
+                  aria-pressed={vibrationEnabled}
+                  onClick={toggleVibration}
+                  aria-label={
+                    vibrationSupported
+                      ? `Rung cảnh báo: ${vibrationEnabled ? 'Bật' : 'Tắt'} — bấm để ${vibrationEnabled ? 'tắt' : 'bật'}`
+                      : 'Thiết bị không hỗ trợ rung'
+                  }
+                  title={vibrationSupported ? 'Bật/tắt rung cảnh báo' : 'Thiết bị không hỗ trợ rung'}
+                  className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border shadow-md disabled:cursor-not-allowed disabled:opacity-50 ${
+                    vibrationEnabled && vibrationSupported
+                      ? 'border-[#0f766e] bg-[#ecfdf5] text-[#064e3b]'
+                      : 'border-slate-300 bg-white/95 text-[#4a2c14]'
+                  }`}
+                >
+                  <Smartphone className="h-4 w-4" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
@@ -790,7 +1290,7 @@ export default function App() {
                   type="button"
                   onClick={handleRequestGps}
                   style={{ backgroundColor: accent }}
-                  className="min-h-[44px] cursor-pointer rounded-xl px-3 text-xs font-bold text-white shadow-md"
+                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-xl px-3 text-xs font-bold text-white shadow-md"
                 >
                   GPS
                 </button>
@@ -804,6 +1304,7 @@ export default function App() {
                   province={selectedProvince}
                   focusPos={currentFix?.pos ?? null}
                   onMapClick={handleMapClick}
+                  onTileStatusChange={handleTileStatusChange}
                 >
                   {(map) => (
                     <>
@@ -817,8 +1318,8 @@ export default function App() {
                       <SafeLandmarksLayer
                         map={map}
                         landmarks={safeLandmarks}
-                        nearbyRainPoints={rainState.nearbyPoints}
-                        rainLevel={rainState.level}
+                        nearbyRainPoints={displayRainState.nearbyPoints}
+                        rainLevel={displayRainState.level}
                       />
                       <StudentMarker
                         map={map}
@@ -835,189 +1336,116 @@ export default function App() {
               </MapErrorBoundary>
             </div>
 
-            {/* 3-detent Bottom Sheet (collapsed <=25%, half 58%, full 86%) */}
-            <section
-              aria-label="Bảng điều khiển và bài tập"
-              data-testid="mobile-bottom-sheet"
-              data-detent={sheetDetent}
-              className={`bottom-sheet safe-bottom ${
-                sheetDetent === 'full'
-                  ? 'h-[86dvh]'
-                  : sheetDetent === 'half'
-                    ? 'h-[58dvh]'
-                    : 'bottom-sheet-collapsed'
-              }`}
+            {/* Bottom sheet 3 nấc (MobileBottomSheet từ AlertPanel):
+                thu gọn min(152px,25dvh), mở vừa 52dvh, mở rộng 86dvh;
+                kéo bằng Pointer Events, header dính luôn hiện. Nội dung
+                giữ mounted khi thu gọn (không mất bản nháp dự đoán) nhưng
+                inert để không Tab vào phần đang ẩn; demo 3D nặng chỉ
+                mount khi mở sheet. */}
+            <MobileBottomSheet
+              detent={sheetDetent}
+              onDetentChange={setSheetDetent}
+              header={sheetHeaderNode}
+              className="bottom-sheet"
             >
-              {/* Handle + locked 3-row collapsed summary (<=28 static words, all 4 items visible without scroll) */}
-              <button
-                type="button"
-                onClick={cycleDetent}
-                aria-expanded={sheetDetent !== 'collapsed'}
-                aria-label="Mở rộng hoặc thu gọn bảng thông tin"
-                className="flex w-full shrink-0 cursor-pointer flex-col items-stretch gap-1 border-b border-slate-200 px-3 pb-1.5 pt-1.5 text-left"
-              >
-                <span className="mx-auto h-1 w-9 rounded-full bg-slate-300" aria-hidden="true" />
-                {sheetDetent === 'collapsed' ? (
-                  <div className="space-y-1">
-                    {/* Row 1: [Mức] [Khoảng cách] [Hướng] */}
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[11px] font-extrabold leading-tight text-white">
-                        {levelChip.chip}
-                      </span>
-                      <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold leading-tight tabular-nums text-slate-900">
-                        {distChip.chip}
-                      </span>
-                      <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-slate-900">
-                        {dirChip.label}
-                      </span>
-                    </div>
-                    {/* Row 2: Big primary action + "Sau đó:" */}
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-base font-extrabold leading-tight text-slate-950">
-                        {primarySheetAction}
-                      </span>
-                      {levelChip.afterAction && (
-                        <span className="shrink-0 text-[11px] font-bold text-slate-700">
-                          Sau đó: {levelChip.afterAction}
-                        </span>
-                      )}
-                    </div>
-                    {/* Row 3: [Vùng mô phỏng] [Cảm biến] [Chưa gửi thật] */}
-                    <div className="bottom-sheet-meta-row flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-600">
-                      <span className="flex flex-wrap items-center gap-1">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{SOURCE_CHIPS.simZone.label}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{sensorChipLabel}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{FAMILY_CHIPS.notSent.label}</span>
-                      </span>
-                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex w-full items-center justify-between gap-2 py-0.5">
-                    <p className="truncate text-sm font-extrabold text-slate-900">
-                      {levelChip.chip} · {distChip.chip} · {dirChip.label}
-                    </p>
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
-                      {sheetDetent === 'full' ? (
-                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </span>
+              <div inert={sheetDetent === 'collapsed'} className="space-y-3 px-3 py-3">
+                {renderFallbackPanel('offline-fallback-desktop')}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <VibrationToggle />
+                  {lowPowerToggleNode}
+                </div>
+                {sentToast && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#0f766e] bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-950" role="status">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{sentToast}</span>
                   </div>
                 )}
-              </button>
 
-              {/* Quick actions hidden in collapsed while urgent? Wait: keep compact 2 buttons in portrait only */}
-              {sheetDetent === 'collapsed' ? (
-                <div className="bottom-sheet-quick-actions flex items-center gap-2 px-3 py-1.5">
-                  <button
-                    type="button"
-                    onClick={handleStartSim}
-                    className="min-h-[38px] flex-1 cursor-pointer rounded-lg bg-slate-900 px-2.5 text-xs font-bold text-white"
-                  >
-                    Mô phỏng
-                  </button>
-                  {provinceAssignments[0] && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveAssignment(provinceAssignments[0])}
-                      style={{ backgroundColor: accent }}
-                      className="inline-flex min-h-[38px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-bold text-white"
-                    >
-                      <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Tình huống</span>
-                    </button>
-                  )}
+                {alertPanelNode}
+
+                <RainAlertBanner
+                  rainState={displayRainState}
+                  rainMode={rainMode}
+                  rainNearMeOptIn={rainNearMeOptIn}
+                  isRealGpsActive={isRealGpsActive}
+                  isUrgentAlert={isUrgentAlert}
+                  onToggleNearMeOptIn={setRainNearMeOptIn}
+                  onChangeRainMode={setRainMode}
+                  onRefresh={refreshRain}
+                />
+
+                {renderAssignmentCards(true)}
+
+                <SlipSensorCard
+                  sensor={sensors.sensor}
+                  slipRisk={slipRisk}
+                  isUrgentAlert={isUrgentAlert}
+                  onRequestSensor={() => void sensors.requestPermission()}
+                  onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
+                  onChangeSimulatedSlope={sensors.setSimulatedSlope}
+                  onTriggerShake={sensors.triggerSimulatedShake}
+                />
+
+                <div id="lesson-anchor-sim" tabIndex={-1} className="scroll-mt-2 outline-none" />
+
+                <SimulationControls
+                  positionMode={positionMode}
+                  gpsState={gps.gpsState}
+                  gpsError={gps.errorMessage}
+                  simActive={sim.active}
+                  simPaused={sim.paused}
+                  simDirectionMode={sim.directionMode}
+                  simSpeedMps={sim.speedMps}
+                  simAccuracyM={sim.accuracyM}
+                  demoAutoActive={sim.demoAutoActive}
+                  predictionGate={predictionGateNode}
+                  predictionLocked={predictionLocked}
+                  onStartSim={handleStartSim}
+                  onStartDemo2Min={handleStartDemo2Min}
+                  onTogglePauseSim={sim.togglePause}
+                  onResetSim={sim.resetPosition}
+                  onStopAll={stopAll}
+                  onHeadToward={() => sim.headToward()}
+                  onHeadAway={() => sim.headAway()}
+                  onHeadLateral={() => sim.headLateral()}
+                  onTurnBy={sim.turnBy}
+                  onChangeSpeed={sim.changeSpeed}
+                  onChangeAccuracy={sim.changeAccuracy}
+                  onRequestGps={handleRequestGps}
+                />
+
+                {sheetDetent !== 'collapsed' && threeGhostNode}
+
+                <div id="lesson-anchor-family" tabIndex={-1} className="scroll-mt-2 outline-none" />
+
+                <FamilyCard
+                  events={familyEvents}
+                  alert={alert}
+                  studentOptIn={studentOptIn}
+                  familyOptIn={familyOptIn}
+                  onToggleStudentOptIn={setStudentOptIn}
+                  onToggleFamilyOptIn={setFamilyOptIn}
+                  onAcknowledgeEvent={acknowledgeEvent}
+                  onClearEvents={clearFamilyEvents}
+                />
+
+                <div id="lesson-anchor-zones" tabIndex={-1} className="scroll-mt-2 outline-none" />
+
+                <RiskZoneList
+                  province={selectedProvince}
+                  validActive={zoneBundle.validActive}
+                  invalidOrExpired={zoneBundle.invalidOrExpired}
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pb-4 pt-3 text-xs text-slate-700">
+                  <span>MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO</span>
+                  <span className="inline-flex gap-3">
+                    <a href="https://vndms.dmptc.gov.vn/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 underline">VNDMS</a>
+                    <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 underline">KTTV</a>
+                  </span>
                 </div>
-              ) : (
-                <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
-                  {sentToast && (
-                    <div className="flex items-center gap-2 rounded-xl border border-[#0f766e] bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-950" role="status">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{sentToast}</span>
-                    </div>
-                  )}
-
-                  <AlertPanel alert={alert} positionMode={positionMode} />
-
-                  <RainAlertBanner
-                    rainState={rainState}
-                    rainMode={rainMode}
-                    rainNearMeOptIn={rainNearMeOptIn}
-                    isRealGpsActive={isRealGpsActive}
-                    isUrgentAlert={isUrgentAlert}
-                    onToggleNearMeOptIn={setRainNearMeOptIn}
-                    onChangeRainMode={setRainMode}
-                    onRefresh={refreshRain}
-                  />
-
-                  {renderAssignmentCards(true)}
-
-                  <SlipSensorCard
-                    sensor={sensors.sensor}
-                    slipRisk={slipRisk}
-                    isUrgentAlert={isUrgentAlert}
-                    onRequestSensor={() => void sensors.requestPermission()}
-                    onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
-                    onChangeSimulatedSlope={sensors.setSimulatedSlope}
-                    onTriggerShake={sensors.triggerSimulatedShake}
-                  />
-
-                  <SimulationControls
-                    positionMode={positionMode}
-                    gpsState={gps.gpsState}
-                    gpsError={gps.errorMessage}
-                    simActive={sim.active}
-                    simPaused={sim.paused}
-                    simDirectionMode={sim.directionMode}
-                    simSpeedMps={sim.speedMps}
-                    simAccuracyM={sim.accuracyM}
-                    demoAutoActive={sim.demoAutoActive}
-                    predictionGate={predictionGateNode}
-                    onStartSim={handleStartSim}
-                    onStartDemo2Min={handleStartDemo2Min}
-                    onTogglePauseSim={sim.togglePause}
-                    onResetSim={sim.resetPosition}
-                    onStopAll={stopAll}
-                    onHeadToward={() => sim.headToward()}
-                    onHeadAway={() => sim.headAway()}
-                    onHeadLateral={() => sim.headLateral()}
-                    onTurnBy={sim.turnBy}
-                    onChangeSpeed={sim.changeSpeed}
-                    onChangeAccuracy={sim.changeAccuracy}
-                    onRequestGps={handleRequestGps}
-                  />
-
-                  <ThreeGhostDemo />
-
-                  <FamilyCard
-                    events={familyEvents}
-                    alert={alert}
-                    studentOptIn={studentOptIn}
-                    familyOptIn={familyOptIn}
-                    onToggleStudentOptIn={setStudentOptIn}
-                    onToggleFamilyOptIn={setFamilyOptIn}
-                    onAcknowledgeEvent={acknowledgeEvent}
-                    onClearEvents={clearFamilyEvents}
-                  />
-
-                  <RiskZoneList
-                    province={selectedProvince}
-                    validActive={zoneBundle.validActive}
-                    invalidOrExpired={zoneBundle.invalidOrExpired}
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pb-4 pt-3 text-[11px] text-slate-600">
-                    <span>MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO</span>
-                    <span className="inline-flex gap-3">
-                      <a href="https://vndms.dmptc.gov.vn/" target="_blank" rel="noopener noreferrer" className="underline">VNDMS</a>
-                      <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener noreferrer" className="underline">KTTV</a>
-                    </span>
-                  </div>
-                </div>
-              )}
-            </section>
+              </div>
+            </MobileBottomSheet>
           </main>
       )}
 

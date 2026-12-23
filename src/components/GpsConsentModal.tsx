@@ -80,7 +80,7 @@ export function GpsConsentModal({
           <li className="flex items-start gap-2.5">
             <Compass className="mt-0.5 h-4 w-4 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
             <span>
-              <strong>Ước tính mưa (tách riêng, mặc định tắt):</strong> mặc định ứng dụng chỉ hỏi Open-Meteo theo tâm tỉnh đã làm tròn ~5 km, không gửi tọa độ GPS của em.
+              <strong>Ước tính mưa:</strong> mặc định ứng dụng hỏi Open-Meteo theo tâm tỉnh đã làm tròn ~5 km, không gửi tọa độ GPS của em. Tùy chọn “mưa gần khu vực của em” mặc định tắt.
             </span>
           </li>
           <li className="flex items-start gap-2.5 border-t border-[#efe3cc] pt-2 text-xs text-[#6b4423]">

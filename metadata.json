@@ -1,8 +1,6 @@
 {
-  "name": "Remix Mùa Nước Mặn 3D – Hành Trình Giữ Đất Cần Thơ",
-  "description": "Game web 3D tương tác giáo dục về xâm nhập mặn ở Cần Thơ (sông Hậu), kết hợp điều khiển cống ngăn mặn, trạm đo độ mặn, hội thoại phân nhánh cùng Bác Hai và giọng đọc tiếng Việt.",
+  "name": "GreenMap — Mô phỏng học tập phòng tránh sạt lở & trơn trượt",
+  "description": "Mô phỏng học tập GreenMap cho học sinh THCS tại Lạng Sơn, An Giang, Cần Thơ: bản đồ chọn tỉnh, vùng nguy cơ mô phỏng trên OpenStreetMap, lọc cảnh báo theo hướng di chuyển, thẻ gia đình mô phỏng opt-in hai phía và bài tập tình huống hình ảnh hai tầng. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả học tập và vận hành thực tế CHƯA ĐO. Ứng dụng chạy hoàn toàn phía trình duyệt, không dùng Gemini API và không có thành phần 3D.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": []
 }

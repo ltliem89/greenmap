@@ -1,8 +1,23 @@
 import { useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Users } from 'lucide-react';
 import { LEVEL_COPY, LEVEL_RANK } from '../lib/alertEngine';
+import { FAMILY_CHIPS } from '../lib/copyAndBudget';
 import { FAMILY_CARD_STYLE } from '../lib/visualTokens';
 import type { AlertResult, FamilyEvent } from '../types';
+
+/** Mandatory chip pair: always shown together, never one without the other. */
+function FamilyChipPair() {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="rounded-md border border-slate-400 bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+        {FAMILY_CHIPS.card.label}
+      </span>
+      <span className="rounded-md border border-slate-400 bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+        {FAMILY_CHIPS.notSent.label}
+      </span>
+    </span>
+  );
+}
 
 interface FamilyCardProps {
   events: FamilyEvent[];
@@ -36,14 +51,15 @@ export function FamilyCard({
         data-testid="family-section"
         className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-800"
       >
-        <span id="family-section-heading" className="font-bold">
-          Gia đình: {events.length > 0 ? `${events.length} thẻ · Chưa gửi thật` : 'Chưa gửi thật'}
+        <span id="family-section-heading" className="flex min-w-0 flex-wrap items-center gap-1.5 break-words font-bold">
+          <span>Gia đình{events.length > 0 ? `: ${events.length} thẻ` : ''}</span>
+          <FamilyChipPair />
         </span>
         <button
           type="button"
           onClick={() => setExpandedWhileUrgent(true)}
           aria-expanded={false}
-          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2.5 font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 break-words rounded-md border border-slate-300 px-2.5 py-1 text-center font-semibold text-slate-700 hover:bg-slate-50"
         >
           <span>Chi tiết</span>
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -67,13 +83,19 @@ export function FamilyCard({
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             Chỉ tạo <strong>thẻ mô phỏng</strong> khi vào 1–2 km đang hướng tới và đủ <strong>đồng ý hai phía</strong>. Không tọa độ, chưa gửi thật.
           </p>
+          <p className="mt-2 flex flex-wrap items-center gap-1.5">
+            <FamilyChipPair />
+            <span className="rounded-md border border-slate-400 bg-white px-2 py-0.5 text-xs font-bold text-slate-800">
+              {bothOptIn ? FAMILY_CHIPS.consentOk.label : FAMILY_CHIPS.consentMissing.label}
+            </span>
+          </p>
         </div>
         {isAtLeastWarn && (
           <button
             type="button"
             onClick={() => setExpandedWhileUrgent(false)}
             aria-label="Thu gọn mục gia đình"
-            className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-700"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-700"
           >
             <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -98,7 +120,7 @@ export function FamilyCard({
         </div>
       </div>
 
-      {/* Separate two-party opt-in switches (default OFF) */}
+      {/* Separate two-party consent switches (default OFF) */}
       <div className="space-y-2.5 border-t border-slate-200 pt-2">
         <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3">
           <span className="text-sm leading-snug text-slate-800">
@@ -149,7 +171,7 @@ export function FamilyCard({
             <button
               type="button"
               onClick={onClearEvents}
-              className="cursor-pointer text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center break-words px-2 text-center text-xs font-medium text-slate-600 underline hover:text-slate-900"
             >
               Xóa danh sách
             </button>
@@ -179,7 +201,10 @@ export function FamilyCard({
                 className="rounded-xl border-2 p-3.5"
               >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-                  <span>MÔ PHỎNG — CHƯA GỬI THẬT · {cardToken.badge}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <FamilyChipPair />
+                    <span>{cardToken.badge}</span>
+                  </span>
                   <span className="font-mono tabular-nums">{timeLabel}</span>
                 </div>
                 <p className="text-sm font-semibold leading-snug">
@@ -194,10 +219,10 @@ export function FamilyCard({
                     <button
                       type="button"
                       onClick={() => onAcknowledgeEvent(ev.occurredAt)}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-slate-400 bg-white px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 break-words rounded-md border border-slate-400 bg-white px-3 py-1 text-center text-xs font-semibold text-slate-900 hover:bg-slate-50"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Đã hiểu (mô phỏng xác nhận)
+                      Đã hiểu (mô phỏng)
                     </button>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold">
@@ -211,7 +236,7 @@ export function FamilyCard({
                       onToggleStudentOptIn(false);
                       onToggleFamilyOptIn(false);
                     }}
-                    className="min-h-[44px] cursor-pointer rounded-md border border-slate-500 px-3 py-1 text-xs font-medium hover:bg-white/60"
+                    className="min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-md border border-slate-500 px-3 py-1 text-center text-xs font-medium hover:bg-white/60"
                   >
                     Tắt chia sẻ sự kiện
                   </button>
@@ -226,7 +251,7 @@ export function FamilyCard({
         </p>
       )}
 
-      <p className="border-t border-slate-200 pt-2 text-[11px] leading-snug text-slate-600">
+      <p className="border-t border-slate-200 pt-2 text-xs leading-snug text-slate-600">
         Chờ nhắc lại đề xuất: Cảnh báo 15 phút · Mạnh 10 phút · Dừng lại 5 phút · Leo mức báo ngay.
       </p>
     </section>

@@ -93,8 +93,8 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
       </div>
 
       {/* Hover status tooltip */}
-      <div className="h-5 mt-1.5 flex items-center justify-between text-xs text-[#6b4423] px-1 shrink-0">
-        <span>
+      <div className="min-h-5 mt-1.5 flex items-center justify-between text-xs text-[#6b4423] px-1 shrink-0">
+        <span className="min-w-0 break-words">
           {hoveredProv ? (
             <>
               <strong className="text-[#4a2c14]">{hoveredProv.name}</strong>
@@ -229,7 +229,7 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
                       stroke="#fffaf0"
                       strokeWidth="8"
                       paintOrder="stroke"
-                      fontSize="36"
+                      fontSize="40"
                       fontWeight="800"
                     >
                       {info.short}

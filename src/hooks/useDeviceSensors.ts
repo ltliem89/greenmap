@@ -1,5 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  getVibrationPreference,
+  isVibrationSupported,
+  setVibrationPreference,
+  subscribeVibrationPreference,
+} from '../lib/audioAlert';
 import type { CompassReading, MotionClass, SensorPermissionState, SensorReading } from '../types';
+
+/**
+ * Session vibration preference (Việc 4), shared by every toggle on mobile.
+ * Backed by the module store in audioAlert so flipping any toggle takes
+ * effect immediately (off also cancels a running pattern) and every other
+ * toggle re-renders in sync. Not persisted: resets when the session ends.
+ */
+export function useVibrationPreference() {
+  const vibrationEnabled = useSyncExternalStore(
+    subscribeVibrationPreference,
+    getVibrationPreference,
+    () => true
+  );
+  const setVibrationEnabled = useCallback((enabled: boolean) => {
+    setVibrationPreference(enabled);
+  }, []);
+  const toggleVibration = useCallback(() => {
+    setVibrationPreference(!getVibrationPreference());
+  }, []);
+  return {
+    vibrationEnabled,
+    vibrationSupported: isVibrationSupported(),
+    setVibrationEnabled,
+    toggleVibration,
+  };
+}
 
 const EMPTY_COMPASS: CompassReading = {
   headingDeg: null,
@@ -90,18 +122,41 @@ export function useDeviceSensors() {
   }, [detachMotion, detachOrientation]);
 
   const pauseHidden = useCallback(() => {
-    if (!isActiveRef.current && !oriCleanupRef.current && !motCleanupRef.current) return;
     detachOrientation();
     detachMotion();
+    if (shakeTimerRef.current !== null) {
+      window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
+    }
+    motionEnabledRef.current = false;
     isActiveRef.current = false;
-    setSensor((prev) => ({
-      ...prev,
-      permission: prev.permission === 'active' ? 'paused_hidden' : prev.permission,
-      compass: EMPTY_COMPASS,
-      compassHeadingDeg: null,
-      motionClass: 'unknown',
-      message: 'Đã tạm dừng cảm biến khi ẩn ứng dụng để tiết kiệm pin.',
-    }));
+    lastCompassFlushRef.current = 0;
+    lastMotionFlushRef.current = 0;
+    // Reset motion/slope too: a stale tilt/shake value must not survive the
+    // hidden pause (real or simulated). No-op when sensors were never on.
+    setSensor((prev) => {
+      if (
+        prev.permission === 'off' &&
+        !prev.isSimulated &&
+        !prev.motionEnabled &&
+        prev.slopeDeg === 0 &&
+        prev.accelerationPeak === 0
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        permission: prev.permission === 'active' ? 'paused_hidden' : prev.permission,
+        compass: EMPTY_COMPASS,
+        compassHeadingDeg: null,
+        motionEnabled: false,
+        motionClass: 'unknown',
+        slopeDeg: 0,
+        accelerationPeak: 0,
+        isSimulated: false,
+        message: 'Đã tạm dừng cảm biến khi ẩn ứng dụng để tiết kiệm pin.',
+      };
+    });
   }, [detachMotion, detachOrientation]);
 
   const attachOrientation = useCallback(() => {

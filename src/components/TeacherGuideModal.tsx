@@ -20,18 +20,18 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4"
+      className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/60 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="teacher-guide-title"
     >
-      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border-2 border-[#0f766e] bg-[#fffdf7] p-5 shadow-2xl sm:p-6">
+      <div className="max-h-[92dvh] w-full min-w-0 max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border-2 border-[#0f766e] bg-[#fffdf7] p-4 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-[#e8dbc4] pb-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-[#0f766e]">
               Góc giáo viên · Mô phỏng học tập
             </p>
-            <h2 id="teacher-guide-title" className="mt-0.5 text-lg font-extrabold text-[#4a2c14] sm:text-xl">
+            <h2 id="teacher-guide-title" className="mt-0.5 break-words text-lg font-extrabold leading-snug text-[#4a2c14] sm:text-xl">
               Mục tiêu học tập, neo SGK &amp; hướng dẫn dẫn lớp 15 phút
             </h2>
           </div>
@@ -76,11 +76,17 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
 
           <section>
             <h3 className="font-extrabold">Cách dẫn lớp 15 phút (ƯỚC LƯỢNG)</h3>
+            <p className="mt-1 text-xs text-[#6b4423]">
+              Dải bước 1–5 hiện thường trực trên màn hình chính (không cần mở hộp này);
+              bấm bước trước để xem lại, dự đoán đã khóa không bị mất. Hộp này chỉ là
+              phần bổ trợ cho giáo viên.
+            </p>
             <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs sm:text-sm">
-              <li><strong>0–3 phút:</strong> Chọn 1 tỉnh mở (Lạng Sơn / An Giang / Cần Thơ), nhắc rõ bản đồ và vùng là MÔ PHỎNG.</li>
-              <li><strong>3–7 phút:</strong> Cho học sinh <em>khóa dự đoán</em> trước khi chạy mô phỏng; so sánh hướng tiến tới, đi ngang, đi xa (sân khấu 3 bạn).</li>
-              <li><strong>7–12 phút:</strong> Chia cặp chơi 4 màn chọn hình hai tầng (hành động + “Vì sao?”), thảo luận cái giá của từng lựa chọn.</li>
-              <li><strong>12–15 phút:</strong> Chữa hiểu lầm phổ biến: màu xám không phải “an toàn”, thẻ gia đình chưa gửi thật, luôn nghe bản tin chính thức.</li>
+              <li><strong>Bước 1 · 0–2 phút — Chọn tỉnh:</strong> Chọn 1 tỉnh mở (Lạng Sơn / An Giang / Cần Thơ), nhắc rõ bản đồ và vùng là MÔ PHỎNG.</li>
+              <li><strong>Bước 2 · 2–4 phút — Xem vùng:</strong> Đọc vùng nguy cơ mô phỏng, vòng đệm 500 m/1 km/2 km và điểm tập kết MINH HỌA trên bản đồ chi tiết.</li>
+              <li><strong>Bước 3 · 4–7 phút — Khóa dự đoán:</strong> Học sinh <em>khóa dự đoán</em> trước khi chạy; so sánh hướng tiến tới, đi ngang, đi xa (sân khấu 3 bạn).</li>
+              <li><strong>Bước 4 · 7–12 phút — Mô phỏng/GPS:</strong> Chạy mô phỏng hướng tới qua mốc 1–2 km để thấy cảnh báo tăng mức; đi ngang/đi ra xa thì không báo sai. Chia cặp chơi màn chọn hình hai tầng nếu còn giờ.</li>
+              <li><strong>Bước 5 · 12–15 phút — Hành động:</strong> Chốt hành động theo mức, xem thẻ gia đình mô phỏng khi đủ điều kiện đồng ý hai phía; chữa hiểu lầm: màu xám “Thiếu dữ liệu” không có nghĩa là an toàn, thẻ chưa gửi thật, mất mạng thì xem sơ đồ + danh sách vùng, luôn nghe bản tin chính thức.</li>
             </ol>
           </section>
 
@@ -101,7 +107,7 @@ export function TeacherGuideModal({ open, onClose }: TeacherGuideModalProps) {
             </h3>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
               <li>Không gọi là hệ thống cảnh báo sớm chính thức hay AI dự đoán sạt lở.</li>
-              <li>Không khẳng định điểm tập kết minh họa là “điểm an toàn đã kiểm chứng”.</li>
+              <li>Không khẳng định điểm tập kết minh họa đã được kiểm chứng ngoài thực địa.</li>
               <li>Không đọc kịch bản 3 hướng đi thành tỉ lệ “giảm X% báo oan”.</li>
               <li>Không gửi tọa độ hay bật GPS thật của học sinh khi không cần thiết.</li>
             </ul>

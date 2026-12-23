@@ -17,6 +17,11 @@ interface PredictionGateProps {
   bothOptIn: boolean;
   prediction: LockedPrediction | null;
   onLockPrediction: (pred: LockedPrediction) => void;
+  /**
+   * Lượt mới phải do luồng cha reset đồng bộ (dừng mô phỏng + xóa thẻ +
+   * xóa dự đoán, vd đổi tỉnh) — cổng này KHÔNG tự mở khóa tại chỗ, vì mở
+   * khóa khi kết quả/mức cảnh báo đã hiện sẽ cho khóa lại theo đáp án.
+   */
   onResetPrediction: () => void;
 }
 
@@ -31,7 +36,7 @@ const CHOICE_META: Record<PredictionChoice, { label: string; hint: string }> = {
   },
   gray_unknown: {
     label: 'Chưa đủ dữ liệu (màu xám)',
-    hint: 'Khi sai số GPS lớn hoặc dữ liệu cũ',
+    hint: 'Khi GPS lệch khoảng lớn hoặc dữ liệu cũ',
   },
 };
 
@@ -71,9 +76,9 @@ export function PredictionGate({
   bothOptIn,
   prediction,
   onLockPrediction,
-  onResetPrediction,
 }: PredictionGateProps) {
-  const [draftChoice, setDraftChoice] = useState<PredictionChoice>('family_card');
+  // Không chọn sẵn: học sinh phải tự chọn dự đoán rồi mới khóa được.
+  const [draftChoice, setDraftChoice] = useState<PredictionChoice | null>(null);
   const [draftReason, setDraftReason] = useState('');
 
   const outcomeReady =
@@ -102,13 +107,9 @@ export function PredictionGate({
           <span>Dự đoán trước khi chạy (khóa trước đáp án)</span>
         </p>
         {prediction && (
-          <button
-            type="button"
-            onClick={onResetPrediction}
-            className="min-h-[32px] cursor-pointer text-[11px] font-semibold text-[#6b4423] underline hover:text-[#4a2c14]"
-          >
-            Đổi dự đoán
-          </button>
+          <span className="break-words rounded bg-[#e6f4f1] px-1.5 py-0.5 text-xs font-bold text-[#0f3d38]">
+            Đã khóa · không đổi trong lượt này
+          </span>
         )}
       </div>
 
@@ -123,19 +124,19 @@ export function PredictionGate({
                   type="button"
                   onClick={() => setDraftChoice(key)}
                   aria-pressed={selected}
-                  className={`min-h-[44px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                     selected
                       ? 'border-[#0f766e] bg-[#e6f4f1] font-bold text-[#0f3d38]'
                       : 'border-[#dfcfb2] bg-white text-[#4a2c14] hover:bg-[#fdf5e6]'
                   }`}
                 >
                   <span className="block">{CHOICE_META[key].label}</span>
-                  <span className="block text-[11px] font-normal opacity-80">{CHOICE_META[key].hint}</span>
+                  <span className="block text-xs font-normal opacity-80">{CHOICE_META[key].hint}</span>
                 </button>
               );
             })}
           </div>
-          <label className="block">
+          <label className="flex min-h-[44px] items-center">
             <span className="sr-only">Lý do dự đoán ngắn (tùy chọn)</span>
             <input
               type="text"
@@ -143,23 +144,28 @@ export function PredictionGate({
               onChange={(e) => setDraftReason(e.target.value)}
               placeholder="Vì sao em chọn vậy? (ngắn gọn)"
               maxLength={120}
-              className="min-h-[40px] w-full rounded-lg border border-[#d6c2a1] bg-white px-2.5 text-xs text-[#4a2c14] placeholder:text-[#8a6a4a]"
+              className="min-h-[44px] w-full rounded-lg border border-[#d6c2a1] bg-white px-2.5 text-xs text-[#4a2c14] placeholder:text-[#8a6a4a]"
             />
           </label>
           <button
             type="button"
-            onClick={() =>
+            disabled={draftChoice === null}
+            onClick={() => {
+              if (draftChoice === null) return;
               onLockPrediction({
                 choice: draftChoice,
                 reason: draftReason.trim(),
                 lockedAtMs: Date.now(),
-              })
-            }
-            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#0f766e] px-3 text-xs font-bold text-white hover:bg-[#0b5d56]"
+              });
+            }}
+            className="inline-flex min-h-[44px] min-w-[44px] w-full cursor-pointer items-center justify-center gap-1.5 break-words rounded-lg bg-[#0f766e] px-3 py-2 text-center text-xs font-bold text-white hover:bg-[#0b5d56] disabled:cursor-not-allowed disabled:bg-[#9db8b3]"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            Khóa dự đoán rồi xem kết quả
+            {draftChoice === null ? 'Chọn một dự đoán để khóa' : 'Khóa dự đoán rồi xem kết quả'}
           </button>
+          <p className="text-xs text-[#6b4423]">
+            Khóa xong không đổi được trong lượt này. Kết quả đối chiếu chỉ hiện sau khi đã khóa và chạy mô phỏng.
+          </p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -169,8 +175,8 @@ export function PredictionGate({
           </p>
 
           {!result ? (
-            <p className="text-[11px] text-[#6b4423]">
-              Hãy bấm chạy mô phỏng hoặc đổi hướng / sai số GPS. Kết quả đối chiếu do bộ luật tính toán sẽ mở khi có đủ tín hiệu.
+            <p className="text-xs text-[#6b4423]">
+              Hãy bấm chạy mô phỏng hoặc đổi hướng / GPS lệch khoảng. Kết quả đối chiếu do bộ luật tính toán sẽ mở khi có đủ tín hiệu.
             </p>
           ) : (
             <div
@@ -185,9 +191,9 @@ export function PredictionGate({
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {result.matched ? 'Khớp với kết quả bộ luật!' : `Chưa khớp — thực tế: ${result.actualLabel}`}
               </p>
-              <p className="mt-1 text-[11px]">{result.explanation}</p>
-              <p className="mt-1 text-[11px] font-semibold">
-                Gợi ý lượt 2: thử đổi hướng đi (ngang/ra xa) hoặc chuyển sang tỉnh khác để kiểm chứng lại.
+              <p className="mt-1 text-xs">{result.explanation}</p>
+              <p className="mt-1 text-xs font-semibold">
+                Muốn làm lượt mới: chuyển sang tỉnh khác để bắt đầu lại từ đầu, khóa dự đoán mới trước khi chạy mô phỏng. Dự đoán lượt này không đổi được nữa.
               </p>
             </div>
           )}

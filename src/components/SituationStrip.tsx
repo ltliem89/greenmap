@@ -114,7 +114,7 @@ export const SituationStrip: React.FC<SituationStripProps> = ({
       aria-label="Ký hiệu tình huống cốt lõi"
       className="rounded-xl border border-slate-300 bg-white p-3"
     >
-      <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
         <span>Ký hiệu tình huống (minh họa)</span>
         {headingDeg !== null && (
           <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-900">
@@ -141,7 +141,7 @@ export const SituationStrip: React.FC<SituationStripProps> = ({
             }`}
           >
             {item.icon}
-            <span className="mt-1 text-[10px] leading-tight">{item.label}</span>
+            <span className="mt-1 text-xs leading-tight break-words">{item.label}</span>
           </div>
         ))}
       </div>

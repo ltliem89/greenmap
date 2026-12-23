@@ -1,18 +1,39 @@
 # Nguồn hình ảnh & minh họa (GreenMap)
 
-Toàn bộ minh họa hiển thị trong bản build này là **SVG vector phẳng nội bộ** được đăng ký đầy đủ trong `/src/data/imageManifest.ts` (19 mục):
+Tài liệu này chỉ khẳng định đúng phạm vi kiểm chứng được trong repo. Nó **không** khẳng định mọi hình hiển thị trong app đều đã đăng ký hay đã rõ quyền.
 
-- **3 tranh bối cảnh tỉnh × loại rủi ro** (`scene-prov-ls`, `scene-prov-ag`, `scene-prov-ct`): khớp 1:1 với Lạng Sơn (sạt lở sườn núi), An Giang (sạt lở bờ sông phù sa), Cần Thơ (ngập triều cường đô thị).
-- **9 tranh riêng cho các câu hỏi tình huống** (`scene-ls-bypass`, `scene-ls-point`, `scene-ls-gray`, `scene-ag-inland`, `scene-ag-trees`, `scene-ag-verify`, `scene-ct-roadcrack`, `scene-ct-wait`, `scene-ct-cloud`): mỗi tranh dùng cho tối đa **2 câu hỏi** (thực tế: đa số 1 câu/tranh).
-- **7 thẻ tình huống cốt lõi** (`sit-toward`, `sit-away`, `sit-lateral`, `sit-stationary`, `sit-stop`, `sit-family`, `sit-gray`) trong `SituationStrip.tsx`.
-- **14 biểu tượng thẻ chọn hành động** trong `ScenarioChoiceArt.tsx`: phong cách vector trung tính đồng nhất (xám đá/slate), **không** dùng mã màu xanh/đỏ làm lộ đáp án.
+## Phạm vi manifest: đúng 33 mục
 
-## Đã loại bỏ khỏi bản deploy (clean build)
+`src/data/imageManifest.ts` đăng ký đúng **33 mục** minh họa, mỗi mục có trường `path` trỏ tới file thật vẽ hình đó, `usedIn` khớp nơi dùng, `caption` ≤ 18 từ và `alt` ≤ 20 từ:
 
-- Đã xóa thư mục `public/assets/aistudio/` (6,4 MB file HTML/Markdown đính kèm khi làm việc, không còn nằm trong `dist`).
-- Đã xóa 6 ảnh JPG minh họa cũ trong `src/assets/images/` (6,5 MB) do chưa kiểm chứng, dễ gây hiểu nhầm hành vi đứng sát mép nguy hiểm hoặc lệch bối cảnh tỉnh.
+| Nhóm | Số mục | `path` (file vẽ) | `usedIn` |
+| --- | --- | --- | --- |
+| Tranh bối cảnh `scene-*` (3 tỉnh + 9 câu hỏi tình huống) | 12 | `src/components/SituationArt.tsx` | `RiskZoneList:<tỉnh>`, `Assignment:<câu>` |
+| Thẻ tình huống cốt lõi `sit-*` | 7 | `src/components/SituationStrip.tsx` | `SituationStrip:<id thẻ>` khớp id thật trong `SituationStrip.tsx` |
+| Thẻ chọn hành động trắc nghiệm `choice-*` | 14 | `src/components/ScenarioChoiceArt.tsx` | `ScenarioChoiceArt:<artKind>` khớp 14 `ChoiceArtKind` |
+
+Cả 33 mục dùng chung hai trường ghi đúng sự thật trong repo:
+
+- `source`: **"Minh họa vector vẽ trong mã GreenMap"** — hình là vector vẽ bằng mã trong chính các file trên, không phải ảnh hiện trường, không phải địa điểm hay sự kiện đã kiểm chứng.
+- `license`: **"Chưa ghi quyền trong repo"** — repo chưa ghi quyền riêng cho từng minh họa; không suy diễn thêm quyền sử dụng từ trường này.
+
+Quy ước hiển thị đi kèm:
+
+- Thẻ trắc nghiệm `choice-*`: `ScenarioChoiceArt` render `figure`/`figcaption` lấy caption và alt từ manifest; caption/alt chỉ mô tả trung tính hình vẽ, không dùng màu hay chữ để lộ đáp án. Hai hình `wait_under_eave` và `check_crack` vẽ người đứng cách xa sau vạch đứt ngăn cách (đá rơi ở chân dốc / vết nứt ở phía xa), không vẽ cảnh nép sát mái taluy hay tiến sát chụp vết nứt.
+- Tranh bối cảnh tỉnh trong `RiskZoneList`: figcaption gồm caption của manifest kèm dòng nguồn (`source` + `license`).
+- Hazard An Giang giữ đúng dữ liệu app: **bờ sông phù sa mùa nước** (sạt lở bờ sông/kênh, vết nứt mép bờ), ghi rõ trong manifest là **không phải xâm nhập mặn**.
+
+## Nhóm hình ngoài manifest (không nằm trong 33 mục)
+
+Các nhóm sau hiển thị trong app nhưng **không** thuộc manifest 33 mục trên:
+
+- **Logo GreenMap** (`src/components/GreenMapLogo.tsx`): mã trong repo ghi hình được chép từ file HTML "Bản đồ Việt Nam GreenMap" đính kèm trước đây; **chưa rõ quyền** trong repo.
+- **Atlas bản đồ Việt Nam** (`src/components/VietnamAtlasSvg.tsx` + dữ liệu đường biên `src/data/vietnamMapSvg.ts`): mã trong repo ghi dữ liệu được trích từ cùng file HTML đính kèm; **chưa rõ quyền** trong repo, và không khẳng định là ranh giới hành chính chính thức.
+- **Tile bản đồ nền OpenStreetMap** (nạp trong `src/components/ProvinceMap.tsx`): dữ liệu bản đồ © OpenStreetMap contributors; attribution "© OpenStreetMap contributors" phải luôn hiển thị trên bản đồ, kèm liên kết https://www.openstreetmap.org/copyright như đang render trong app.
+
+Ngoài ba nhóm trên, manifest cũng không bao phủ các ký hiệu giao diện vẽ inline khác trong app; tài liệu này không tuyên bố chúng đã đăng ký hay đã rõ quyền.
 
 ## Lưu ý trung thực
 
-- Mọi minh họa đều ghi nhãn **“Minh họa”** và **không phải** ảnh hiện trường thật, địa điểm hay sự kiện đã kiểm chứng.
-- Dữ liệu nền bản đồ: `© OpenStreetMap contributors`.
+- Mọi minh họa trong manifest đều ghi nhãn "Minh họa" và không phải ảnh thật.
+- Khi thêm minh họa mới thuộc ba nhóm `scene-*`/`sit-*`/`choice-*`, phải thêm mục manifest tương ứng (đủ `path`, `usedIn`, caption/alt trong ngân sách từ) và cập nhật số mục ở đây; kiểm chứng tự động nằm ở `src/data/imageManifest.test.ts`.

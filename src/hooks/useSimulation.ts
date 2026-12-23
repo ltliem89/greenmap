@@ -178,6 +178,28 @@ export function useSimulation({ provinceId, onSample }: UseSimulationOptions) {
     }
   }, [demoAutoActive]);
 
+  // Hidden tab: pause the mover (never keep "moving" unseen, never
+  // auto-resume on return — the student resumes explicitly).
+  useEffect(() => {
+    const pauseHidden = () => {
+      const mover = moverRef.current;
+      if (!mover || mover.paused) return;
+      mover.pause();
+      setPaused(true);
+      setDemoAutoActive(false);
+      setDirectionMode('paused');
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') pauseHidden();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', pauseHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', pauseHidden);
+    };
+  }, []);
+
   useEffect(() => {
     stop();
   }, [provinceId, stop]);

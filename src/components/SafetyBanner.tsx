@@ -8,16 +8,16 @@ export function SafetyBanner() {
       role="note"
       aria-label="Thông báo mô phỏng học tập bắt buộc"
     >
-      <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-tight tracking-tight min-w-0">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-[#92400e]" aria-hidden="true" />
-          <span className="truncate">{COMPACT_BANNER_TEXT}</span>
+      {/* Banner text wraps, never truncates, at every viewport width. */}
+      <div className="max-w-[1280px] mx-auto flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <div className="flex min-w-0 items-start gap-1.5 text-xs sm:text-sm font-bold leading-tight tracking-tight">
+          <AlertTriangle className="mt-0.5 w-4 h-4 shrink-0 text-[#92400e]" aria-hidden="true" />
+          <span className="break-words">{COMPACT_BANNER_TEXT}</span>
         </div>
-        <span className="hidden md:inline shrink-0 text-xs font-medium text-[#78350f]">
+        <span className="text-xs font-medium leading-tight text-[#78350f] break-words">
           Hiệu quả CHƯA ĐO · Bản tin chính thức luôn thắng
         </span>
       </div>
     </div>
   );
 }
-

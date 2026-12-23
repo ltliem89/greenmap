@@ -53,7 +53,7 @@ export function ProvincePicker({
           <button
             type="button"
             onClick={onOpenTeacherGuide}
-            className="min-h-[44px] cursor-pointer px-4 py-2 rounded-lg border border-[#0f766e] bg-[#fffdf7] text-[#0f766e] text-sm font-semibold hover:bg-teal-50 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[44px] min-w-[44px] cursor-pointer break-words px-4 py-2 rounded-lg border border-[#0f766e] bg-[#fffdf7] text-[#0f766e] text-sm font-semibold hover:bg-teal-50 inline-flex items-center justify-center gap-2 text-center shrink-0 transition-colors"
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />
             Góc giáo viên
@@ -100,7 +100,7 @@ export function ProvincePicker({
           <button
             type="button"
             onClick={onStopActiveSession}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#d95f00] text-white font-semibold hover:bg-[#b44c00] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] break-words px-4 py-2 rounded-lg bg-[#d95f00] text-white font-semibold hover:bg-[#b44c00] transition-colors text-center shrink-0 cursor-pointer"
           >
             Tắt phiên ngay
           </button>
@@ -135,7 +135,7 @@ export function ProvincePicker({
                     type="button"
                     onClick={() => handleOpen(p)}
                     style={{ borderColor: accent }}
-                    className="w-full text-left bg-[#fffdf7] border-2 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all cursor-pointer group"
+                    className="min-h-[44px] min-w-[44px] w-full break-words text-left bg-[#fffdf7] border-2 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all cursor-pointer group"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
@@ -195,7 +195,7 @@ export function ProvincePicker({
                 type="button"
                 onClick={() => setShowAllLocked((prev) => !prev)}
                 aria-expanded={showAllLocked}
-                className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#fffdf7] border border-[#d6c2a1] text-sm font-semibold text-[#4a2c14] hover:bg-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] break-words px-3.5 py-2 rounded-lg bg-[#fffdf7] border border-[#d6c2a1] text-sm font-semibold text-[#4a2c14] hover:bg-white inline-flex items-center justify-center gap-1 text-center shrink-0 cursor-pointer"
               >
                 {showAllLocked ? 'Thu gọn' : 'Xem 31 tỉnh'}
                 {showAllLocked ? (
@@ -214,10 +214,10 @@ export function ProvincePicker({
                     type="button"
                     onClick={() => setLockedDialog(p.name)}
                     aria-disabled="true"
-                    className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#fffdf7] border border-dashed border-[#c9b38f] text-left text-xs sm:text-sm text-[#6b4423] hover:bg-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg bg-[#fffdf7] border border-dashed border-[#c9b38f] text-left text-xs sm:text-sm text-[#6b4423] hover:bg-white inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5 shrink-0 text-[#8a6a4a]" aria-hidden="true" />
-                    <span className="truncate">{p.name}</span>
+                    <span className="min-w-0 break-words">{p.name}</span>
                   </button>
                 ))}
               </div>
@@ -255,7 +255,7 @@ export function ProvincePicker({
               <button
                 type="button"
                 onClick={() => setLockedDialog(null)}
-                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1e6b3a] text-white font-semibold hover:bg-[#17552e] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] break-words px-5 py-2.5 rounded-lg bg-[#1e6b3a] text-center text-white font-semibold hover:bg-[#17552e] cursor-pointer"
               >
                 Đã hiểu
               </button>

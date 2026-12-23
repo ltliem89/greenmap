@@ -90,8 +90,11 @@ test('All 12 gamified scenarios have balanced lengths (longest & shortest ties i
   let totalQuestions = 0;
   let visualLongestOrTie = 0;
   let visualShortestOrTie = 0;
+  let visualSecondShortest = 0;
   let whyLongestOrTie = 0;
   let whyShortestOrTie = 0;
+  let whySecondShortest = 0;
+  const artKindStats = new Map<string, { total: number; correct: number }>();
   const actionPos = [0, 0, 0, 0];
   const whyPos = [0, 0, 0, 0];
   const artReuse = new Map<string, number>();
@@ -119,10 +122,20 @@ test('All 12 gamified scenarios have balanced lengths (longest & shortest ties i
       const vLens = q.visualOptions.map((o) => o.label.trim().length);
       if (vLens[q.correctIndex] === Math.max(...vLens)) visualLongestOrTie += 1;
       if (vLens[q.correctIndex] === Math.min(...vLens)) visualShortestOrTie += 1;
+      if (vLens[q.correctIndex] === [...vLens].sort((x, y) => x - y)[1]) visualSecondShortest += 1;
 
       const wLens = q.whyOptions.map((w) => w.trim().length);
       if (wLens[q.correctWhyIndex] === Math.max(...wLens)) whyLongestOrTie += 1;
       if (wLens[q.correctWhyIndex] === Math.min(...wLens)) whyShortestOrTie += 1;
+      // VIỆC 1: đáp án đúng không được là "ngắn thứ nhì" theo mẹo (trước sửa: 12/12).
+      if (wLens[q.correctWhyIndex] === [...wLens].sort((x, y) => x - y)[1]) whySecondShortest += 1;
+
+      q.visualOptions.forEach((o, i) => {
+        const stat = artKindStats.get(o.artKind) ?? { total: 0, correct: 0 };
+        stat.total += 1;
+        if (i === q.correctIndex) stat.correct += 1;
+        artKindStats.set(o.artKind, stat);
+      });
 
       actionPos[q.correctIndex] += 1;
       whyPos[q.correctWhyIndex] += 1;
@@ -134,6 +147,21 @@ test('All 12 gamified scenarios have balanced lengths (longest & shortest ties i
   assert.ok(visualShortestOrTie <= 3, `visualOptions shortest-including-ties too high: ${visualShortestOrTie}/12`);
   assert.ok(whyLongestOrTie <= 3, `whyOptions longest-including-ties too high: ${whyLongestOrTie}/12`);
   assert.ok(whyShortestOrTie <= 3, `whyOptions shortest-including-ties too high: ${whyShortestOrTie}/12`);
+  assert.ok(whySecondShortest <= 6, `whyOptions second-shortest too high: ${whySecondShortest}/12 (max 6)`);
+  assert.ok(visualSecondShortest <= 6, `visualOptions second-shortest too high: ${visualSecondShortest}/12 (max 6)`);
+
+  // VIỆC 1: icon/loại hình thẻ không đúng tuyệt đối theo một mẫu — không loại
+  // hình nào xuất hiện >=2 lần mà luôn là đáp án đúng (trước sửa bypass/monitor
+  // đúng 3/3, shelter 2/2). Loại hình vẽ chính hành động xấu (danger/split...)
+  // luôn sai là nội dung dạy, không phải mẹo chọn thẻ đúng.
+  let mixedKinds = 0;
+  for (const [kind, stat] of artKindStats) {
+    if (stat.total >= 2) {
+      assert.ok(stat.correct < stat.total, `artKind ${kind} is always correct (${stat.correct}/${stat.total}) — icon leak`);
+    }
+    if (stat.correct > 0 && stat.correct < stat.total) mixedKinds += 1;
+  }
+  assert.ok(mixedKinds >= 4, `expected >=4 artKinds appearing both correct and wrong, got ${mixedKinds}`);
   assert.deepEqual(actionPos, [3, 3, 3, 3], `action answer positions not 3/3/3/3: ${actionPos.join(',')}`);
   assert.deepEqual(whyPos, [3, 3, 3, 3], `why answer positions not 3/3/3/3: ${whyPos.join(',')}`);
 });
