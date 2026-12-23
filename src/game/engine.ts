@@ -8,7 +8,9 @@ import { evaluateMechanic } from './mechanics';
 
 // Máy trạng thái cứng 6 chặng:
 // observe -> signs -> predict -> decide -> consequence -> explain -> result
-// Không nhảy chặng; dự đoán đã khóa và quyết định đã xác nhận là bất biến.
+// Không nhảy chặng; dự đoán đã khóa, quyết định đã xác nhận và hành động
+// đã chọn lần đầu đều bất biến (0.3.2: hành động chấm lần chọn đầu, khóa
+// ngay khi chọn rồi mới mở phản hồi — không đổi đáp án sau giải thích).
 // Action không hợp lệ -> trả state cũ nguyên vẹn (không throw).
 //
 // Cách chuyển predict -> decide đã chọn: LOCK_PREDICTION khóa dự đoán VÀ
@@ -25,6 +27,8 @@ export interface GameState {
   decisionConfirmed: boolean;
   outcome: Outcome | null;
   actionId: string | null;
+  /** true ngay sau lần chọn hành động đầu tiên; từ đó SELECT_ACTION là no-op. */
+  actionLocked: boolean;
   score: number | null;
   stars: number | null;
 }
@@ -52,6 +56,7 @@ export function createGameState(lesson: GameLesson, seed = 1): GameState {
     decisionConfirmed: false,
     outcome: null,
     actionId: null,
+    actionLocked: false,
     score: null,
     stars: null,
   };
@@ -77,7 +82,21 @@ export function starsForScore(score: number): number {
  * Chỉ nên gọi khi FINISH; trước đó kết quả không được hiện ra UI
  * (selectStageView trả score: null cho tới stage 'result').
  */
-export function computeScore(lesson: GameLesson, state: GameState): number {
+interface ScoreBreakdown {
+  signs: number;
+  prediction: number;
+  decision: number;
+  action: number;
+  quality: number;
+  signalTapped: number;
+  noiseTapped: number;
+  predictionCorrect: boolean;
+  /** Hành động đúng ở lần chọn đầu (actionId chỉ ghi được một lần rồi khóa). */
+  actionCorrect: boolean;
+  total: number;
+}
+
+function scoreBreakdown(lesson: GameLesson, state: GameState): ScoreBreakdown {
   const hotspots = Array.isArray(lesson.hotspots) ? lesson.hotspots : [];
   const tapped = new Set(state.tappedHotspotIds);
   let signalTapped = 0;
@@ -91,18 +110,120 @@ export function computeScore(lesson: GameLesson, state: GameState): number {
     0,
     Math.min(20, (20 / 3) * Math.min(signalTapped, 3) - 4 * noiseTapped)
   );
-  const prediction =
+  const predictionCorrect = Boolean(
     state.predictionLocked && state.predictionId === lesson.predict?.correctOptionId
-      ? 20
-      : 0;
+  );
+  const prediction = predictionCorrect ? 20 : 0;
   const quality =
     state.outcome && Number.isFinite(state.outcome.quality)
       ? Math.min(1, Math.max(0, state.outcome.quality))
       : 0;
   const decision = 40 * quality;
-  const action = state.actionId === lesson.actionMission?.correctOptionId ? 20 : 0;
+  const actionCorrect = state.actionId === lesson.actionMission?.correctOptionId;
+  const action = actionCorrect ? 20 : 0;
   const cap = quality < 0.3 ? 59 : quality < 0.45 ? 64 : 100;
-  return Math.round(Math.min(cap, Math.max(0, signs + prediction + decision + action)));
+  const total = Math.round(
+    Math.min(cap, Math.max(0, signs + prediction + decision + action))
+  );
+  return {
+    signs,
+    prediction,
+    decision,
+    action,
+    quality,
+    signalTapped,
+    noiseTapped,
+    predictionCorrect,
+    actionCorrect,
+    total,
+  };
+}
+
+export function computeScore(lesson: GameLesson, state: GameState): number {
+  return scoreBreakdown(lesson, state).total;
+}
+
+// --- Cổng sao/huy hiệu theo hành vi (0.3.2, làn D + A) ---------------------
+// Sao không còn chỉ theo tổng điểm (điểm bù từng cho quyết định "mid"/chia
+// đều/kéo giữa nhận huy hiệu và quyết định nguy hiểm nhận 1 sao):
+// - quality quyết định < 0,45 (gồm phương án nguy hiểm nhất của mọi mode,
+//   vd choice quality 0,15) -> 0 sao, không huy hiệu, dù phần còn lại
+//   hoàn hảo. Điểm tổng vẫn giữ trần 59/64 để phản ánh các phần khác.
+// - Huy hiệu (và từ 2 sao trở lên) cần đồng thời: quality >= 0,75, hành
+//   động đúng ngay lần chọn đầu, ghi nhận >= 2/3 dấu hiệu thật và chạm
+//   <= 1 điểm nhiễu, cộng tổng điểm >= 65. Chưa qua cổng này thì tối đa
+//   1 sao — chạm hết 6 hotspot (3 nhiễu) vì thế không thể 3 sao, quyết
+//   định mid/chia đều/kéo giữa (quality < 0,75, kiểm chứng bằng test số
+//   thật trên 10 bài) không thể nhận huy hiệu.
+// - "Điều em đã học" chỉ khẳng định khi đạt chuẩn: >= 2 sao, hoặc
+//   quality >= 0,75 + hành động đúng lần đầu. Chưa đạt thì result hiện
+//   "Cần chơi lại"/điểm cần sửa theo thành phần yếu nhất (làn A P0).
+
+export type WeakestComponent = 'signs' | 'prediction' | 'decision' | 'action';
+
+export interface ResultGate {
+  score: number;
+  stars: number;
+  quality: number;
+  signalTapped: number;
+  noiseTapped: number;
+  actionCorrect: boolean;
+  /** Đủ điều kiện hành vi cho huy hiệu (chưa xét tổng điểm >= 65). */
+  badgeGateMet: boolean;
+  /** Huy hiệu thật sự được trao ở lượt này (cổng hành vi + >= 2 sao). */
+  badgeEarned: boolean;
+  /** Được phép khẳng định "Điều em đã học" ở màn kết quả. */
+  learnedReady: boolean;
+  weakestComponent: WeakestComponent;
+}
+
+export function evaluateResultGate(lesson: GameLesson, state: GameState): ResultGate {
+  const b = scoreBreakdown(lesson, state);
+  // Placement: quality là trung bình nên 2 vị trí tốt + 1 vị trí lưng
+  // chừng (0,5) vẫn avg 0,777 — huy hiệu cần mọi vị trí đã chọn >= 0,8
+  // (làn D). Vị trí chết cây (< 0,35) đã bị mechanics trần quality 0,44
+  // nên rơi vào cổng 0 sao ở dưới.
+  const placementOk =
+    lesson.mechanic?.mode !== 'placement' ||
+    (state.decision.placementIds ?? []).every((id) => {
+      const spot = (lesson.mechanic.placements ?? []).find((p) => p && p.id === id);
+      return spot !== undefined && Number.isFinite(spot.quality) && spot.quality >= 0.8;
+    });
+  const badgeGateMet =
+    b.quality >= 0.75 &&
+    b.actionCorrect &&
+    b.signalTapped >= 2 &&
+    b.noiseTapped <= 1 &&
+    placementOk;
+  const stars =
+    b.quality < 0.45 ? 0 : Math.min(starsForScore(b.total), badgeGateMet ? 3 : 1);
+  // Thành phần yếu nhất theo tỉ lệ đạt; hòa thì ưu tiên an toàn:
+  // quyết định > hành động > dự đoán > dấu hiệu.
+  const ratios: Array<{ component: WeakestComponent; ratio: number }> = [
+    { component: 'decision', ratio: b.quality },
+    { component: 'action', ratio: b.actionCorrect ? 1 : 0 },
+    { component: 'prediction', ratio: b.predictionCorrect ? 1 : 0 },
+    { component: 'signs', ratio: b.signs / 20 },
+  ];
+  const weakestComponent = ratios.reduce((weakest, item) =>
+    item.ratio < weakest.ratio ? item : weakest
+  ).component;
+  return {
+    score: b.total,
+    stars,
+    quality: b.quality,
+    signalTapped: b.signalTapped,
+    noiseTapped: b.noiseTapped,
+    actionCorrect: b.actionCorrect,
+    badgeGateMet,
+    badgeEarned: badgeGateMet && stars >= 2,
+    learnedReady: stars >= 2 || (b.quality >= 0.75 && b.actionCorrect),
+    weakestComponent,
+  };
+}
+
+export function starsForResult(lesson: GameLesson, state: GameState): number {
+  return evaluateResultGate(lesson, state).stars;
 }
 
 // --- Validate quyết định (P1-5 vòng 3) -------------------------------------
@@ -301,18 +422,24 @@ export function reduceGame(
     }
 
     case 'SELECT_ACTION': {
-      if (state.stage !== 'explain') return state;
+      // P0 0.3.2: chấm lần chọn đầu và khóa ngay. Phản hồi đúng/sai +
+      // actionWhy + safetyActions chỉ mở sau khi khóa (selectStageView),
+      // nên không còn đường chọn sai -> xem giải thích -> đổi sang đúng
+      // để lấy trọn 20 điểm hành động.
+      if (state.stage !== 'explain' || state.actionLocked || state.actionId !== null) {
+        return state;
+      }
       const exists = (lesson.actionMission?.options ?? []).some(
         (o) => o && o.id === action.id
       );
       if (!exists) return state;
-      return { ...state, actionId: action.id };
+      return { ...state, actionId: action.id, actionLocked: true };
     }
 
     case 'FINISH': {
       if (state.stage !== 'explain' || !state.actionId) return state;
-      const score = computeScore(lesson, state);
-      return { ...state, stage: 'result', score, stars: starsForScore(score) };
+      const gate = evaluateResultGate(lesson, state);
+      return { ...state, stage: 'result', score: gate.score, stars: gate.stars };
     }
 
     default:
@@ -396,6 +523,8 @@ export interface StageView {
     prompt: string;
     options: Array<{ id: string; label: string; icon: string | null }>;
     selectedId: string | null;
+    /** Đã chọn lần đầu và khóa: UI disable mọi lựa chọn hành động. */
+    locked: boolean;
   } | null;
   explain: {
     objectiveCauses: string[];
@@ -413,6 +542,8 @@ export interface StageView {
   score: number | null;
   stars: number | null;
   badgeTitle: string | null;
+  /** Cổng kết quả theo hành vi; chỉ tồn tại ở stage 'result'. */
+  result: ResultGate | null;
 }
 
 export function selectStageView(lesson: GameLesson, state: GameState): StageView {
@@ -422,6 +553,9 @@ export function selectStageView(lesson: GameLesson, state: GameState): StageView
   const showOutcome =
     stage === 'consequence' || stage === 'explain' || stage === 'result';
   const showExplain = stage === 'explain' || stage === 'result';
+  // Cổng sao/huy hiệu chỉ tính ở result để quality/thành phần không rò
+  // ra UI trước khi hoàn thành.
+  const resultGate = stage === 'result' ? evaluateResultGate(lesson, state) : null;
 
   return {
     stage,
@@ -509,6 +643,7 @@ export function selectStageView(lesson: GameLesson, state: GameState): StageView
             state.seed ^ 0x9e3779b9
           ),
           selectedId: state.actionId,
+          locked: Boolean(state.actionLocked) || state.actionId !== null,
         }
       : null,
     explain: showExplain
@@ -539,10 +674,13 @@ export function selectStageView(lesson: GameLesson, state: GameState): StageView
           })),
         }
       : null,
-    // Điểm/sao/huy hiệu chỉ tồn tại ở result (P0-01 + P0-11).
-    score: stage === 'result' ? state.score : null,
-    stars: stage === 'result' ? state.stars : null,
-    badgeTitle:
-      stage === 'result' && (state.stars ?? 0) >= 2 ? lesson.badgeTitle : null,
+    // Điểm/sao/huy hiệu chỉ tồn tại ở result (P0-01 + P0-11). Sao và huy
+    // hiệu lấy từ cổng hành vi 0.3.2 (evaluateResultGate), không chỉ tổng
+    // điểm: quality < 0,45 -> 0 sao; chưa qua cổng huy hiệu -> tối đa
+    // 1 sao và badgeTitle null (progress.ts vì thế không lưu huy hiệu).
+    score: resultGate ? resultGate.score : null,
+    stars: resultGate ? resultGate.stars : null,
+    badgeTitle: resultGate?.badgeEarned ? lesson.badgeTitle : null,
+    result: resultGate,
   };
 }

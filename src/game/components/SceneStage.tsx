@@ -5,8 +5,11 @@ import './scene.css';
 /**
  * Cảnh động SVG/CSS thuần cho 10 nguy cơ GreenMap (làn C).
  * - intensity 0..1: cao = hậu quả nặng hơn (nước cao, trượt xa, tuyết dày, lún sâu, mặn lan xa).
- * - Nhân vật luôn ở vị trí quan sát an toàn, không dạy ngược; không mũi tên/vạch "an toàn".
- * - Hotspot mọi nút giống hệt nhau trước chạm (không lộ đáp án — P0), aria không lộ label.
+ * - Nhóm học sinh + bạn + người lớn luôn ở nền cao/xa vùng nguy hiểm mọi
+ *   intensity, thu nhỏ so với nhà; không mũi tên/vạch "an toàn".
+ * - Hotspot: vật dấu hiệu/nhiễu vẽ ngay tại tọa độ vòng, cùng phong cách
+ *   (không lộ isSignal); nút giống hệt nhau trước chạm, aria không lộ label.
+ * - Intensity có sàn 0,34: hậu quả tốt không xóa hiện tượng/hồi phục sai.
  * - Hạt deterministic (theo chỉ số, không Math.random), ≤40/cảnh; reduced-motion ở scene.css.
  */
 export interface SceneHotspot { id: string; x: number; y: number; tapped: boolean; label: string | null }
@@ -168,6 +171,36 @@ function Student({ x, y, t, variant = 0, flip = false, umbrella = false, coat = 
     </g>
   );
 }
+/* Người lớn đồng hành: cao hơn học sinh, đứng cạnh ở điểm quan sát an toàn. */
+function Adult({ x, y, t, flip = false }: { x: number; y: number; t: number; flip?: boolean }) {
+  const worried = t > 0.68;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -0.74 : 0.74} 0.74)`}>
+      <path d="M-7 -52 L-10 0 M11 -52 L15 0" stroke="#334155" strokeWidth="11" strokeLinecap="round" />
+      <path d="M-17 0 h14 M8 0 h15" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
+      <rect x="-19" y="-112" width="40" height="64" rx="12" fill="#0f766e" stroke="#115e59" strokeWidth="2" />
+      <path d={worried ? 'M17 -100 L40 -124' : 'M17 -100 L38 -82'} stroke="#a9714b" strokeWidth="10" strokeLinecap="round" />
+      <path d="M-16 -100 L-27 -70" stroke="#a9714b" strokeWidth="10" strokeLinecap="round" />
+      <circle cx="2" cy="-132" r="20" fill="#a9714b" />
+      <path d="M-18 -134 A20 20 0 0 1 22 -134 L22 -141 A20 16 0 0 0 -18 -141 Z" fill="#1e293b" />
+      <circle cx="11" cy="-130" r="2.5" fill="#1e293b" />
+      {worried
+        ? <circle cx="13" cy="-120" r="3.4" fill="none" stroke="#7c2d12" strokeWidth="2.2" />
+        : <path d="M8 -121 Q13 -117 18 -121" fill="none" stroke="#7c2d12" strokeWidth="2.2" strokeLinecap="round" />}
+    </g>
+  );
+}
+/* Nhóm quan sát: học sinh (thu nhỏ ~0,68 so với nhà) + bạn + người lớn,
+   luôn đặt trên nền cao/xa vùng nguy hiểm ở mọi intensity (xem từng cảnh). */
+function People({ x, y, t, variant = 0, flip = false, umbrella = false, coat = false }:
+  { x: number; y: number; t: number; variant?: number; flip?: boolean; umbrella?: boolean; coat?: boolean }) {
+  const dir = flip ? -1 : 1;
+  return (<>
+    <Adult x={x - dir * 40} y={y} t={t} flip={flip} />
+    <Student x={x + dir * 38} y={y} t={t} variant={variant + 1} flip={flip} s={0.6} coat={coat} />
+    <Student x={x} y={y} t={t} variant={variant} flip={flip} umbrella={umbrella} coat={coat} s={0.68} />
+  </>);
+}
 function Crack({ d, t, w = 4 }: { d: string; t: number; w?: number }) {
   return <path className="gm-scene-anim gm-scene-center" d={d} fill="none" stroke="#3e2723" strokeWidth={w}
     strokeLinecap="round" opacity={lerp(0.25, 1, t)} style={scl(lerp(0.45, 1, t))} />;
@@ -193,7 +226,7 @@ function MountainFlood({ t }: { t: number }): ReactNode {
     <path d="M40 412 h90 M210 412 h90 M560 412 h90 M690 412 h80" stroke="#f8fafc" strokeWidth="7" strokeDasharray="2 0" />
     <rect x="300" y="356" width="170" height="18" rx="4" fill="#64748b" />
     <path d="M316 374 v34 M454 374 v34" stroke="#475569" strokeWidth="10" />
-    <House x={648} y={348} stilts s={1.05} />
+    <House x={610} y={348} stilts s={1.05} />
     {/* nước dâng */}
     <g className="gm-scene-anim" style={tr(0, waterY)}>
       <WaterBody y={408} fill="#9a6b44" fill2="#7c5636" opacity={lerp(0.55, 0.94, t)} />
@@ -201,7 +234,10 @@ function MountainFlood({ t }: { t: number }): ReactNode {
         <path d="M330 402 l42 -8 M520 420 l38 -6" />
       </g>
     </g>
-    <Student x={598} y={352} t={t} variant={0} umbrella={t > 0.3} />
+    {/* sân nền cao bên phải: trên mực nước cao nhất (346), xa khe/cầu tràn */}
+    <path d="M664 300 H800 V340 L724 372 L664 340 Z" fill="#a8b8a2" />
+    <rect x="664" y="292" width="136" height="12" rx="5" fill="#7fae7a" />
+    <People x={716} y={294} t={t} variant={0} flip umbrella={t > 0.3} />
     <Rain t={t} />
   </>);
 }
@@ -233,8 +269,9 @@ function Landslide({ t }: { t: number }): ReactNode {
     <ellipse className="gm-scene-anim" cx="575" cy="392" rx={lerp(26, 92, t)} ry="13" fill="#9a6b44" opacity={lerp(0.25, 0.9, t)} />
     <rect x="520" y="380" width="280" height="70" fill="#b49a7e" />
     <path d="M540 418 h240" stroke="#f8fafc" strokeWidth="6" strokeDasharray="26 18" opacity={lerp(1, 0.25, t)} />
-    <House x={700} y={380} s={0.95} lean={lerp(0, 2.2, t)} />
-    <Student x={628} y={382} t={t} variant={1} flip umbrella={t > 0.45} />
+    <House x={652} y={380} s={0.9} lean={lerp(0, 2.2, t)} />
+    {/* xa chân dốc: mép phải đường, ngoài vùng mảng trượt/vũng đục */}
+    <People x={738} y={384} t={t} variant={1} flip umbrella={t > 0.45} />
     <Rain t={t} n={30} />
   </>);
 }
@@ -282,7 +319,7 @@ function Frost({ t }: { t: number }): ReactNode {
     {/* chậu nước đóng băng */}
     <ellipse cx="392" cy="424" rx="34" ry="10" fill="#64748b" />
     <ellipse className="gm-scene-anim" cx="392" cy="421" rx={lerp(10, 30, t)} ry="7" fill="#e0f2fe" opacity={ice} />
-    <Student x={528} y={398} t={t} variant={2} coat />
+    <People x={498} y={400} t={t} variant={2} coat />
     <Snow t={t} />
   </>);
 }
@@ -306,7 +343,7 @@ function UrbanFlood({ t }: { t: number }): ReactNode {
     <path d="M742 450 L800 330 L800 450 Z" fill="#5e8fb0" />
     {/* đường + vỉa hè cao */}
     <rect x="0" y="370" width="800" height="80" fill="#64748b" />
-    <rect x="470" y="344" width="330" height="28" fill="#cbd5e1" />
+    <rect x="470" y="336" width="330" height="36" fill="#cbd5e1" />
     <path d="M30 414 h80 M160 414 h80 M290 414 h80" stroke="#f8fafc" strokeWidth="7" />
     {/* cống trào ngược */}
     <g transform="translate(238 392)">
@@ -339,7 +376,8 @@ function UrbanFlood({ t }: { t: number }): ReactNode {
         <rect x="300" y="420" width="26" height="9" rx="4" /><rect x="90" y="436" width="20" height="8" rx="4" />
       </g>
     </g>
-    <Student x={640} y={346} t={t} variant={3} umbrella={t > 0.25} />
+    {/* vỉa hè cao (338) trên mực nước cao nhất (354), xa cống/tủ điện */}
+    <People x={662} y={338} t={t} variant={3} flip umbrella={t > 0.25} />
     <Rain t={t} n={34} />
   </>);
 }
@@ -373,7 +411,8 @@ function RiverbankErosion({ t }: { t: number }): ReactNode {
     <House x={150} y={234} s={1.05} lean={lerp(0, 3.4, t)} />
     <Tree x={300} y={236} lean={lerp(0, 17, t)} />
     <path d="M20 292 h360" stroke="#8b7355" strokeWidth="4" strokeDasharray="18 14" opacity="0.6" />
-    <Student x={238} y={234} t={t} variant={1} />
+    {/* phía trong bờ, cách vết nứt ~140 đơn vị, không đứng trên mảng sụp */}
+    <People x={232} y={234} t={t} variant={1} />
   </>);
 }
 
@@ -429,7 +468,8 @@ function Salinity({ t }: { t: number }): ReactNode {
       <path d="M-24 -34 h48 l8 52 q-32 16 -64 0 Z" fill="#b45309" />
       <ellipse className="gm-scene-anim" cx="0" cy={lerp(-24, 2, t)} rx="19" ry="6" fill="#93c5fd" />
     </g>
-    <Student x={560} y={318} t={t} variant={2} flip />
+    {/* bờ ruộng cao (318) trên lớp nước mặn mặt ruộng (330) */}
+    <People x={548} y={318} t={t} variant={2} flip />
     <Sparkles t={t} yShift={-18} />
   </>);
 }
@@ -465,7 +505,8 @@ function CoastalErosion({ t }: { t: number }): ReactNode {
     ))}
     <House x={148} y={270} s={1} stilts roof="#0f766e" lean={lerp(0, 2.6, t)} />
     <g transform="translate(330 270)"><Crack t={t} w={4} d="M0 0 l-12 22 l10 18 l-14 24" /></g>
-    <Student x={258} y={270} t={t} variant={3} />
+    {/* phía trong đê, xa khoảng trống hàng cây và mép xói */}
+    <People x={252} y={270} t={t} variant={3} />
     <g className="gm-scene-flow" fill="#ffffff" opacity="0.9">
       <circle cx="640" cy="356" r="6" /><circle cx="700" cy="392" r="5" /><circle cx="606" cy="410" r="5" />
     </g>
@@ -488,8 +529,8 @@ function Subsidence({ t }: { t: number }): ReactNode {
     {/* khối mặt đất lún: nhà, sân, đê */}
     <g className="gm-scene-anim" style={tr(0, sink)}>
       <rect x="0" y="282" width="612" height="20" fill="#7fae7a" />
-      <House x={168} y={284} s={1.12} lean={lerp(0, 4.2, t)} />
-      <g transform="translate(212 238)"><Crack t={t} w={3.6} d="M0 0 l14 18 l-10 16 l16 20" /></g>
+      <House x={232} y={284} s={1.12} lean={lerp(0, 4.2, t)} />
+      <g transform="translate(276 238)"><Crack t={t} w={3.6} d="M0 0 l14 18 l-10 16 l16 20" /></g>
       <path d="M452 284 L520 226 L588 284 Z" fill="#8b7355" />
       <path d="M452 284 L520 226 L588 284" fill="none" stroke="#4f6d5a" strokeWidth="12" />
       <ellipse className="gm-scene-anim" cx="356" cy="292" rx={lerp(18, 74, t)} ry="9" fill="#6489a6" opacity={lerp(0.15, 0.9, t)} />
@@ -513,7 +554,9 @@ function Subsidence({ t }: { t: number }): ReactNode {
         <path d="M92 -86 q10 22 2 44" fill="none" />
       </g>
     </g>
-    <Student x={282} y={284} t={t} variant={0} />
+    {/* bệ bê tông cao cạnh cột mốc: KHÔNG lún theo khối đất, xa nhà nứt */}
+    <rect x="78" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    <People x={140} y={298} t={t} variant={0} />
   </>);
 }
 
@@ -552,7 +595,7 @@ function DroughtSalinity({ t }: { t: number }): ReactNode {
       <path d="M-58 -40 h116" stroke="#92400e" strokeWidth="6" opacity="0.6" />
     </g>
     <House x={620} y={330} s={0.92} roof="#b45309" />
-    <Student x={512} y={340} t={t} variant={1} flip />
+    <People x={516} y={342} t={t} variant={1} flip />
     <Dust t={t} /><Sparkles t={t * 0.8} yShift={26} />
   </>);
 }
@@ -585,7 +628,7 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
     <rect x="492" y="330" width="308" height="120" fill="#a58e74" />
     <rect x="492" y="316" width="308" height="16" fill="#7fae7a" />
     <RiceField x={516} y={330} w={170} t={t * 0.7} yellow />
-    <House x={716} y={318} s={0.92} stilts roof="#7c3aed" />
+    <House x={728} y={318} s={0.92} stilts roof="#7c3aed" />
     <g className="gm-scene-anim" style={tr(0, innerY)}>
       <path className="gm-scene-wave-a" d="M412 404 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V470 H412 Z"
         fill="#6489a6" opacity={lerp(0.45, 0.93, t)} />
@@ -593,9 +636,313 @@ function TideRainFlood({ t }: { t: number }): ReactNode {
     {/* tràn đê khi triều cực đoan */}
     <path className="gm-scene-anim" d="M356 252 Q410 226 448 262 L428 292 Q396 262 368 278 Z"
       fill="#8fc3dd" opacity={lerp(0, 0.95, Math.max(0, t - 0.68) / 0.32)} />
-    <Student x={606} y={318} t={t} variant={2} flip umbrella={t > 0.2} />
+    {/* sân nền cao cạnh nhà sàn: trên mực úng cao nhất (358), ngoài ruộng */}
+    <rect x="566" y="310" width="150" height="12" rx="5" fill="#7fae7a" />
+    <path d="M566 322 H716 L700 348 H582 Z" fill="#a58e74" />
+    <People x={640} y={312} t={t} variant={2} flip umbrella={t > 0.2} />
     <Rain t={t} />
   </>);
+}
+
+/* ============ VẬT TẠI HOTSPOT (chặng dấu hiệu) ============
+   Engine giấu label (null) trước khi chạm để không lộ đáp án, nên vật được
+   chọn theo từ khóa trong id (và label khi đã hiện). MỌI vật — dấu hiệu hay
+   nhiễu — cùng một phong cách: đĩa nền trắng mờ giống hệt, cùng cỡ, cùng
+   độ bão hòa, không màu phán xét (không xanh/đỏ/tick). Vòng chạm (CSS) và
+   vật dùng chung displayPos nên vòng luôn nằm đúng tâm vật nhìn thấy. */
+export function displayPos(h: { x: number; y: number }): { x: number; y: number } {
+  let x = Math.min(94, Math.max(6, Number.isNaN(h.x) ? 50 : h.x));
+  let y = Math.min(92, Math.max(9, Number.isNaN(h.y) ? 50 : h.y));
+  // Không để vòng/vật nằm dưới badge MÔ PHỎNG (trái) / badge tỉnh (phải):
+  // đẩy xuống dưới dải badge; vật và vòng dịch cùng nhau nên vẫn khớp.
+  if (y < 21 && (x < 36 || x > 70)) y = 21;
+  return { x, y };
+}
+type ObjKind =
+  | 'rain' | 'muddy-water' | 'water-edge' | 'sign' | 'tree' | 'lean-tree' | 'flower-tree'
+  | 'bicycle' | 'motorbike' | 'crack' | 'wall-crack' | 'cracked-earth' | 'flowers'
+  | 'bird' | 'frost' | 'ice' | 'buffalo' | 'sun' | 'dog' | 'cat' | 'smoke' | 'drain'
+  | 'sluice' | 'electric' | 'lamp' | 'lantern' | 'cafe' | 'house' | 'undercut' | 'boat'
+  | 'rice' | 'jar' | 'fish' | 'cloud' | 'wave-dike' | 'gap-trees' | 'gate' | 'puddle'
+  | 'plane' | 'kite' | 'chickens' | 'leak' | 'generic';
+export function kindFromHotspot(h: SceneHotspot): ObjKind {
+  const s = `${h.id} ${h.label ?? ''}`.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const has = (...ws: string[]) => ws.some((w) => s.includes(w));
+  // Thứ tự quan trọng: cụm đặc thù trước từ chung (vd ghe-cho-lua là ghe,
+  // nuoc-sat-meo là nước sát mép chứ không phải mèo, chó ngủ dưới gốc cây
+  // vẫn là chó, chim đậu cột điện vẫn là chim).
+  if (has('khoang-trong', 'khoang trong')) return 'gap-trees';
+  if (has('ham-ech', 'ham ech')) return 'undercut';
+  if (has('song-danh', 'song danh', 'chan-de', 'chan de')) return 'wave-dike';
+  if (has('ri-nuoc', 'ri nuoc', 'bo-bao-ri')) return 'leak';
+  if (has('bang-vung', 'dong-bang', 'lop-bang', 'bang mong')) return 'ice';
+  if (has('suong-muoi', 'suong muoi')) return 'frost';
+  if (has('den-long', 'den long')) return 'lantern';
+  if (has('den-duong', 'den duong')) return 'lamp';
+  if (has('chim', 'co-bien', 'dan-co', 'dan co')) return 'bird';
+  if (has('ca-nhay', 'ca nhay')) return 'fish';
+  if (has('ghe', 'thuyen')) return 'boat';
+  if (has('cho-', 'cho ', 'chu-cho', 'chu cho')) return 'dog';
+  if (has('ga-', 'dan-ga', 'dan ga')) return 'chickens';
+  if (has('quan-ca-phe', 'ca-phe', 'ca phe')) return 'cafe';
+  if (has('bang-hieu', 'bang-chi', 'bang hieu', 'bang chi')) return 'sign';
+  if (has('xe-dap', 'xe dap')) return 'bicycle';
+  if (has('xe-may', 'xe may')) return 'motorbike';
+  if (has('qua-cong', 'qua cong')) return 'sluice';
+  if (has('cua-ket', 'cua cong', 'cong ket')) return 'gate';
+  if (has('cong')) return 'drain';
+  if (has('duong-lun', 'dong-nuoc', 'dong nuoc', 'lun-trung')) return 'puddle';
+  if (has('chum', 'be-tru', 'be tru')) return 'jar';
+  if (has('lua')) return 'rice';
+  if (has('nut-tuong', 'nut tuong', 'tuong')) return 'wall-crack';
+  if (has('dat-nut', 'dat nut', 'nut-kho', 'nut kho')) return 'cracked-earth';
+  if (has('nut')) return 'crack';
+  if (has('cot-dien', 'tu-dien', 'dien')) return 'electric';
+  if (has('sat-mep', 'sat-meo', 'cham-mep', 'tran-bo', 'sat mep', 'cham mep', 'tran bo')) return 'water-edge';
+  if (has('nuoc', 'suoi', 'khe', 'kenh')) return 'muddy-water';
+  if (has('meo')) return 'cat';
+  if (has('hoa-phuong', 'hoa phuong')) return 'flower-tree';
+  if (has('cay-nghieng', 'cay nghieng', 'nghieng')) return 'lean-tree';
+  if (has('cay')) return 'tree';
+  if (has('hoa')) return 'flowers';
+  if (has('dieu')) return 'kite';
+  if (has('khoi')) return 'smoke';
+  if (has('vat-nuoi', 'vat nuoi', 'trau')) return 'buffalo';
+  if (has('mua')) return 'rain'; // trước 'nang': "Mưa nặng hạt" chứa 'nang'
+  if (has('nang')) return 'sun';
+  if (has('may-bay', 'may bay')) return 'plane';
+  if (has('may')) return 'cloud';
+  if (has('nha')) return 'house';
+  return 'generic';
+}
+const OUT = { stroke: '#475569', strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+function HotspotObject({ h }: { h: SceneHotspot }) {
+  const { x, y } = displayPos(h);
+  const kind = kindFromHotspot(h);
+  const body = ((): ReactNode => {
+    switch (kind) {
+      case 'rain': return (<>
+        <ellipse cx="-8" cy="-14" rx="24" ry="14" fill="#94a3b8" /><ellipse cx="14" cy="-18" rx="19" ry="13" fill="#aebfd0" />
+        <path d="M-22 2 l-5 14 M-6 4 l-5 14 M10 4 l-5 14 M24 0 l-5 14" stroke="#5e8fb0" strokeWidth="4" strokeLinecap="round" /></>);
+      case 'muddy-water': return (<>
+        <path d="M-34 8 Q-17 -2 0 8 T34 8 V24 Q17 32 0 24 T-34 24 Z" fill="#9a6b44" />
+        <path d="M-28 2 q9 -7 18 0 t18 0 t18 0" fill="none" stroke="#7c5636" strokeWidth="4" strokeLinecap="round" />
+        <path d="M-18 -14 l22 8 M2 -20 l20 7" stroke="#5d4037" strokeWidth="5" strokeLinecap="round" /></>);
+      case 'water-edge': return (<>
+        <path d="M-36 22 H36 L28 4 H-28 Z" fill="#94a3b8" />
+        <path d="M-36 4 Q-18 -6 0 4 T36 4 V14 Q18 6 0 14 T-36 14 Z" fill="#6489a6" />
+        <path d="M-24 -16 h48" stroke="#f8fafc" strokeWidth="5" strokeDasharray="12 8" /></>);
+      case 'sign': return (<>
+        <path d="M0 28 V-6" {...OUT} strokeWidth="5" />
+        <rect x="-30" y="-30" width="60" height="28" rx="4" fill="#fef3c7" {...OUT} />
+        <path d="M-20 -20 h40 M-14 -11 h28" stroke="#92400e" strokeWidth="4" strokeLinecap="round" /></>);
+      case 'tree': case 'lean-tree': case 'flower-tree': return (
+        <g transform={kind === 'lean-tree' ? 'rotate(16)' : undefined}>
+          <path d="M0 28 L-2 -8 M0 6 L-15 -8 M0 0 L14 -14" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" fill="none" />
+          <circle cx="-16" cy="-16" r="15" fill={kind === 'flower-tree' ? '#d97706' : '#4f6d5a'} />
+          <circle cx="15" cy="-20" r="16" fill={kind === 'flower-tree' ? '#e08a3c' : '#5d8069'} />
+          <circle cx="0" cy="-30" r="17" fill={kind === 'flower-tree' ? '#c96a1e' : '#4f6d5a'} />
+          {kind === 'flower-tree' && <g fill="#fde68a"><circle cx="-14" cy="-24" r="3.4" /><circle cx="10" cy="-32" r="3.4" /><circle cx="18" cy="-14" r="3.4" /></g>}
+        </g>);
+      case 'bicycle': return (<>
+        <circle cx="-20" cy="16" r="13" fill="none" {...OUT} strokeWidth="4" />
+        <circle cx="22" cy="16" r="13" fill="none" {...OUT} strokeWidth="4" />
+        <path d="M-20 16 L-4 -8 H14 L22 16 M-4 -8 L2 16 M14 -8 l4 -10 M-12 -12 h12" fill="none" stroke="#b44c00" strokeWidth="4.4" strokeLinecap="round" /></>);
+      case 'motorbike': return (<>
+        <circle cx="-21" cy="18" r="12" fill="none" stroke="#1e293b" strokeWidth="6" />
+        <circle cx="23" cy="18" r="12" fill="none" stroke="#1e293b" strokeWidth="6" />
+        <path d="M-21 18 L-6 -6 H16 L23 18 M-6 -6 L4 18 M16 -6 l8 -14" fill="none" stroke="#0f766e" strokeWidth="6" strokeLinecap="round" />
+        <rect x="-18" y="-14" width="26" height="8" rx="4" fill="#334155" /></>);
+      case 'crack': return (<>
+        <path d="M-34 26 L-10 -24 L14 -14 L34 26 Z" fill="#a58e74" {...OUT} />
+        <path d="M-2 -22 l8 14 l-10 10 l12 14 l-6 12" fill="none" stroke="#3e2723" strokeWidth="4.4" strokeLinecap="round" /></>);
+      case 'wall-crack': return (<>
+        <rect x="-28" y="-28" width="56" height="56" rx="3" fill="#f8fafc" {...OUT} />
+        <path d="M-6 -28 l10 16 l-12 12 l14 16 l-8 12" fill="none" stroke="#3e2723" strokeWidth="4.4" strokeLinecap="round" /></>);
+      case 'cracked-earth': return (<>
+        <path d="M-36 24 L-26 -8 H26 L36 24 Z" fill="#d9bd8f" {...OUT} />
+        <path d="M-28 2 l20 8 l-12 10 M2 -6 l4 16 l18 6 M-8 20 l16 -6" fill="none" stroke="#6d5640" strokeWidth="3.6" strokeLinecap="round" /></>);
+      case 'flowers': return (<>
+        <path d="M-18 28 V2 M0 28 V-6 M18 28 V2" stroke="#4f6d5a" strokeWidth="4" strokeLinecap="round" />
+        {[[-18, -6], [0, -15], [18, -6]].map(([cx, cy], i) => (
+          <g key={i} fill={['#e08a3c', '#d97706', '#c96a1e'][i]}>
+            <circle cx={cx - 7} cy={cy} r="6" /><circle cx={cx + 7} cy={cy} r="6" />
+            <circle cx={cx} cy={cy - 7} r="6" /><circle cx={cx} cy={cy + 6} r="6" />
+            <circle cx={cx} cy={cy} r="4" fill="#fef3c7" />
+          </g>))}</>);
+      case 'bird': return (<>
+        <path d="M14 30 V-12 M-2 -12 h32" {...OUT} strokeWidth="4.4" />
+        <ellipse cx="-8" cy="-18" rx="17" ry="11" fill="#7d94a8" {...OUT} />
+        <circle cx="7" cy="-26" r="8" fill="#93aabd" {...OUT} />
+        <path d="M14 -26 l11 3 l-11 4 M-24 -20 l-12 -6 M-6 -12 v8 M2 -12 v8" fill="none" {...OUT} /></>);
+      case 'frost': return (<>
+        <path d="M-36 20 Q0 6 36 20 V28 H-36 Z" fill="#eef6fb" {...OUT} />
+        <path d="M-26 18 q4 -18 -4 -28 M-8 16 q2 -20 -4 -32 M12 16 q4 -18 12 -26 M26 18 q2 -14 8 -20"
+          fill="none" stroke="#7fae7a" strokeWidth="4.4" strokeLinecap="round" />
+        <g fill="#ffffff" stroke="#b6c2cf" strokeWidth="1.4">
+          <circle cx="-28" cy="-12" r="4.4" /><circle cx="-12" cy="-18" r="4.4" /><circle cx="22" cy="-12" r="4.4" /><circle cx="4" cy="-8" r="4" />
+        </g></>);
+      case 'ice': return (<>
+        <ellipse cx="0" cy="14" rx="34" ry="15" fill="#dbeafe" {...OUT} />
+        <path d="M-24 10 l16 6 l-8 8 M4 4 l12 10 l-14 6 M18 20 l10 -8" fill="none" stroke="#7fb0cc" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M0 -26 v18 M-9 -17 h18 M-6 -23 l12 12 M6 -23 l-12 12" stroke="#93aabd" strokeWidth="3.4" strokeLinecap="round" /></>);
+      case 'buffalo': return (<>
+        <ellipse cx="-2" cy="2" rx="27" ry="16" fill="#64748b" {...OUT} />
+        <circle cx="27" cy="-6" r="12" fill="#64748b" {...OUT} />
+        <path d="M20 -16 q-10 -12 -20 -9 M34 -16 q10 -12 20 -9" fill="none" stroke="#e2e8f0" strokeWidth="4.4" strokeLinecap="round" />
+        <path d="M-18 14 v14 M14 14 v14 M-29 -2 q-8 12 -4 24" fill="none" {...OUT} strokeWidth="4.4" />
+        <circle cx="30" cy="-8" r="2.4" fill="#1e293b" /></>);
+      case 'sun': return (<>
+        <g stroke="#d97706" strokeWidth="4.4" strokeLinecap="round">
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i * Math.PI) / 4;
+            return <line key={i} x1={Math.cos(a) * 20} y1={Math.sin(a) * 20} x2={Math.cos(a) * 31} y2={Math.sin(a) * 31} />;
+          })}
+        </g>
+        <circle r="17" fill="#fbbf24" stroke="#d97706" strokeWidth="3" /></>);
+      case 'dog': case 'cat': return (<>
+        <ellipse cx="-4" cy="8" rx="24" ry="14" fill={kind === 'dog' ? '#b49a7e' : '#94a3b8'} {...OUT} />
+        <circle cx="22" cy="-4" r="12" fill={kind === 'dog' ? '#c4ab8d' : '#aebfd0'} {...OUT} />
+        {kind === 'dog'
+          ? <path d="M15 -14 q-6 12 2 18 M-27 2 q-12 -8 -10 -20" fill="none" {...OUT} strokeWidth="5" />
+          : <path d="M14 -13 l-2 -11 l10 6 M28 -13 l4 -10 l6 9 M-27 4 q-14 -2 -14 -18" fill="none" {...OUT} strokeWidth="4" />}
+        <path d="M-16 18 v10 M12 18 v10" {...OUT} strokeWidth="4.4" />
+        <circle cx="26" cy="-6" r="2.2" fill="#1e293b" /></>);
+      case 'smoke': return (<>
+        <path d="M-30 28 L0 2 L30 28 Z" fill="#b45309" {...OUT} />
+        <rect x="12" y="-8" width="11" height="20" fill="#94a3b8" {...OUT} />
+        <g fill="#f1f5f9" stroke="#b6c2cf" strokeWidth="1.6">
+          <circle cx="20" cy="-16" r="8" /><circle cx="28" cy="-27" r="11" /><circle cx="12" cy="-34" r="9" />
+        </g></>);
+      case 'drain': return (<>
+        <rect x="-34" y="10" width="68" height="15" rx="4" fill="#334155" />
+        <path d="M-22 10 v15 M-7 10 v15 M8 10 v15 M23 10 v15" stroke="#cbd5e1" strokeWidth="5" />
+        <path d="M-15 10 Q0 -30 15 10 Z" fill="#6489a6" opacity="0.92" />
+        <path d="M-24 -8 q6 -8 12 0 M12 -14 q6 -8 12 0" fill="none" stroke="#7fb0cc" strokeWidth="4" strokeLinecap="round" /></>);
+      case 'sluice': return (<>
+        <rect x="-26" y="-30" width="52" height="58" rx="4" fill="#cbd5e1" {...OUT} />
+        <rect x="-17" y="-12" width="34" height="40" rx="3" fill="#475569" />
+        <circle cx="0" cy="-38" r="10" fill="none" {...OUT} strokeWidth="4.4" />
+        <path d="M-34 28 q10 -8 20 0 t20 0 t20 0" fill="none" stroke="#6489a6" strokeWidth="5" strokeLinecap="round" /></>);
+      case 'electric': return (<>
+        <path d="M-12 30 V-30 M-30 -20 h36" {...OUT} strokeWidth="5" />
+        <rect x="2" y="-4" width="27" height="34" rx="3" fill="#475569" {...OUT} />
+        <path d="M2 8 h27" stroke="#f59e0b" strokeWidth="5" />
+        <path d="M-34 28 q10 -7 20 0 t20 0 t20 0" fill="none" stroke="#6489a6" strokeWidth="4.4" strokeLinecap="round" /></>);
+      case 'lamp': return (<>
+        <path d="M-6 30 V-22 q0 -10 14 -10 h10" fill="none" {...OUT} strokeWidth="5" />
+        <circle cx="22" cy="-26" r="10" fill="#fde68a" stroke="#d97706" strokeWidth="3" />
+        <path d="M22 -44 v-6 M36 -34 l5 -4 M8 -34 l-5 -4" stroke="#d97706" strokeWidth="3.4" strokeLinecap="round" /></>);
+      case 'lantern': return (<>
+        <path d="M0 -36 V-22 M-30 -36 H30" {...OUT} strokeWidth="3.6" />
+        <ellipse cx="0" cy="2" rx="19" ry="24" fill="#e08a3c" {...OUT} />
+        <path d="M-12 -16 q6 18 0 36 M12 -16 q-6 18 0 36 M0 -22 v48" fill="none" stroke="#b45309" strokeWidth="2.6" />
+        <path d="M-6 28 h12 M0 28 v9" stroke="#b45309" strokeWidth="3.6" strokeLinecap="round" /></>);
+      case 'cafe': return (<>
+        <rect x="-30" y="-6" width="60" height="34" rx="3" fill="#fef3c7" {...OUT} />
+        <path d="M-34 -6 L0 -30 L34 -6 Z" fill="#0f766e" {...OUT} />
+        <rect x="-20" y="4" width="16" height="16" fill="#93c5fd" {...OUT} />
+        <path d="M14 2 v12 a7 7 0 0 0 14 0 V2 M14 6 h14" fill="none" stroke="#92400e" strokeWidth="3.6" /></>);
+      case 'house': return (<>
+        <rect x="-27" y="-8" width="54" height="36" rx="3" fill="#f8fafc" {...OUT} />
+        <path d="M-34 -8 L0 -34 L34 -8 Z" fill="#0f766e" {...OUT} />
+        <rect x="-7" y="4" width="14" height="24" fill="#475569" />
+        <rect x="-21" y="0" width="11" height="11" fill="#93c5fd" {...OUT} /></>);
+      case 'undercut': return (<>
+        <path d="M-36 -24 H18 L34 2 L8 10 Q26 20 20 30 H-36 Z" fill="#b49a7e" {...OUT} />
+        <path d="M-36 -24 H18" stroke="#4f6d5a" strokeWidth="8" />
+        <path d="M8 10 Q26 20 20 30 L36 30 V2 L34 2" fill="#6489a6" opacity="0.9" />
+        <path d="M-4 -14 l8 12 l-10 10" fill="none" stroke="#3e2723" strokeWidth="3.6" strokeLinecap="round" /></>);
+      case 'boat': return (<>
+        <path d="M-36 6 H36 L24 24 H-22 Z" fill="#8b7355" {...OUT} />
+        <path d="M-4 6 V-28 M-4 -28 L22 4 H-4" fill="none" {...OUT} strokeWidth="3.6" />
+        <path d="M-4 -26 L18 2 H-4 Z" fill="#f8fafc" opacity="0.95" />
+        <path d="M-36 30 q9 -6 18 0 t18 0 t18 0 t18 0" fill="none" stroke="#6489a6" strokeWidth="4" strokeLinecap="round" /></>);
+      case 'rice': return (<>
+        <path d="M-30 28 H30" stroke="#8b7355" strokeWidth="6" strokeLinecap="round" />
+        {[-20, 0, 20].map((cx, i) => (
+          <g key={cx}>
+            <path d={`M${cx} 28 Q${cx - 12} 0 ${cx - 18} -16 M${cx} 28 Q${cx - 2} -4 ${cx - 4} -24 M${cx} 28 Q${cx + 10} 0 ${cx + 16} -14`}
+              fill="none" stroke={i === 1 ? '#a9b84e' : '#5d9c59'} strokeWidth="4.6" strokeLinecap="round" />
+            <ellipse cx={cx - 4} cy="-27" rx="5" ry="10" fill="#e7c65a" transform={`rotate(-14 ${cx - 4} -27)`} />
+          </g>))}</>);
+      case 'jar': return (<>
+        <path d="M-20 -24 h40 l7 44 q-27 13 -54 0 Z" fill="#b45309" {...OUT} />
+        <ellipse cx="0" cy="-24" rx="20" ry="6" fill="#78350f" />
+        <ellipse cx="0" cy="-6" rx="15" ry="4.6" fill="#93c5fd" />
+        <path d="M-24 6 h48" stroke="#92400e" strokeWidth="4" opacity="0.65" /></>);
+      case 'fish': return (<>
+        <path d="M-34 18 q11 -8 22 0 t22 0 t22 0" fill="none" stroke="#6489a6" strokeWidth="5" strokeLinecap="round" />
+        <path d="M-24 8 Q-6 -26 22 -14 Q8 8 -10 12 Q-20 12 -24 8 Z" fill="#7fb0cc" {...OUT} />
+        <path d="M22 -14 l13 -10 l-2 18 Z" fill="#5e8fb0" {...OUT} />
+        <circle cx="-12" cy="-6" r="2.6" fill="#1e293b" />
+        <circle cx="-28" cy="-18" r="3.4" fill="#dbeafe" /><circle cx="26" cy="2" r="3" fill="#dbeafe" /></>);
+      case 'cloud': return (<>
+        <ellipse cx="-12" cy="2" rx="25" ry="15" fill="#f8fafc" {...OUT} />
+        <ellipse cx="14" cy="-6" rx="21" ry="16" fill="#ffffff" {...OUT} />
+        <ellipse cx="2" cy="10" rx="26" ry="12" fill="#f1f5f9" /></>);
+      case 'wave-dike': return (<>
+        <path d="M8 30 L30 -22 L38 30 Z" fill="#8b7355" {...OUT} />
+        <path d="M30 -22 L38 30" stroke="#4f6d5a" strokeWidth="7" />
+        <path d="M-36 24 Q-30 -18 4 -20 Q30 -20 24 2 Q20 16 6 12 Q-6 8 -2 -4"
+          fill="none" stroke="#6489a6" strokeWidth="9" strokeLinecap="round" />
+        <circle cx="-24" cy="14" r="4" fill="#e0f2fe" /><circle cx="-8" cy="24" r="3.4" fill="#e0f2fe" /></>);
+      case 'gap-trees': return (<>
+        {[-26, 26].map((cx) => (
+          <g key={cx}>
+            <path d={`M${cx} -8 L${cx - 14} 28 M${cx} -8 L${cx} 28 M${cx} -8 L${cx + 14} 28 M${cx} -8 V-26`}
+              stroke="#5d4037" strokeWidth="5" strokeLinecap="round" fill="none" />
+            <circle cx={cx} cy="-32" r="15" fill="#2f7d5b" {...OUT} />
+          </g>))}
+        <path d="M-8 26 q8 -6 16 0" fill="none" stroke="#6489a6" strokeWidth="4.4" strokeLinecap="round" /></>);
+      case 'gate': return (<>
+        <path d="M-30 30 V-28 M30 30 V-28" {...OUT} strokeWidth="6" />
+        <g transform="rotate(-7)">
+          <rect x="-28" y="-24" width="52" height="50" rx="3" fill="none" stroke="#0f766e" strokeWidth="5" />
+          <path d="M-28 -8 h52 M-28 10 h52 M-11 -24 v50 M7 -24 v50" stroke="#0f766e" strokeWidth="3.4" />
+        </g>
+        <circle cx="18" cy="2" r="4.4" fill="#334155" /></>);
+      case 'puddle': return (<>
+        <path d="M-36 12 H-14 Q0 26 14 12 H36 V28 H-36 Z" fill="#94a3b8" {...OUT} />
+        <ellipse cx="0" cy="15" rx="17" ry="7" fill="#6489a6" />
+        <path d="M-30 2 h18 M14 2 h18" stroke="#f8fafc" strokeWidth="5" strokeDasharray="10 6" /></>);
+      case 'plane': return (<>
+        <path d="M-36 6 Q0 -8 34 -4 L38 2 Q10 12 -22 14 Z" fill="#f8fafc" {...OUT} />
+        <path d="M-4 2 L-16 22 h12 L8 6 M-28 8 l-8 -14 h10 l8 10" fill="#93aabd" {...OUT} />
+        <g fill="#93c5fd"><circle cx="-8" cy="2" r="2.6" /><circle cx="2" cy="1" r="2.6" /><circle cx="12" cy="0" r="2.6" /></g></>);
+      case 'kite': return (<>
+        <path d="M0 -34 L24 -8 L0 22 L-24 -8 Z" fill="#e08a3c" {...OUT} />
+        <path d="M0 -34 V22 M-24 -8 H24" stroke="#b45309" strokeWidth="2.8" />
+        <path d="M0 22 q-10 10 2 16" fill="none" {...OUT} strokeWidth="3" /></>);
+      case 'chickens': return (<>
+        {[[-18, 6], [14, -2]].map(([cx, cy], i) => (
+          <g key={i}>
+            <ellipse cx={cx} cy={cy} rx="15" ry="11" fill="#f8fafc" {...OUT} />
+            <circle cx={cx + 13} cy={cy - 9} r="7" fill="#ffffff" {...OUT} />
+            <path d={`M${cx + 19} ${cy - 9} l8 3 l-8 3 M${cx - 14} ${cy - 4} l-9 -8 M${cx - 4} ${cy + 10} v9 M${cx + 6} ${cy + 10} v9`}
+              fill="none" stroke="#d97706" strokeWidth="3.4" strokeLinecap="round" />
+            <circle cx={cx + 11} cy={cy - 17} r="3.6" fill="#c96a1e" />
+          </g>))}</>);
+      case 'leak': return (<>
+        <path d="M-36 28 L-14 -24 H16 L36 28 Z" fill="#8b7355" {...OUT} />
+        <path d="M-14 -24 H16" stroke="#4f6d5a" strokeWidth="8" strokeLinecap="round" />
+        <path d="M2 -18 l7 14 l-9 12 l8 14" fill="none" stroke="#3e2723" strokeWidth="3.8" strokeLinecap="round" />
+        <path d="M4 8 q14 4 18 16" fill="none" stroke="#6489a6" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="24" cy="26" r="3.6" fill="#93c5fd" /></>);
+      default: return (<>
+        <circle cx="0" cy="-6" r="17" fill="#fef3c7" {...OUT} />
+        <path d="M0 12 v16 M-14 28 h28" {...OUT} strokeWidth="4.4" />
+        <circle cx="0" cy="-6" r="5" fill="#d97706" /></>);
+    }
+  })();
+  return (
+    <g transform={`translate(${x * 8} ${y * 4.5})`} aria-hidden="true">
+      <circle r="40" fill="#ffffff" opacity="0.34" />
+      <circle r="40" fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.55" />
+      {body}
+    </g>
+  );
 }
 
 const SCENES: Record<HazardKind, (p: { t: number }) => ReactNode> = {
@@ -618,7 +965,10 @@ const HAZARD_LABEL: Record<HazardKind, string> = {
 };
 
 export function SceneStage(props: SceneStageProps) {
-  const t = clamp01(props.intensity);
+  // Sàn hiện tượng 0,34: hậu quả tốt (sceneLevel thấp) làm hiện tượng nhẹ
+  // đi chứ KHÔNG xóa/hồi phục sai — băng còn trên mái/cây, nhà đã lún không
+  // nâng lại, nắng hạn/chum cạn còn, triều còn sát bờ bao nhưng thấp hơn.
+  const t = Math.max(0.34, clamp01(props.intensity));
   const Scene = SCENES[props.hazard] ?? MountainFlood;
   const levelWord = t < 0.34 ? 'mức nhẹ' : t < 0.68 ? 'mức trung bình' : 'mức nặng';
   return (
@@ -627,12 +977,14 @@ export function SceneStage(props: SceneStageProps) {
         <svg className="gm-scene-svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice"
           role="img" aria-label={`Cảnh mô phỏng học tập: ${HAZARD_LABEL[props.hazard] ?? ''}, ${levelWord}`}>
           <Scene t={t} />
+          {!props.mini && (props.hotspots ?? []).map((h) => (
+            <HotspotObject key={h.id} h={h} />
+          ))}
         </svg>
         <span className="gm-scene-badge">MÔ PHỎNG HỌC TẬP</span>
         {props.provinceName && !props.mini && <span className="gm-scene-province">{props.provinceName}</span>}
         {!props.mini && (props.hotspots ?? []).map((h, i) => {
-          const x = Math.min(96, Math.max(4, Number.isNaN(h.x) ? 50 : h.x));
-          const y = Math.min(94, Math.max(8, Number.isNaN(h.y) ? 50 : h.y));
+          const { x, y } = displayPos(h); // trùng tâm vật SVG vẽ ở trên
           return (
             <button key={h.id} type="button" className="gm-scene-hotspot" data-tapped={h.tapped ? 'true' : 'false'}
               style={{ left: `${x}%`, top: `${y}%` }}

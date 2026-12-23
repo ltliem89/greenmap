@@ -7,6 +7,17 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.2] — 2026-12-23
+
+### Đã sửa (Đợt 1 cải tiến giáo dục)
+- Hành động chấm lần chọn đầu và khóa ngay, không đổi đáp án sau phản hồi lấy điểm.
+- Cổng sao/huy hiệu theo hành vi: quyết định chất lượng <0,45 hoặc nguy hiểm nhất = 0 sao/không huy hiệu; huy hiệu cần quality ≥0,75 + hành động đúng lần đầu + dấu hiệu đạt; chạm hết hotspot/kéo giữa/chia đều không huy hiệu.
+- Hotspot vẽ đủ vật dấu hiệu+nhiễu tại đúng vòng chạm 10/10 bài; cân vị trí y dấu hiệu/nhiễu chống mẹo vị trí.
+- Nhóm học sinh vị trí an toàn trong hậu quả; hậu quả tốt không xóa hiện tượng/hồi phục sai.
+- "Điều em đã học" chỉ khi đạt chuẩn; chưa đạt hiện điểm cần sửa/cần chơi lại.
+- Nội dung: tiểu vùng triều Tứ giác Long Xuyên, bỏ mốc 4g/l, logic trồng ngập mặn bãi bồi ổn định, tách trữ mưa/bổ cập ngầm, định nghĩa rét hại, cây ngoài thân đê.
+- Hiệu quả học tập/điện thoại thật vẫn CHƯA ĐO, nguồn CHƯA KIỂM CHỨNG.
+
 ## [0.3.1] — 2026-12-23
 
 ### Đã sửa

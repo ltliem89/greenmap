@@ -263,6 +263,7 @@ test('P0-11 vòng 3: 4 bài sliders thật — midpoint ≤0,6, initial ≤0,55,
     const qInit = evaluateMechanic(lesson, { sliders: init }).quality;
     const qIdeal = evaluateMechanic(lesson, { sliders: ideal }).quality;
     assert.ok(qMid <= 0.6, `${lesson.id}: midpoint quality ${qMid} > 0.6 (đoán mò giữa thanh)`);
+    assert.ok(qMid < 0.75, `${lesson.id}: kéo giữa quality ${qMid} phải < 0,75 (cổng huy hiệu 0.3.2)`);
     assert.ok(qInit <= 0.55, `${lesson.id}: initial quality ${qInit} > 0.55 (không chạm)`);
     assert.equal(qIdeal, 1, `${lesson.id}: trong ideal phải = 1`);
 
@@ -304,6 +305,7 @@ test('P1-4 vòng 3: 3 bài allocation thật — chia đều ≤0,65, optimum = 
     }
     const qEven = evaluateMechanic(lesson, { allocations: even }).quality;
     assert.ok(qEven <= 0.65, `${lesson.id}: chia đều quality ${qEven} > 0.65`);
+    assert.ok(qEven < 0.75, `${lesson.id}: chia đều quality ${qEven} phải < 0,75 (cổng huy hiệu 0.3.2)`);
     assert.equal(
       evaluateMechanic(lesson, { allocations: ideal }).quality,
       1,
@@ -323,5 +325,83 @@ test('P1-4 vòng 3: 3 bài allocation thật — chia đều ≤0,65, optimum = 
     const qExtreme = evaluateMechanic(lesson, { allocations: extreme }).quality;
     assert.ok(qExtreme < 0.2, `${lesson.id}: cực đoan một phía quality ${qExtreme} chưa thấp`);
     assert.equal(evaluateMechanic(lesson, { allocations: extreme }).level, 'bad');
+  }
+});
+
+test('0.3.2: placement chứa vị trí chết cây (<0,35) bị trần quality 0,44, không pha loãng bằng trung bình', () => {
+  const lesson = lessonWith({
+    ...base,
+    mode: 'placement',
+    maxPlacements: 3,
+    placements: [
+      { id: 's1', label: 'Bãi bồi ổn định', x: 10, y: 50, quality: 0.95 },
+      { id: 's2', label: 'Khoảng trống hàng cây', x: 50, y: 50, quality: 0.9 },
+      { id: 's3', label: 'Khúc quanh bờ', x: 90, y: 50, quality: 0.85 },
+      { id: 'mid', label: 'Trong đê', x: 30, y: 20, quality: 0.5 },
+      { id: 'edge', label: 'Mép bãi', x: 60, y: 20, quality: 0.35 },
+      { id: 'dead', label: 'Nước sâu xa bờ', x: 80, y: 20, quality: 0.15 },
+    ],
+  } as unknown as MechanicConfig);
+
+  // avg(0,95; 0,9; 0,15) = 0,667 từng đủ lấy sao cao nhờ điểm bù;
+  // nay trần 0,44 -> engine cho 0 sao/không huy hiệu.
+  const withDead = evaluateMechanic(lesson, { placementIds: ['s1', 's2', 'dead'] });
+  assert.ok(withDead.quality <= 0.44, `combo chết cây quality ${withDead.quality} > 0,44`);
+  assert.equal(withDead.level, 'bad');
+
+  // Biên 0,35 không bị trần chết cây (chỉ < 0,35), nhưng avg vẫn < 0,75
+  // nên không qua cổng huy hiệu.
+  const withEdge = evaluateMechanic(lesson, { placementIds: ['s1', 's2', 'edge'] });
+  assert.ok(Math.abs(withEdge.quality - (0.95 + 0.9 + 0.35) / 3) < 1e-9);
+  assert.ok(withEdge.quality < 0.75);
+
+  // Vị trí lưng chừng 0,5: quality avg 0,783 giữ nguyên ở mechanics
+  // (cổng huy hiệu mọi vị trí >= 0,8 nằm ở engine, không bóp quality).
+  const withMid = evaluateMechanic(lesson, { placementIds: ['s1', 's2', 'mid'] });
+  assert.ok(Math.abs(withMid.quality - (0.95 + 0.9 + 0.5) / 3) < 1e-9);
+
+  // Top-3 thật sự tốt vẫn quality cao.
+  const top = evaluateMechanic(lesson, { placementIds: ['s1', 's2', 's3'] });
+  assert.ok(top.quality >= 0.75 && top.level === 'good');
+});
+
+test('0.3.2: quality đoán mò 10 bài thật đều < 0,75; phương án nguy hiểm nhất choice <= 0,15', () => {
+  // Số tính bằng evaluateMechanic thật trên gameData thật (mô phỏng
+  // tính từ code, không phải đo học sinh): mid choice 0,58; kéo giữa
+  // sliders 0,083-0,579; chia đều allocation 0,468-0,603; placement
+  // 2 tốt + chết cây bị trần 0,44. Tất cả dưới cổng huy hiệu 0,75.
+  for (const lesson of GAME_LESSONS) {
+    const m = lesson.mechanic;
+    let guessyQuality: number;
+    if (m.mode === 'choice') {
+      const sorted = [...(m.choices ?? [])].sort((a, b) => b.quality - a.quality);
+      guessyQuality = evaluateMechanic(lesson, { choiceId: sorted[1].id }).quality;
+      const worst = evaluateMechanic(lesson, {
+        choiceId: sorted[sorted.length - 1].id,
+      }).quality;
+      assert.ok(worst <= 0.15, `${lesson.id}: choice nguy hiểm nhất quality ${worst} > 0,15`);
+      assert.ok(sorted[0].quality >= 0.75, `${lesson.id}: choice tốt nhất phải qua cổng huy hiệu`);
+    } else if (m.mode === 'sliders') {
+      const mid = Object.fromEntries((m.sliders ?? []).map((s) => [s.id, (s.min + s.max) / 2]));
+      guessyQuality = evaluateMechanic(lesson, { sliders: mid }).quality;
+    } else if (m.mode === 'allocation') {
+      const groups = m.allocations ?? [];
+      const even = Object.fromEntries(groups.map((g) => [g.id, (m.budget ?? 0) / groups.length]));
+      guessyQuality = evaluateMechanic(lesson, { allocations: even }).quality;
+    } else {
+      const sorted = [...(m.placements ?? [])].sort((a, b) => b.quality - a.quality);
+      const max = m.maxPlacements ?? 3;
+      guessyQuality = evaluateMechanic(lesson, {
+        placementIds: [...sorted.slice(0, max - 1).map((p) => p.id), sorted[sorted.length - 1].id],
+      }).quality;
+      assert.ok(
+        guessyQuality <= 0.44,
+        `${lesson.id}: placement chứa vị trí chết cây quality ${guessyQuality} > 0,44`
+      );
+    }
+    assert.ok(
+      guessyQuality < 0.75,
+      `${lesson.id} (${m.mode}): đoán mò quality ${guessyQuality} phải < 0,75`
+    );
   }
 });

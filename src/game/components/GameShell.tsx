@@ -82,6 +82,19 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+// Điểm cần sửa theo thành phần yếu nhất (0.3.2): hiện ở result khi chưa
+// đạt chuẩn "Điều em đã học", thay cho tuyên bố học được vô điều kiện.
+const WEAKEST_GUIDANCE: Record<string, string> = {
+  decision:
+    'Quyết định của em chưa đủ an toàn trong mô phỏng. Hãy đọc lại hậu quả và giải thích, rồi chơi lại và chọn cách an toàn hơn trước khi xác nhận.',
+  action:
+    'Nhiệm vụ hành động chưa đúng ngay lần chọn đầu. Hãy nhớ hành động an toàn cần làm cùng người lớn, rồi chơi lại và chọn đúng ngay từ đầu.',
+  prediction:
+    'Dự đoán em đã khóa chưa khớp với diễn biến trong mô phỏng. Hãy quan sát kỹ dấu hiệu thật trong cảnh, rồi chơi lại và dự đoán lại.',
+  signs:
+    'Em chưa ghi nhận đủ dấu hiệu thật (hoặc chạm nhiều điểm nhiễu). Hãy chạm đúng các dấu hiệu đáng chú ý trong cảnh, rồi chơi lại.',
+};
+
 export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
   const [initialSeed] = useState(newSeed);
   const [state, dispatch] = useReducer(
@@ -137,6 +150,14 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
       ? Math.min(3, Math.max(0, Math.round(view.stars)))
       : starsFromScore(score);
   const badgeTitle = view.badgeTitle;
+  // Cổng kết quả theo hành vi (chỉ có ở result): quyết định "Điều em đã
+  // học" có được khẳng định hay phải hiện "Cần chơi lại" + điểm cần sửa.
+  const resultGate = view.result;
+  const learnedReady = resultGate ? resultGate.learnedReady : stars >= 2;
+  const weakestGuidance = resultGate
+    ? (WEAKEST_GUIDANCE[resultGate.weakestComponent] ?? WEAKEST_GUIDANCE.decision)
+    : WEAKEST_GUIDANCE.decision;
+  const actionLocked = Boolean(view.action?.locked);
 
   const intensity =
     stage === 'observe'
@@ -234,18 +255,37 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
     selectedId: string | null,
     onSelect: (id: string) => void,
     groupLabel: string,
+    opts?: {
+      /** Khóa toàn bộ lựa chọn (hành động đã chọn lần đầu, 0.3.2). */
+      disabled?: boolean;
+      /** Đúng/sai của lựa chọn đã khóa; chỉ hiện sau khi khóa. */
+      verdict?: 'correct' | 'wrong' | null;
+    },
   ) => (
     <div className="gm-game-option-grid" role="radiogroup" aria-label={groupLabel}>
       {options.map((option) => {
         const selected = selectedId === option.id;
+        const verdict = selected ? (opts?.verdict ?? null) : null;
         return (
           <button
             key={option.id}
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={`${option.label}${selected ? ' (đã chọn)' : ''}`}
+            disabled={Boolean(opts?.disabled)}
+            aria-label={`${option.label}${
+              selected
+                ? verdict === 'correct'
+                  ? ' (đã chọn, đúng, đã khóa)'
+                  : verdict === 'wrong'
+                    ? ' (đã chọn, chưa đúng, đã khóa)'
+                    : ' (đã chọn)'
+                : opts?.disabled
+                  ? ' (đã khóa)'
+                  : ''
+            }`}
             className={`gm-game-option${selected ? ' gm-game-option-selected' : ''}`}
+            style={opts?.disabled ? { cursor: 'not-allowed' } : undefined}
             onClick={() => onSelect(option.id)}
           >
             {option.icon ? (
@@ -255,9 +295,16 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
             ) : null}
             <span className="gm-game-option-body">
               <span className="gm-game-option-label">{option.label}</span>
+              {verdict ? (
+                <span className="gm-game-option-detail">
+                  {verdict === 'correct'
+                    ? '✓ Đúng — lựa chọn đã khóa'
+                    : '✗ Chưa đúng — lựa chọn đã khóa'}
+                </span>
+              ) : null}
             </span>
             <span className="gm-game-option-check" aria-hidden="true">
-              ✓
+              {verdict === 'wrong' ? '✗' : '✓'}
             </span>
           </button>
         );
@@ -602,19 +649,34 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
 
           <h3 className="gm-game-section-title">Nhiệm vụ hành động</h3>
           <p className="gm-game-panel-text">{view.action?.prompt}</p>
+          {!actionLocked ? (
+            <p className="gm-game-hint">
+              Em chỉ chọn một lần: lựa chọn đầu tiên được chấm và khóa ngay, sau đó mới
+              hiện đúng/sai và giải thích. Hãy suy nghĩ kỹ trước khi chọn.
+            </p>
+          ) : null}
           {renderOptions(
             view.action?.options ?? [],
             selectedActionId,
             (id) => dispatch({ type: 'SELECT_ACTION', id }),
             'Các lựa chọn hành động',
+            {
+              disabled: actionLocked,
+              verdict: actionLocked
+                ? explain.actionCorrect
+                  ? 'correct'
+                  : 'wrong'
+                : null,
+            },
           )}
-          {/* P1-3 vòng 3: hỏi trước, giải thích sau khi chọn — view chỉ
-              mở actionWhy/actionCorrect/safetyActions sau SELECT_ACTION. */}
+          {/* P1-3 vòng 3 + P0 0.3.2: hỏi trước, giải thích sau khi chọn;
+              lựa chọn đầu tiên khóa ngay nên phản hồi không còn dùng để
+              đổi đáp án lấy điểm. */}
           {selectedActionId && explain.actionWhy ? (
             <p className="gm-game-watchfor" role="status">
               {explain.actionCorrect
-                ? 'Lựa chọn của em khớp với hành động an toàn trong mô phỏng. '
-                : 'Lựa chọn của em chưa phải hành động an toàn nhất trong mô phỏng. '}
+                ? 'Đúng — lựa chọn của em khớp với hành động an toàn trong mô phỏng và đã được khóa. '
+                : 'Chưa đúng — lựa chọn của em chưa phải hành động an toàn nhất trong mô phỏng và đã được khóa. '}
               {explain.actionWhy}
             </p>
           ) : null}
@@ -682,22 +744,42 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
                 Huy hiệu: {badgeTitle}
               </span>
             </p>
+          ) : stars === 0 ? (
+            <p className="gm-game-panel-text">
+              Lượt này chưa nhận sao và huy hiệu vì quyết định chưa đủ an toàn trong mô
+              phỏng. Cần chơi lại và chọn cách an toàn hơn.
+            </p>
           ) : (
             <p className="gm-game-panel-text">
-              Chơi lại để thử dự đoán và quyết định khác — đạt từ 2 sao em sẽ nhận huy hiệu
-              của bài.
+              Chưa nhận huy hiệu của bài. Huy hiệu cần quyết định đủ an toàn, hành động
+              đúng ngay lần chọn đầu, ghi nhận ít nhất 2/3 dấu hiệu thật và chạm không quá
+              1 điểm nhiễu.
             </p>
           )}
-          <div className="gm-game-result-learned">
-            <strong>Điều em đã học:</strong>{' '}
-            {lesson.learningObjectives[0] ?? lesson.lessonTitle}
-            {explain?.actionWhy ? (
-              <>
-                <br />
-                <strong>Về nhiệm vụ hành động:</strong> {explain.actionWhy}
-              </>
-            ) : null}
-          </div>
+          {/* 0.3.2 (làn A P0): chỉ khẳng định "Điều em đã học" khi đạt
+              chuẩn (>= 2 sao, hoặc quyết định an toàn + hành động đúng
+              lần đầu). Chưa đạt: nêu điểm cần sửa theo thành phần yếu
+              nhất và gọi mục tiêu là mục tiêu, không tuyên bố đã học. */}
+          {learnedReady ? (
+            <div className="gm-game-result-learned">
+              <strong>Điều em đã học:</strong>{' '}
+              {lesson.learningObjectives[0] ?? lesson.lessonTitle}
+              {explain?.actionWhy ? (
+                <>
+                  <br />
+                  <strong>Về nhiệm vụ hành động:</strong> {explain.actionWhy}
+                </>
+              ) : null}
+            </div>
+          ) : (
+            <div className="gm-game-result-learned">
+              <strong>{stars === 0 ? 'Cần chơi lại:' : 'Điểm cần sửa:'}</strong>{' '}
+              {weakestGuidance}
+              <br />
+              <strong>Mục tiêu của bài là:</strong>{' '}
+              {lesson.learningObjectives[0] ?? lesson.lessonTitle}
+            </div>
+          )}
           <p className="gm-game-hint">
             Điểm và sao là của lượt chơi mô phỏng này. Hiệu quả học tập CHƯA ĐO.
           </p>

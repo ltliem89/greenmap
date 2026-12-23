@@ -101,11 +101,19 @@ function evaluatePlacement(mechanic: MechanicConfig, decision: DecisionValue): O
       : picked.length;
   // Thiếu điểm đặt (thiếu cây) -> phạt tỉ lệ theo số điểm còn thiếu.
   const fillRatio = clamp01(picked.length / maxPlacements);
-  const quality = clamp01(avg * fillRatio);
+  let quality = clamp01(avg * fillRatio);
   // Hậu quả của điểm yếu nhất đã chọn giải thích kết quả rõ nhất.
   const weakest = [...picked].sort(
     (a, b) => clamp01(num(a.quality)) - clamp01(num(b.quality))
   )[0];
+  // 0.3.2 (làn D, ag-sat-bo-bien): trung bình pha loãng vị trí chết cây —
+  // tổ hợp chứa "vùng nước sâu xa bờ" (quality 0,15) + 2 vị trí tốt từng
+  // đạt avg ~0,67 và lấy 3 sao nhờ điểm bù. Vị trí yếu nhất < 0,35 thì
+  // quality bị trần 0,44 (dưới ngưỡng mid): engine cho 0 sao/không huy
+  // hiệu như quyết định nguy hiểm ở các mode khác.
+  if (weakest && clamp01(num(weakest.quality)) < 0.35) {
+    quality = Math.min(quality, 0.44);
+  }
   return makeOutcome(mechanic, quality, 1 - quality, weakest?.consequence);
 }
 

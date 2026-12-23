@@ -78,7 +78,7 @@ import type {
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
 
 // Phiên bản hiển thị cho người dùng — giữ khớp "version" trong package.json.
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.3.2';
 
 // Tải lười (lazy) các phần nặng/ít mở để gói đầu nhẹ hơn, nhất là máy yếu:
 // game tình huống, Góc giáo viên và demo 3D chỉ tải khi thật sự mở.

@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import {
   computeScore,
   createGameState,
+  evaluateResultGate,
   reduceGame,
   selectStageView,
+  starsForResult,
   starsForScore,
   type GameState,
 } from './engine';
+import { evaluateMechanic } from './mechanics';
 import { loadProgress, recordResult, saveProgress } from './progress';
 import { GAME_LESSONS } from './gameData';
 import type { DecisionValue, GameLesson } from './gameTypes';
@@ -547,12 +550,12 @@ test('P1-1/P1-2 vòng 3: trần tổng theo quality quyết định + điểm d�
   assert.equal(signsOnly(['h4', 'h5', 'h6']), 0);
 
   // Qua luồng thật: quyết định risky (quality 0,1) + còn lại hoàn hảo
-  // vẫn ≤59, 1 sao, không huy hiệu ở view result.
+  // vẫn ≤59 và 0 sao (0.3.2: quality < 0,45 -> 0 sao), không huy hiệu.
   let s = toExplain('risky', 'p1');
   s = reduceGame(lesson, s, { type: 'SELECT_ACTION', id: 'a1' });
   s = reduceGame(lesson, s, { type: 'FINISH' });
   assert.ok((s.score ?? 100) <= 59, `score ${s.score} vượt trần quality<0,3`);
-  assert.ok((s.stars ?? 3) <= 1);
+  assert.equal(s.stars, 0);
   assert.equal(selectStageView(lesson, s).badgeTitle, null);
 });
 
@@ -657,4 +660,257 @@ test('P1-5 vòng 3: CONFIRM quyết định rỗng/không hợp lệ là no-op; 
   const partial: DecisionValue = { allocations: { [(allocLesson.mechanic.allocations?.[0].id as string)]: 1 } };
   s = reduceGame(allocLesson, s, { type: 'SET_DECISION', decision: partial });
   assert.equal(reduceGame(allocLesson, s, { type: 'CONFIRM_DECISION' }), s);
+});
+
+test('0.3.2 P0: hành động chấm lần chọn đầu, khóa ngay, không đổi sau phản hồi', () => {
+  // Chọn sai trước -> phản hồi mở ra nhưng đổi sang đúng là no-op,
+  // điểm hành động vẫn 0 (trước đây đổi được và lấy trọn 20/20).
+  let s = toExplain('safe', 'p1');
+  assert.equal(selectStageView(lesson, s).action?.locked, false);
+  s = reduceGame(lesson, s, { type: 'SELECT_ACTION', id: 'a2' }); // sai
+  assert.equal(s.actionLocked, true);
+  const viewLocked = selectStageView(lesson, s);
+  assert.equal(viewLocked.action?.locked, true);
+  assert.equal(viewLocked.explain?.actionCorrect, false);
+  assert.ok(viewLocked.explain?.actionWhy, 'phản hồi mở sau khi khóa');
+  const tryChange = reduceGame(lesson, s, { type: 'SELECT_ACTION', id: 'a1' });
+  assert.equal(tryChange, s, 'đổi hành động sau khóa phải là no-op nguyên state');
+  s = reduceGame(lesson, s, { type: 'FINISH' });
+  // 20 dấu hiệu + 20 dự đoán + 38 quyết định + 0 hành động = 78, nhưng
+  // hành động sai lần đầu -> tối đa 1 sao, không huy hiệu, chưa "đã học".
+  assert.equal(s.score, 78);
+  assert.equal(s.stars, 1);
+  assert.equal(selectStageView(lesson, s).badgeTitle, null);
+  assert.equal(selectStageView(lesson, s).result?.learnedReady, false);
+  assert.equal(selectStageView(lesson, s).result?.weakestComponent, 'action');
+
+  // Chọn đúng lần đầu -> khóa đúng, đổi sang sai cũng no-op, giữ 20 điểm.
+  let ok = toExplain('safe', 'p1');
+  ok = reduceGame(lesson, ok, { type: 'SELECT_ACTION', id: 'a1' });
+  assert.equal(selectStageView(lesson, ok).explain?.actionCorrect, true);
+  assert.equal(reduceGame(lesson, ok, { type: 'SELECT_ACTION', id: 'a2' }), ok);
+  ok = reduceGame(lesson, ok, { type: 'FINISH' });
+  assert.equal(ok.score, 98);
+  assert.equal(ok.stars, 3);
+  assert.equal(selectStageView(lesson, ok).badgeTitle, lesson.badgeTitle);
+
+  // RESTART mở khóa hành động cho lượt mới.
+  const restarted = reduceGame(lesson, ok, { type: 'RESTART', seed: 5 });
+  assert.equal(restarted.actionId, null);
+  assert.equal(restarted.actionLocked, false);
+});
+
+test('0.3.2: cổng sao/huy hiệu theo hành vi + learnedReady + thành phần yếu nhất', () => {
+  const stateWith = (
+    quality: number,
+    opts: {
+      tapped?: string[];
+      predictionId?: string;
+      actionId?: string;
+    } = {}
+  ): GameState => ({
+    ...createGameState(lesson, 5),
+    stage: 'result',
+    tappedHotspotIds: opts.tapped ?? ['h1', 'h2', 'h3'],
+    predictionId: opts.predictionId ?? 'p1',
+    predictionLocked: true,
+    decisionConfirmed: true,
+    outcome: {
+      quality,
+      level: quality >= 0.75 ? 'good' : quality >= 0.45 ? 'mid' : 'bad',
+      sceneLevel: 0.5,
+      headline: '',
+      detail: '',
+    },
+    actionId: opts.actionId ?? 'a1',
+    actionLocked: true,
+  });
+  const gate = (quality: number, opts?: Parameters<typeof stateWith>[1]) =>
+    evaluateResultGate(lesson, stateWith(quality, opts));
+
+  // quality < 0,45 (gồm nguy hiểm nhất 0,15) + phần còn lại hoàn hảo:
+  // 0 sao, không huy hiệu, chưa được khẳng định "Điều em đã học".
+  for (const q of [0, 0.15, 0.3, 0.44]) {
+    const g = gate(q);
+    assert.equal(g.stars, 0, `quality ${q} phải 0 sao`);
+    assert.equal(g.badgeEarned, false);
+    assert.equal(g.learnedReady, false);
+    assert.equal(g.weakestComponent, 'decision');
+    assert.equal(selectStageView(lesson, stateWith(q)).badgeTitle, null);
+  }
+
+  // Quyết định mid 0,58 + còn lại hoàn hảo = 83 điểm nhưng tối đa 1 sao,
+  // không huy hiệu (trước đây 2 sao + huy hiệu nhờ điểm bù).
+  const mid = gate(0.58);
+  assert.equal(mid.score, 83);
+  assert.equal(mid.stars, 1);
+  assert.equal(mid.badgeGateMet, false);
+  assert.equal(mid.badgeEarned, false);
+  assert.equal(mid.learnedReady, false);
+
+  // Biên quality 0,75 + hành động đúng + dấu hiệu sạch: qua cổng.
+  const boundary = gate(0.75);
+  assert.equal(boundary.badgeGateMet, true);
+  assert.equal(boundary.badgeEarned, true);
+  assert.ok(boundary.stars >= 2);
+  assert.equal(boundary.learnedReady, true);
+
+  // Hành động sai lần đầu chặn huy hiệu dù quality cao.
+  const wrongAction = gate(0.92, { actionId: 'a2' });
+  assert.equal(wrongAction.stars, 1);
+  assert.equal(wrongAction.badgeEarned, false);
+  assert.equal(wrongAction.learnedReady, false);
+  assert.equal(wrongAction.weakestComponent, 'action');
+
+  // Chạm hết 6 hotspot (3 signal + 3 nhiễu) + còn lại hoàn hảo = 85 điểm
+  // nhưng không 3 sao, không huy hiệu (nhiễu > 1).
+  const tapAll = gate(0.92, { tapped: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] });
+  assert.equal(tapAll.score, 85);
+  assert.ok(tapAll.stars < 3, `chạm hết 6 điểm được ${tapAll.stars} sao`);
+  assert.equal(tapAll.stars, 1);
+  assert.equal(tapAll.badgeEarned, false);
+  assert.equal(tapAll.signalTapped, 3);
+  assert.equal(tapAll.noiseTapped, 3);
+
+  // Biên dấu hiệu cho huy hiệu: 2/3 signal + 1 nhiễu vẫn qua cổng;
+  // 1 signal + 2 nhiễu thì không.
+  const twoSignals = gate(0.92, { tapped: ['h1', 'h2', 'h4'] });
+  assert.equal(twoSignals.badgeGateMet, true);
+  assert.equal(twoSignals.badgeEarned, true);
+  const oneSignal = gate(0.92, { tapped: ['h1', 'h4', 'h5'] });
+  assert.equal(oneSignal.badgeGateMet, false);
+  assert.equal(oneSignal.badgeEarned, false);
+  assert.ok(oneSignal.stars <= 1);
+
+  // learnedReady theo vế OR: quality >= 0,75 + hành động đúng dù tổng
+  // điểm chưa tới 2 sao (dự đoán sai + dấu hiệu yếu) vẫn đạt chuẩn học;
+  // ngược lại 1 sao do mid thì chưa.
+  const learnedByBehavior = gate(0.8, {
+    tapped: ['h1', 'h2', 'h4'],
+    predictionId: 'p2',
+  });
+  assert.ok(learnedByBehavior.score < 65);
+  assert.equal(learnedByBehavior.stars, 1);
+  assert.equal(learnedByBehavior.learnedReady, true);
+  assert.equal(learnedByBehavior.badgeEarned, false); // huy hiệu vẫn cần >= 65 điểm
+
+  // starsForResult khớp gate; view result mang gate, view trước result null.
+  assert.equal(starsForResult(lesson, stateWith(0.15)), 0);
+  assert.equal(selectStageView(lesson, stateWith(0.92)).result?.badgeEarned, true);
+  assert.equal(selectStageView(lesson, toExplain()).result, null);
+});
+
+test('0.3.2: 10 bài thật — đoán mò (mid/chia đều/kéo giữa) không huy hiệu, nguy hiểm nhất 0 sao, tối ưu vẫn đạt huy hiệu', () => {
+  // Quyết định "đoán mò" theo mode + quyết định xấu nhất + quyết định
+  // tối ưu, tính quality bằng evaluateMechanic thật trên dữ liệu thật.
+  const decisionsFor = (real: GameLesson) => {
+    const m = real.mechanic;
+    if (m.mode === 'choice') {
+      const sorted = [...(m.choices ?? [])].sort((a, b) => b.quality - a.quality);
+      return {
+        guessy: { choiceId: sorted[1].id } as DecisionValue, // phương án mid
+        worst: { choiceId: sorted[sorted.length - 1].id } as DecisionValue,
+        optimal: { choiceId: sorted[0].id } as DecisionValue,
+      };
+    }
+    if (m.mode === 'sliders') {
+      const pick = (fn: (s: NonNullable<typeof m.sliders>[number]) => number) =>
+        Object.fromEntries((m.sliders ?? []).map((s) => [s.id, fn(s)]));
+      return {
+        guessy: { sliders: pick((s) => (s.min + s.max) / 2) } as DecisionValue, // kéo giữa
+        worst: { sliders: pick((s) => s.initial) } as DecisionValue, // không chạm
+        optimal: {
+          sliders: pick((s) => {
+            const r = m.idealRanges?.[s.id] ?? [s.min, s.max];
+            return (r[0] + r[1]) / 2;
+          }),
+        } as DecisionValue,
+      };
+    }
+    if (m.mode === 'allocation') {
+      const groups = m.allocations ?? [];
+      return {
+        guessy: {
+          allocations: Object.fromEntries(groups.map((g) => [g.id, (m.budget ?? 0) / groups.length])),
+        } as DecisionValue, // chia đều
+        worst: {
+          allocations: Object.fromEntries(groups.map((g) => [g.id, g.initial])),
+        } as DecisionValue,
+        optimal: {
+          allocations: Object.fromEntries(groups.map((g) => [g.id, m.idealAllocations?.[g.id] ?? 0])),
+        } as DecisionValue,
+      };
+    }
+    const sorted = [...(m.placements ?? [])].sort((a, b) => b.quality - a.quality);
+    const max = m.maxPlacements ?? 3;
+    return {
+      // 2 vị trí tốt nhất + vị trí chết cây yếu nhất: trung bình từng
+      // pha loãng lên ~0,67, nay bị trần 0,44 ở mechanics.
+      guessy: {
+        placementIds: [...sorted.slice(0, max - 1).map((p) => p.id), sorted[sorted.length - 1].id],
+      } as DecisionValue,
+      worst: { placementIds: sorted.slice(-max).map((p) => p.id) } as DecisionValue,
+      optimal: { placementIds: sorted.slice(0, max).map((p) => p.id) } as DecisionValue,
+    };
+  };
+
+  const perfectRestState = (real: GameLesson, decision: DecisionValue): GameState => ({
+    ...createGameState(real, 5),
+    stage: 'result',
+    tappedHotspotIds: real.hotspots.filter((h) => h.isSignal).map((h) => h.id),
+    predictionId: real.predict.correctOptionId,
+    predictionLocked: true,
+    decision,
+    decisionConfirmed: true,
+    outcome: evaluateMechanic(real, decision),
+    actionId: real.actionMission.correctOptionId,
+    actionLocked: true,
+  });
+
+  for (const real of GAME_LESSONS) {
+    const { guessy, worst, optimal } = decisionsFor(real);
+
+    const guessyGate = evaluateResultGate(real, perfectRestState(real, guessy));
+    assert.ok(
+      guessyGate.quality < 0.75,
+      `${real.id}: đoán mò quality ${guessyGate.quality} phải < 0,75`
+    );
+    assert.equal(guessyGate.badgeEarned, false, `${real.id}: đoán mò nhận huy hiệu`);
+    assert.ok(guessyGate.stars <= 1, `${real.id}: đoán mò được ${guessyGate.stars} sao`);
+    assert.equal(selectStageView(real, perfectRestState(real, guessy)).badgeTitle, null);
+
+    const worstGate = evaluateResultGate(real, perfectRestState(real, worst));
+    assert.ok(
+      worstGate.quality < 0.45,
+      `${real.id}: quyết định xấu nhất quality ${worstGate.quality} phải < 0,45`
+    );
+    assert.equal(worstGate.stars, 0, `${real.id}: quyết định xấu nhất phải 0 sao`);
+    assert.equal(worstGate.badgeEarned, false);
+    assert.equal(worstGate.learnedReady, false);
+
+    // Cổng không làm huy hiệu bất khả thi: quyết định tối ưu + phần còn
+    // lại hoàn hảo vẫn >= 2 sao + huy hiệu ở mọi bài.
+    const optimalGate = evaluateResultGate(real, perfectRestState(real, optimal));
+    assert.ok(optimalGate.quality >= 0.75, `${real.id}: tối ưu quality ${optimalGate.quality}`);
+    assert.equal(optimalGate.badgeEarned, true, `${real.id}: tối ưu không nhận huy hiệu`);
+    assert.ok(optimalGate.stars >= 2);
+    assert.equal(optimalGate.learnedReady, true);
+  }
+
+  // Placement: 2 vị trí tốt + 1 vị trí lưng chừng 0,5 (avg quality
+  // 0,777 >= 0,75) vẫn không huy hiệu vì mọi vị trí phải >= 0,8.
+  const placementLesson = GAME_LESSONS.find((l) => l.mechanic.mode === 'placement') as GameLesson;
+  const spots = [...(placementLesson.mechanic.placements ?? [])].sort(
+    (a, b) => b.quality - a.quality
+  );
+  const mediocre = spots.find((p) => p.quality >= 0.35 && p.quality < 0.8);
+  assert.ok(mediocre, 'bài placement phải có vị trí lưng chừng để kiểm cổng');
+  const combo: DecisionValue = {
+    placementIds: [spots[0].id, spots[1].id, (mediocre as { id: string }).id],
+  };
+  const comboGate = evaluateResultGate(placementLesson, perfectRestState(placementLesson, combo));
+  assert.ok(comboGate.quality >= 0.75, `combo lưng chừng quality ${comboGate.quality}`);
+  assert.equal(comboGate.badgeGateMet, false);
+  assert.equal(comboGate.badgeEarned, false);
+  assert.ok(comboGate.stars <= 1);
 });

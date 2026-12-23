@@ -178,3 +178,94 @@ test('subregion context and science distinctions from independent review (0.3.1)
     );
   }
 });
+
+test('hotspot y balance: signal/noise mean y differ <10, coords in 8..92, no overlap (0.3.2)', () => {
+  for (const lesson of GAME_LESSONS) {
+    const meanY = (signal: boolean) => {
+      const ys = lesson.hotspots.filter((h) => h.isSignal === signal).map((h) => h.y);
+      return ys.reduce((sum, y) => sum + y, 0) / ys.length;
+    };
+    const diff = Math.abs(meanY(true) - meanY(false));
+    assert.ok(
+      diff < 10,
+      `${lesson.id}: mean y signal ${meanY(true).toFixed(1)} vs noise ${meanY(false).toFixed(1)}, diff ${diff.toFixed(1)} >= 10`
+    );
+    for (const h of lesson.hotspots) {
+      assert.ok(h.x >= 8 && h.x <= 92 && h.y >= 8 && h.y <= 92, `${lesson.id}/${h.id} outside 8..92`);
+    }
+    for (let i = 0; i < lesson.hotspots.length; i++) {
+      for (let j = i + 1; j < lesson.hotspots.length; j++) {
+        const a = lesson.hotspots[i];
+        const b = lesson.hotspots[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        assert.ok(dist >= 12, `${lesson.id}: hotspots ${a.id}/${b.id} too close (${dist.toFixed(1)} < 12)`);
+      }
+    }
+  }
+});
+
+test('no unsourced salinity threshold figure 4g/l or 4‰ in any lesson (0.3.2)', () => {
+  for (const lesson of GAME_LESSONS) {
+    const json = JSON.stringify(lesson);
+    for (const figure of ['4g/l', '4 g/l', '4‰', '4 ‰']) {
+      assert.ok(!json.includes(figure), `${lesson.id}: unsourced salinity figure "${figure}" must be removed`);
+    }
+  }
+  const salinity = byId('ct-xam-nhap-man');
+  assert.ok(salinity, 'ct-xam-nhap-man exists');
+  assert.ok(
+    JSON.stringify(salinity).includes('không có một ngưỡng chung'),
+    'ct-xam-nhap-man: qualitative no-common-threshold wording kept'
+  );
+});
+
+test('subregion cluster and placement/slider logic fixes (0.3.2)', () => {
+  // Bài 10: Tứ giác Long Xuyên không gán triều cường ven biển cho nội đồng.
+  const tideRain = byId('ag-ngap-trieu-mua');
+  assert.ok(tideRain, 'ag-ngap-trieu-mua exists');
+  const tideJson = JSON.stringify(tideRain);
+  for (const marker of ['Tứ giác Long Xuyên', 'cần kiểm chứng thủy văn địa phương', 'mùa nước nổi', 'thượng nguồn sông Tiền–Hậu', 'không gán cơ chế triều ven biển cho nội đồng']) {
+    assert.ok(tideJson.includes(marker), `ag-ngap-trieu-mua: missing "${marker}"`);
+  }
+  assert.ok(!tideJson.includes('triều cường'), 'ag-ngap-trieu-mua: must not label inland flooding as coastal triều cường');
+
+  // AG1: bãi bồi ổn định/cao độ triều tối ưu, nơi sóng mạnh nhất chất lượng thấp.
+  const coastal = byId('ag-sat-bo-bien');
+  assert.ok(coastal, 'ag-sat-bo-bien exists');
+  const placements = coastal.mechanic.placements ?? [];
+  const stable = placements.find((pl) => pl.label.includes('Bãi bồi ổn định') && pl.label.includes('cao độ triều'));
+  const strongestWave = placements.find((pl) => pl.label.includes('sóng đánh mạnh nhất'));
+  assert.ok(stable, 'ag-sat-bo-bien: stable tidal-flat placement exists');
+  assert.ok(strongestWave, 'ag-sat-bo-bien: strongest-wave placement exists');
+  assert.equal(stable.quality, Math.max(...placements.map((pl) => pl.quality)), 'stable flat is the optimal placement');
+  assert.ok(strongestWave.quality <= 0.3, `strongest-wave unstable flat quality ${strongestWave.quality} must stay low`);
+  assert.ok(strongestWave.consequence.includes('không phải vị trí tối ưu'), 'strongest-wave consequence explains why');
+
+  // AG2: trữ nước mặt thay bơm tách khỏi bổ cập nước ngầm.
+  const subsidence = byId('ag-sut-lun');
+  assert.ok(subsidence, 'ag-sut-lun exists');
+  const sliderLabels = (subsidence.mechanic.sliders ?? []).map((sl) => sl.label);
+  assert.ok(sliderLabels.some((label) => label.includes('trữ nước mưa, nước mặt thay cho bơm ngầm')), 'ag-sut-lun: surface-storage slider label');
+  assert.ok(!sliderLabels.some((label) => label.includes('bổ cập')), 'ag-sut-lun: no slider conflates storage with groundwater recharge');
+  assert.ok(JSON.stringify(subsidence).includes('không đồng nhất với trữ nước trên mặt đất'), 'ag-sut-lun: storage vs recharge distinction explained');
+
+  // LS3: tiêu chí rét hại tách khỏi hậu quả; sương muối khác băng giá.
+  const frostJson = JSON.stringify(byId('ls-bang-gia'));
+  for (const marker of ['tiêu chí xét nhiệt độ trung bình ngày dưới 13°C', 'tách khỏi hậu quả', 'tinh thể băng trắng', 'lớp băng bám trên cành, mái, mặt đường']) {
+    assert.ok(frostJson.includes(marker), `ls-bang-gia: missing "${marker}"`);
+  }
+
+  // CT2: cây giữ bờ ngoài thân đê/kè, không trồng trên thân đê.
+  const riverbank = byId('ct-sat-bo-song');
+  assert.ok(riverbank, 'ct-sat-bo-song exists');
+  const riverbankJson = JSON.stringify(riverbank);
+  assert.ok(riverbankJson.includes('ngoài thân đê/kè'), 'ct-sat-bo-song: trees outside dike body');
+  assert.ok(!riverbankJson.includes('trồng cây giữ bờ trên đê'), 'ct-sat-bo-song: no planting on the dike');
+  assert.ok(!riverbankJson.includes('cây phủ mặt đê'), 'ct-sat-bo-song: no trees covering dike surface');
+
+  // Hedging hậu quả tốt LS2/CT2/CT3/AG2.
+  for (const id of ['ls-sat-lo', 'ct-sat-bo-song', 'ct-xam-nhap-man', 'ag-sut-lun']) {
+    const good = byId(id)?.mechanic.consequenceGood ?? '';
+    assert.ok(good.includes('mô phỏng') && good.includes('có thể'), `${id}: consequenceGood must be hedged, got "${good}"`);
+  }
+});
