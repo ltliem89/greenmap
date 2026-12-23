@@ -7,6 +7,13 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.4] — 2026-12-24
+
+### Đã gỡ (dọn cây mã nguồn)
+
+- Xóa thật 15 file module GPS/cảm biến/cảnh báo cũ còn sót trên cây GitHub sau 0.3.3 (hooks định vị/cảm biến/mô phỏng/cảnh báo, components hộp đồng ý GPS/marker học sinh/thẻ gia đình/điều khiển mô phỏng và engine cảnh báo theo vị trí). Cây mã nguồn giờ khớp trải nghiệm không GPS; kiểm thử chặn GPS và kiểm tra kiểu không còn bị file sót làm đỏ.
+- Không thay đổi tính năng học sinh. Hiệu quả học tập/điện thoại thật vẫn CHƯA ĐO, nguồn CHƯA KIỂM CHỨNG.
+
 ## [0.3.3] — 2026-12-23
 
 ### Đã gỡ (loại bỏ GPS)
