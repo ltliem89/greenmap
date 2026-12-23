@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Compass, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
 
 interface GpsConsentModalProps {
@@ -18,27 +18,84 @@ export function GpsConsentModal({
   onUseSimulation,
   onCancel,
 }: GpsConsentModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // onCancel thường là hàm inline ở App: giữ qua ref để effect focus chỉ
+  // chạy khi mở/đóng, không reset focus mỗi lần App render lại.
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+
+  // Focus ban đầu vào hộp thoại, bẫy Tab trong hộp thoại, đóng thì trả
+  // focus về phần tử đã mở (nút GPS) — không để focus rơi ra nền inert.
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelRef.current?.focus({ preventScroll: true });
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') {
+        onCancelRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) {
+        e.preventDefault();
+        panel.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === panel || !panel.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/60 p-4"
+      className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/60"
+      style={{
+        paddingTop: 'max(1rem, env(safe-area-inset-top))',
+        paddingRight: 'max(1rem, env(safe-area-inset-right))',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
+        paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="gps-consent-title"
     >
       <div
-        className="w-full max-w-lg rounded-2xl border-2 bg-[#fffdf7] p-5 shadow-2xl sm:p-6"
-        style={{ borderColor: provinceAccent }}
+        ref={panelRef}
+        tabIndex={-1}
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border-2 bg-[#fffdf7] p-5 shadow-2xl outline-none sm:p-6"
+        style={{
+          borderColor: provinceAccent,
+          // Tai thỏ/home indicator ăn hơn 1rem mỗi phía thì trừ thêm,
+          // không để hộp thoại tràn khỏi vùng an toàn.
+          maxHeight:
+            'calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)))',
+        }}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -95,7 +152,7 @@ export function GpsConsentModal({
           <button
             type="button"
             onClick={onUseSimulation}
-            className="min-h-[46px] cursor-pointer whitespace-nowrap rounded-xl border border-[#d6c2a1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4a2c14] hover:bg-[#faf2e4]"
+            className="min-h-[46px] min-w-0 flex-1 cursor-pointer break-words rounded-xl border border-[#d6c2a1] bg-white px-4 py-2.5 text-sm font-semibold leading-tight text-[#4a2c14] hover:bg-[#faf2e4]"
           >
             Dùng mô phỏng trên bản đồ
           </button>
@@ -103,7 +160,7 @@ export function GpsConsentModal({
             type="button"
             onClick={onConfirmBoth}
             style={{ backgroundColor: provinceAccent }}
-            className="min-h-[46px] cursor-pointer whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-bold text-white hover:brightness-95"
+            className="min-h-[46px] min-w-0 flex-1 cursor-pointer break-words rounded-xl px-5 py-2.5 text-sm font-bold leading-tight text-white hover:brightness-95"
           >
             Cho phép cảm biến &amp; GPS
           </button>

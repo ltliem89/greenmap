@@ -15,6 +15,8 @@ interface ProvincePickerProps {
   activeSessionProvinceName?: string | null;
   onStopActiveSession?: () => void;
   assignmentProgress: Record<string, AssignmentProgress>;
+  appVersion: string;
+  onClearAssignmentProgress: () => void;
 }
 
 export function ProvincePicker({
@@ -23,9 +25,13 @@ export function ProvincePicker({
   activeSessionProvinceName,
   onStopActiveSession,
   assignmentProgress,
+  appVersion,
+  onClearAssignmentProgress,
 }: ProvincePickerProps) {
   const [lockedDialog, setLockedDialog] = useState<string | null>(null);
   const [showAllLocked, setShowAllLocked] = useState(false);
+  const [confirmClearProgress, setConfirmClearProgress] = useState(false);
+  const hasAssignmentProgress = Object.keys(assignmentProgress).length > 0;
 
   useEffect(() => {
     if (!lockedDialog) return;
@@ -229,8 +235,44 @@ export function ProvincePicker({
               Vào tỉnh sẽ mở trực tiếp bản đồ mô phỏng ở chế độ tắt GPS — em có thể tự chọn bật GPS/cảm biến sau hoặc thử ngay bằng nút <strong>Mô phỏng di chuyển</strong>.
             </p>
             <p>
-              Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo. Bản đồ nền OpenStreetMap chỉ nhận vùng đang xem.
+              Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo mô phỏng. Bản đồ nền OpenStreetMap chỉ nhận vùng đang xem.
             </p>
+            <p>GreenMap v{appVersion} · MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO.</p>
+            {hasAssignmentProgress &&
+              (confirmClearProgress ? (
+                <p className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="font-semibold text-[#9a3412]">
+                    Xóa toàn bộ tiến độ bài tập lưu trên máy này?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearAssignmentProgress();
+                      setConfirmClearProgress(false);
+                    }}
+                    className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg bg-[#9a3412] px-3 text-sm font-bold text-white"
+                  >
+                    Xóa tiến độ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearProgress(false)}
+                    className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-sm font-bold text-[#4a2c14]"
+                  >
+                    Giữ lại
+                  </button>
+                </p>
+              ) : (
+                <p className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearProgress(true)}
+                    className="min-h-[44px] min-w-[44px] cursor-pointer rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-sm font-semibold text-[#4a2c14] hover:bg-white"
+                  >
+                    Xóa tiến độ bài tập trên máy này
+                  </button>
+                </p>
+              ))}
           </div>
         </div>
       </div>
@@ -249,7 +291,7 @@ export function ProvincePicker({
               <span>{lockedDialog} — đang khóa</span>
             </h3>
             <p className="mt-3 text-sm sm:text-base text-[#6b4423] leading-relaxed">
-              Hiện tại GreenMap mở đầy đủ tính năng cảnh báo cảm biến, GPS, thời tiết mưa và bài tập địa phương tại <strong>Lạng Sơn, An Giang</strong> và <strong>Cần Thơ</strong>. Các tỉnh khác đang khóa không có nghĩa là không có nguy cơ thiên tai.
+              Hiện tại GreenMap chỉ mở <strong>bản đồ MÔ PHỎNG học tập</strong> tại <strong>Lạng Sơn, An Giang</strong> và <strong>Cần Thơ</strong>: vùng nguy cơ mẫu, kịch bản di chuyển mô phỏng, ước tính mưa theo mô hình và bài tập địa phương. Đây là mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO. Các tỉnh khác đang khóa không có nghĩa là không có nguy cơ thiên tai.
             </p>
             <div className="mt-5 flex justify-end">
               <button

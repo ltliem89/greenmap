@@ -3,6 +3,7 @@ import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IMAGE_MANIFEST, IMAGE_MANIFEST_BY_ID } from './imageManifest';
+import { LOCAL_ASSIGNMENTS } from './greenmapData';
 
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const readRepo = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
@@ -128,5 +129,100 @@ test('IMAGE-SOURCES states the 33-entry scope and the outside-manifest groups', 
     'không phải xâm nhập mặn',
   ]) {
     assert.ok(doc.includes(needle), `IMAGE-SOURCES.md missing: ${needle}`);
+  }
+});
+
+test('Pre-check scene art carries no arrow/X/setback/route-dot answer markers', () => {
+  const art = readRepo('src/components/SituationArt.tsx');
+  // Red marker stroke was used for the X on the wrong route and the
+  // dashed setback lines marking the safe side; both are gone.
+  assert.ok(!art.includes('#991b1b'), 'SituationArt must not draw red X/setback markers');
+  assert.ok(!/arrow/i.test(art.replace(/no arrows[^.]*\./, '')), 'SituationArt must not draw answer arrows');
+  for (const entry of IMAGE_MANIFEST.filter((e) => e.id.startsWith('scene-'))) {
+    assert.ok(!/mũi tên|dấu X|rẽ sang|đứng xa|đứng sâu/.test(`${entry.caption} ${entry.alt}`),
+      `${entry.id}: caption/alt must not point at the correct position`);
+  }
+});
+
+test('Province-specific choice art is declared with its real province × hazard', () => {
+  const danger = IMAGE_MANIFEST_BY_ID['choice-danger-photo'];
+  assert.equal(danger.province, 'lang-son');
+  assert.equal(danger.hazard, 'sat-lo');
+  const wait = IMAGE_MANIFEST_BY_ID['choice-wait-under-eave'];
+  assert.equal(wait.province, 'lang-son');
+  assert.equal(wait.hazard, 'sat-lo');
+  const lamp = IMAGE_MANIFEST_BY_ID['choice-streetlamp-rain'];
+  assert.equal(lamp.province, 'can-tho');
+  assert.equal(lamp.hazard, 'ngap-trieu');
+});
+
+// Mapping gate: artKind assignment lives in greenmapData.ts. Mountain
+// rockfall art (danger_photo/wait_under_eave) must never illustrate
+// An Giang riverbank or Can Tho tidal-flood options, the streetlamp
+// stays in Can Tho, and wait_under_eave — drawn as a person standing
+// far from the slope — must never be attached to a wrong action where
+// it would look safe. No question repeats an artKind.
+test('Choice art mapping respects province × hazard and wait_under_eave is correct-only', () => {
+  const restricted: Record<string, string> = {
+    danger_photo: 'lang-son',
+    wait_under_eave: 'lang-son',
+    streetlamp_rain: 'can-tho',
+  };
+  for (const assignment of LOCAL_ASSIGNMENTS) {
+    for (const q of assignment.questions) {
+      const kinds = q.visualOptions.map((o) => o.artKind);
+      assert.equal(new Set(kinds).size, kinds.length, `${q.id}: duplicate artKind in one question`);
+      q.visualOptions.forEach((opt, i) => {
+        const only = restricted[opt.artKind];
+        if (only) {
+          assert.equal(assignment.provinceId, only,
+            `${q.id}: ${opt.artKind} drawn for ${only} used in ${assignment.provinceId}`);
+        }
+        if (opt.artKind === 'wait_under_eave') {
+          assert.equal(i, q.correctIndex,
+            `${q.id}: wait_under_eave (person far from slope) attached to a wrong action`);
+        }
+      });
+    }
+  }
+});
+
+// Balance gate: 12 correct vs 36 wrong slots over 14 kinds cannot give
+// every kind a correct use, and some kinds inherently depict only a
+// wrong action (danger/split/streetlamp/turn_off) or only a correct
+// one (wait/first_aid) without new art variants. Those stay rare
+// (<=3 wrong uses, exactly 1 correct use) so the picture alone is a
+// weak signal; every other kind must appear on both sides with a
+// correct share between 15% and 60% (base rate is 25%).
+test('Choice artKind correct/wrong balance is not extreme where semantics allow', () => {
+  const wrongOnly = new Set(['danger_photo', 'split_group', 'streetlamp_rain', 'turn_off_app']);
+  const correctOnly = new Set(['wait_under_eave', 'first_aid']);
+  const stats = new Map<string, { correct: number; wrong: number }>();
+  for (const assignment of LOCAL_ASSIGNMENTS) {
+    for (const q of assignment.questions) {
+      q.visualOptions.forEach((opt, i) => {
+        const st = stats.get(opt.artKind) ?? { correct: 0, wrong: 0 };
+        if (i === q.correctIndex) st.correct += 1; else st.wrong += 1;
+        stats.set(opt.artKind, st);
+      });
+    }
+  }
+  assert.equal(stats.size, CHOICE_KINDS.length, 'every artKind should be used at least once');
+  for (const kind of CHOICE_KINDS) {
+    const st = stats.get(kind)!;
+    const total = st.correct + st.wrong;
+    if (wrongOnly.has(kind)) {
+      assert.equal(st.correct, 0, `${kind}: expected wrong-only until a variant exists`);
+      assert.ok(total <= 3, `${kind}: wrong-only kind used ${total} times (>3) leaks the answer`);
+    } else if (correctOnly.has(kind)) {
+      assert.equal(st.wrong, 0, `${kind}: expected correct-only until a variant exists`);
+      assert.equal(total, 1, `${kind}: correct-only kind used ${total} times (!=1) leaks the answer`);
+    } else {
+      assert.ok(st.correct >= 1 && st.wrong >= 1,
+        `${kind}: must appear both correct (${st.correct}) and wrong (${st.wrong})`);
+      const share = st.correct / total;
+      assert.ok(share >= 0.15 && share <= 0.6,
+        `${kind}: correct share ${(share * 100).toFixed(0)}% (${st.correct}/${total}) is extreme`);
+    }
   }
 });

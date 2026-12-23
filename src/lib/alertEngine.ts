@@ -45,6 +45,12 @@ export const ALERT_CONFIG = {
   headingAnchorAccuracyFactor: 2,
   towardConfirmSamples: 3,
   downgradeConfirmSamples: 3,
+  // Burst samples closer than this never advance a confirm streak: three
+  // fixes inside 1.5 s are one observation, not three independent ones.
+  minStreakSampleIntervalMs: 500,
+  // Silence longer than this breaks streak/vClose continuity: the next fix
+  // starts a fresh confirmation instead of inheriting pre-gap evidence.
+  sampleGapResetMs: 60_000,
   gpsGoodAccuracyM: 100,
   gpsFreshMs: 15_000,
   gpsMaxAccuracyM: 200,
@@ -155,6 +161,23 @@ export function createOffResult(): AlertResult {
   };
 }
 
+/**
+ * Whether a sample may move the student marker (currentFix). Gray results
+ * (bad/zero accuracy, stale, NaN coords, unconfirmed teleport), and samples
+ * the engine discarded as out-of-order, must never relocate the marker:
+ * it stays at the last usable fix and is flagged stale instead.
+ */
+export function shouldUpdateCurrentFix(sample: PositionSample, result: AlertResult): boolean {
+  return (
+    result.level !== 'UNKNOWN_GRAY' &&
+    result.quality !== 'gray' &&
+    isValidLatLng({ lat: sample.lat, lng: sample.lng }) &&
+    isFiniteNum(sample.accuracyM) &&
+    sample.accuracyM > 0 &&
+    result.dataTimestampMs === sample.timestampMs
+  );
+}
+
 export function getDistanceBand(level: AlertLevel): FamilyEvent['distanceBand'] {
   if (level === 'DANGER_STOP') return 'dưới 500 m';
   if (level === 'STRONG') return '500 m–1 km';
@@ -173,6 +196,8 @@ export class AlertEngine {
   private exitStreak = 0;
   private suspect: PositionSample | null = null;
   private lastUsableFixAtMs: number | null = null;
+  private lastUsableSource: PositionSample['source'] | null = null;
+  private lastResult: AlertResult | null = null;
   private graySinceMs: number | null = null;
   private grayFamilySent = false;
   private lastZone: HazardZone | null = null;
@@ -189,6 +214,8 @@ export class AlertEngine {
     this.zones = zones;
     this.prevDist = null;
     this.vCloseSmooth = null;
+    this.towardStreak = 0;
+    this.exitStreak = 0;
     this.lastZone = null;
   }
 
@@ -203,6 +230,8 @@ export class AlertEngine {
     this.exitStreak = 0;
     this.suspect = null;
     this.lastUsableFixAtMs = null;
+    this.lastUsableSource = null;
+    this.lastResult = null;
     this.graySinceMs = null;
     this.grayFamilySent = false;
     this.lastZone = null;
@@ -247,6 +276,13 @@ export class AlertEngine {
     accuracyM: number | null,
     fixAgeMs: number | null
   ): AlertResult {
+    // A gray interval breaks confirmation continuity: streaks and the
+    // closing-speed estimate must be rebuilt from fresh usable fixes,
+    // never carried across missing/bad data.
+    this.towardStreak = 0;
+    this.exitStreak = 0;
+    this.vCloseSmooth = null;
+    this.prevDist = null;
     if (this.graySinceMs === null) {
       this.graySinceMs = nowMs;
       this.grayFamilySent = false;
@@ -268,7 +304,7 @@ export class AlertEngine {
     }
 
     const held = LEVEL_RANK[retained] >= LEVEL_RANK.WARN && this.current !== 'OFF';
-    return {
+    const result: AlertResult = {
       banner: ALERT_BANNER,
       level: 'UNKNOWN_GRAY',
       retainedLevel: retained,
@@ -298,10 +334,15 @@ export class AlertEngine {
       reasonCodes: [reason],
       dataTimestampMs: this.lastUsableFixAtMs,
     };
+    this.lastResult = result;
+    return result;
   }
 
   checkStale(nowMs: number, optIn: FamilyOptIn): AlertResult | null {
     if (this.current === 'OFF' || this.lastUsableFixAtMs === null) return null;
+    // Watchdog is for real GPS silence only. A paused simulation emits no
+    // samples by design; it must keep its paused level, not decay to gray.
+    if (this.lastUsableSource !== 'gps') return null;
     if (nowMs - this.lastUsableFixAtMs <= ALERT_CONFIG.gpsStaleMs) return null;
     return this.grayResult(nowMs, optIn, 'GPS_STALE_WATCHDOG', null, nowMs - this.lastUsableFixAtMs);
   }
@@ -313,6 +354,20 @@ export class AlertEngine {
     if (!isValidLatLng({ lat: s.lat, lng: s.lng })) {
       return this.grayResult(nowMs, optIn, 'INVALID_COORDS', s.accuracyM, null);
     }
+    if (!isFiniteNum(s.timestampMs)) {
+      return this.grayResult(nowMs, optIn, 'INVALID_TIMESTAMP', s.accuracyM, null);
+    }
+
+    // Out-of-order sample (timestamp behind the last usable fix): discard it
+    // entirely — no level change, no streak change, no marker move, and no
+    // re-emitted family card. The previous result stands.
+    if (this.prev && s.timestampMs < this.prev.timestampMs && this.lastResult) {
+      return {
+        ...this.lastResult,
+        familyEvent: null,
+        reasonCodes: [...this.lastResult.reasonCodes, 'OUT_OF_ORDER_SAMPLE_DISCARDED'],
+      };
+    }
 
     const fixAgeMs = nowMs - s.timestampMs;
     if (fixAgeMs < -cfg.gpsFutureSkewMs) {
@@ -321,8 +376,27 @@ export class AlertEngine {
     if (this.zones.length === 0) {
       return this.grayResult(nowMs, optIn, 'NO_ZONE_DATA', s.accuracyM, fixAgeMs);
     }
-    if (!isFiniteNum(s.accuracyM) || s.accuracyM > cfg.gpsMaxAccuracyM || fixAgeMs > cfg.gpsStaleMs) {
+    // accuracyM <= 0 is not a perfect fix; it is missing/invalid data.
+    if (
+      !isFiniteNum(s.accuracyM) ||
+      s.accuracyM <= 0 ||
+      s.accuracyM > cfg.gpsMaxAccuracyM ||
+      fixAgeMs > cfg.gpsStaleMs
+    ) {
       return this.grayResult(nowMs, optIn, 'GPS_STALE_OR_INACCURATE', s.accuracyM, fixAgeMs);
+    }
+
+    const dtPrevMs = this.prev ? s.timestampMs - this.prev.timestampMs : null;
+    const isBurstSample = dtPrevMs !== null && dtPrevMs < cfg.minStreakSampleIntervalMs;
+    if (dtPrevMs !== null && dtPrevMs > cfg.sampleGapResetMs) {
+      // Long silence: pre-gap streak/vClose/heading evidence is stale.
+      this.towardStreak = 0;
+      this.exitStreak = 0;
+      this.vCloseSmooth = null;
+      this.prevDist = null;
+      this.anchor = null;
+      this.headingDeg = null;
+      reasonCodes.push('SAMPLE_GAP_RESET');
     }
 
     const accuracyM = s.accuracyM;
@@ -340,8 +414,11 @@ export class AlertEngine {
           if (suspectDist !== null && suspectDist <= accuracyM + 50) {
             this.suspect = null;
             this.anchor = null;
+            this.headingDeg = null;
             this.prevDist = null;
             this.vCloseSmooth = null;
+            this.towardStreak = 0;
+            this.exitStreak = 0;
             reasonCodes.push('GPS_JUMP_CONFIRMED_NEW_POSITION');
           } else {
             this.suspect = s;
@@ -364,9 +441,15 @@ export class AlertEngine {
       if (dtS > 0.2 && movedPrev !== null) speedMps = movedPrev / dtS;
     }
 
-    // Heading: device course (when speed >= 0.5) else anchor displacement >= max(25m, 2*acc)
-    if (isFiniteNum(s.headingDeg) && speedMps !== null && speedMps >= cfg.minSpeedForHeadingMps) {
-      this.headingDeg = norm360(s.headingDeg);
+    // Heading: device course (when speed >= 0.5) else anchor displacement >= max(25m, 2*acc).
+    // Whenever the device reports a heading, the anchor moves to this fix:
+    // otherwise a later heading-less fix derives its course from an ancient
+    // anchor and reports the long-path direction, not the current one.
+    if (isFiniteNum(s.headingDeg)) {
+      this.anchor = { lat: s.lat, lng: s.lng };
+      if (speedMps !== null && speedMps >= cfg.minSpeedForHeadingMps) {
+        this.headingDeg = norm360(s.headingDeg);
+      }
     } else if (this.anchor && speedMps !== null && speedMps >= cfg.minSpeedForHeadingMps) {
       const movedM = haversineM(this.anchor, s);
       if (movedM !== null && movedM >= Math.max(cfg.headingAnchorMinM, cfg.headingAnchorAccuracyFactor * accuracyM)) {
@@ -391,11 +474,17 @@ export class AlertEngine {
     const distanceM = near.distanceM;
     this.lastZone = near.zone;
 
-    // vClose smoothed EMA (reset smoothly when motion clearly flips direction)
+    // vClose smoothed EMA (reset smoothly when motion clearly flips direction).
+    // Burst samples (<0.5 s) neither recompute vClose nor move the prevDist
+    // anchor, so the next spaced sample measures over a real interval.
+    // A gap past sampleGapResetMs drops vClose instead of reusing a stale EMA.
     let rawVClose: number | null = null;
     if (this.prevDist && this.prevDist.zoneId === near.zone.id) {
       const dtC = (s.timestampMs - this.prevDist.atMs) / 1000;
-      if (dtC >= 0.5 && dtC <= 60) {
+      if (dtC * 1000 > cfg.sampleGapResetMs) {
+        this.vCloseSmooth = null;
+        this.prevDist = { zoneId: near.zone.id, distanceM, atMs: s.timestampMs };
+      } else if (dtC * 1000 >= cfg.minStreakSampleIntervalMs) {
         const raw = Math.max(-30, Math.min(30, (this.prevDist.distanceM - distanceM) / dtC));
         rawVClose = raw;
         if (this.vCloseSmooth === null || (this.vCloseSmooth > 0.5 && raw < -0.5) || (this.vCloseSmooth < -0.5 && raw > 0.5)) {
@@ -403,11 +492,13 @@ export class AlertEngine {
         } else {
           this.vCloseSmooth = 0.4 * raw + 0.6 * this.vCloseSmooth;
         }
+        this.prevDist = { zoneId: near.zone.id, distanceM, atMs: s.timestampMs };
       }
+      // else burst: keep vCloseSmooth and prevDist anchor unchanged
     } else {
       this.vCloseSmooth = null;
+      this.prevDist = { zoneId: near.zone.id, distanceM, atMs: s.timestampMs };
     }
-    this.prevDist = { zoneId: near.zone.id, distanceM, atMs: s.timestampMs };
     const vCloseMps = this.vCloseSmooth;
 
     // Angle diff + toward confirmation (>= 3 consecutive samples)
@@ -424,7 +515,9 @@ export class AlertEngine {
       vCloseMps >= cfg.towardClosingMps &&
       speedMps >= cfg.minSpeedForHeadingMps;
 
-    this.towardStreak = rawToward ? this.towardStreak + 1 : 0;
+    // Burst samples never advance the streak (they are not independent
+    // confirmations); a non-toward sample still breaks consecutiveness.
+    this.towardStreak = rawToward ? (isBurstSample ? this.towardStreak : this.towardStreak + 1) : 0;
     const towardConfirmed = this.towardStreak >= cfg.towardConfirmSamples;
     const towardHold =
       angleDiff !== null &&
@@ -444,29 +537,51 @@ export class AlertEngine {
     if (away) reasonCodes.push('MOVING_AWAY');
     if (near.inside) reasonCodes.push('INSIDE_ZONE');
 
+    const lateral =
+      speedMps !== null &&
+      speedMps >= cfg.minSpeedForHeadingMps &&
+      angleDiff !== null &&
+      angleDiff > cfg.towardAngleDeg &&
+      angleDiff < cfg.awayAngleDeg;
+
     // Friendly direction status
     let directionStatus: DirectionStatus = 'unknown';
     if (speedMps !== null && speedMps < cfg.minSpeedForHeadingMps) {
       directionStatus = 'stationary';
     } else if (towardConfirmed || rawToward) {
       directionStatus = 'toward';
+    } else if (lateral) {
+      directionStatus = 'lateral';
     } else if (away) {
       directionStatus = 'away';
-    } else if (angleDiff !== null && angleDiff > cfg.towardAngleDeg && angleDiff < cfg.awayAngleDeg) {
-      directionStatus = 'lateral';
     }
 
-    // Raw desired level + hysteresis hold
+    // Raw desired level + hysteresis hold. Moving laterally inside 2 km
+    // keeps CAUTION_CLOSE even when the edge distance is currently growing
+    // (vClose < 0): a sideways path can turn back in, so it never drops
+    // straight to MONITOR while still close.
     let desired: AlertLevel;
     if (near.inside || distanceM < cfg.dangerMaxM) desired = 'DANGER_STOP';
     else if (distanceM <= cfg.strongMaxM && towardConfirmed) desired = 'STRONG';
     else if (distanceM <= cfg.warnMaxM && towardConfirmed) desired = 'WARN';
-    else if (away) desired = 'MONITOR';
+    else if (away && !(lateral && distanceM <= cfg.warnMaxM)) desired = 'MONITOR';
     else if (distanceM <= cfg.warnMaxM) desired = 'CAUTION_CLOSE';
     else desired = 'MONITOR';
 
     const prevLevel: AlertLevel = this.current === 'OFF' ? 'MONITOR' : this.current;
-    if (prevLevel === 'DANGER_STOP' && !near.inside && distanceM <= cfg.dangerExitM) {
+    // Stationary (or unknown speed) and not closing, outside the danger
+    // entry band: the danger hysteresis buffer must not pin the level
+    // forever. A moving student inside the buffer still holds DANGER_STOP
+    // until beyond dangerExitM (existing away-exit behaviour).
+    const stationaryNotClosing =
+      (speedMps === null || speedMps < cfg.minSpeedForHeadingMps) &&
+      (vCloseMps === null || vCloseMps < cfg.towardHoldClosingMps);
+    if (
+      prevLevel === 'DANGER_STOP' &&
+      !near.inside &&
+      distanceM <= cfg.dangerExitM &&
+      !(stationaryNotClosing && distanceM >= cfg.dangerMaxM)
+    ) {
       desired = 'DANGER_STOP';
     } else if (prevLevel === 'STRONG' && distanceM <= cfg.strongExitM && towardHold && LEVEL_RANK[desired] < LEVEL_RANK.STRONG) {
       desired = 'STRONG';
@@ -481,13 +596,34 @@ export class AlertEngine {
       this.exitStreak = 0;
       reasonCodes.push(`LEVEL_${prevLevel}_TO_${desired}`);
     } else if (LEVEL_RANK[desired] < LEVEL_RANK[prevLevel]) {
-      const exitReady =
+      const bandExitReady =
         prevLevel === 'DANGER_STOP'
           ? !near.inside && distanceM > cfg.dangerExitM && !towardHold
           : prevLevel === 'STRONG'
             ? distanceM > cfg.strongExitM || away
             : distanceM > cfg.warnExitM || away;
-      this.exitStreak = exitReady ? this.exitStreak + 1 : 0;
+      // Outside the entry band and no longer closing toward the zone, the
+      // exit buffer must not pin the level forever (e.g. standing still at
+      // 2.1 km stuck in WARN, or walking parallel outside 2 km). The
+      // 3-sample confirm + single-step downgrade still guards flapping,
+      // and towardHold re-entry above still protects boundary oscillation
+      // while actually approaching. DANGER_STOP keeps its stricter rule:
+      // only a stationary, non-closing student may leave via this path.
+      const outsideEntryBand =
+        prevLevel === 'DANGER_STOP'
+          ? !near.inside && distanceM >= cfg.dangerMaxM
+          : prevLevel === 'STRONG'
+            ? distanceM > cfg.strongMaxM
+            : distanceM > cfg.warnMaxM;
+      const notClosing = vCloseMps === null || vCloseMps < cfg.towardHoldClosingMps;
+      const settledExitReady =
+        outsideEntryBand &&
+        !towardHold &&
+        notClosing &&
+        (prevLevel !== 'DANGER_STOP' || stationaryNotClosing);
+      const exitReady = bandExitReady || settledExitReady;
+      // Burst samples do not advance the downgrade confirm either.
+      this.exitStreak = exitReady ? (isBurstSample ? this.exitStreak : this.exitStreak + 1) : 0;
       if (this.exitStreak >= cfg.downgradeConfirmSamples) {
         this.current = BY_RANK[Math.max(LEVEL_RANK[desired], LEVEL_RANK[prevLevel] - 1)];
         this.exitStreak = 0;
@@ -574,16 +710,17 @@ export class AlertEngine {
 
     this.prev = s;
     this.lastUsableFixAtMs = s.timestampMs;
+    this.lastUsableSource = s.source;
     this.graySinceMs = null;
     this.grayFamilySent = false;
 
     const copy = LEVEL_COPY[level];
     const nextAction =
-      away && LEVEL_RANK[level] >= LEVEL_RANK.WARN
+      away && !lateral && LEVEL_RANK[level] >= LEVEL_RANK.WARN
         ? 'Tiếp tục đi ra xa vùng mô phỏng theo đường đã biết, xa vùng, rồi báo người lớn.'
         : copy.nextAction;
 
-    return {
+    const result: AlertResult = {
       banner: ALERT_BANNER,
       level,
       retainedLevel: level,
@@ -614,6 +751,8 @@ export class AlertEngine {
       reasonCodes,
       dataTimestampMs: s.timestampMs,
     };
+    this.lastResult = result;
+    return result;
   }
 }
 

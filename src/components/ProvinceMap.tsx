@@ -30,7 +30,13 @@ export function ProvinceMap({
   children,
 }: ProvinceMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+  // Measured overlay offsets (mobile): controls/banner sit below the real
+  // topbar (header + lesson-step strip, incl. fallback panel / 150% font),
+  // legend sits above the real OSM attribution — no fixed rem guesses.
+  const [overlayTopPx, setOverlayTopPx] = useState<number | null>(null);
+  const [legendBottomPx, setLegendBottomPx] = useState<number | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [tileStatus, setTileStatus] = useState<TileStatus>('loading');
@@ -222,6 +228,53 @@ export function ProvinceMap({
     };
   }, []);
 
+  // Đo thật vị trí dải bước (topbar) + attribution để nút điều khiển không
+  // bị dải bước che và legend không đè attribution, kể cả khi panel dự
+  // phòng xuất hiện, chữ 150% hay sheet kéo lên/xuống. CSS trong index.css
+  // chỉ là mốc dự phòng trước lần đo đầu.
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    const apply = () => {
+      const shellRect = shell.getBoundingClientRect();
+      const topbar = document.querySelector('.mobile-shell-topbar');
+      if (topbar) {
+        const topbarRect = topbar.getBoundingClientRect();
+        const nextTop =
+          topbarRect.bottom > shellRect.top
+            ? Math.round(topbarRect.bottom - shellRect.top + 8)
+            : null;
+        setOverlayTopPx((prev) => (prev === nextTop ? prev : nextTop));
+      } else {
+        setOverlayTopPx((prev) => (prev === null ? prev : null));
+      }
+      const attribution = shell.querySelector('.leaflet-control-attribution');
+      if (attribution) {
+        const attrRect = attribution.getBoundingClientRect();
+        const nextBottom = Math.round(shellRect.bottom - attrRect.top + 6);
+        setLegendBottomPx((prev) => (prev === nextBottom ? prev : nextBottom));
+      }
+    };
+    apply();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+    if (ro) {
+      ro.observe(shell);
+      const topbar = document.querySelector('.mobile-shell-topbar');
+      if (topbar) ro.observe(topbar);
+      const sheet = document.querySelector('[data-testid="mobile-bottom-sheet"]');
+      if (sheet) ro.observe(sheet);
+      const attribution = shell.querySelector('.leaflet-control-attribution');
+      if (attribution) ro.observe(attribution);
+    }
+    window.addEventListener('resize', apply);
+    window.visualViewport?.addEventListener('resize', apply);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', apply);
+      window.visualViewport?.removeEventListener('resize', apply);
+    };
+  }, [tileStatus]);
+
   const handleRetryTiles = () => {
     errorsRef.current = [];
     loadedRef.current = false;
@@ -257,7 +310,7 @@ export function ProvinceMap({
   };
 
   return (
-    <div className="map-shell rounded-xl overflow-hidden border border-slate-300 bg-white">
+    <div ref={shellRef} className="map-shell rounded-xl overflow-hidden border border-slate-300 bg-white">
       {/* Popup/tooltip Leaflet: chữ >=12px, nút đóng vùng chạm 44px
           (mặc định Leaflet chỉ 24px). Đặt tại đây vì index.css ngoài phạm vi làn này. */}
       <style>{`
@@ -280,6 +333,7 @@ export function ProvinceMap({
       {tileStatus === 'degraded' && (
         <div
           className="tile-fallback-banner absolute left-3 right-[4.25rem] z-[800] flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#b91c1c] bg-[#fee2e2] px-3 py-2 text-sm text-[#7f1d1d] shadow-sm"
+          style={overlayTopPx !== null ? { top: overlayTopPx } : undefined}
           role="alert"
         >
           <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
@@ -300,8 +354,12 @@ export function ProvinceMap({
         </div>
       )}
 
-      {/* Map view controls (44px touch targets; offset below floating mobile header) */}
-      <div className="map-view-controls absolute z-[800] flex flex-col gap-1.5">
+      {/* Map view controls (44px touch targets; top measured below the
+          mobile header + lesson-step strip so the strip never covers them) */}
+      <div
+        className="map-view-controls absolute z-[800] flex flex-col gap-1.5"
+        style={overlayTopPx !== null ? { top: overlayTopPx } : undefined}
+      >
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}
@@ -342,8 +400,12 @@ export function ProvinceMap({
         )}
       </div>
 
-      {/* Compact legend: sleek single row on mobile above sheet, full labels on desktop */}
-      <div className="mobile-map-legend pointer-events-none absolute left-2 z-[750] flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-slate-300 bg-white/95 px-2 py-1 text-xs leading-tight text-slate-800 shadow-sm lg:bottom-2 lg:gap-3 lg:px-2.5 lg:py-1.5">
+      {/* Compact legend: bottom measured above the OSM attribution so the
+          two never overlap; full labels on desktop */}
+      <div
+        className="mobile-map-legend pointer-events-none absolute left-2 z-[750] flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-slate-300 bg-white/95 px-2 py-1 text-xs leading-tight text-slate-800 shadow-sm lg:gap-3 lg:px-2.5 lg:py-1.5"
+        style={legendBottomPx !== null ? { bottom: legendBottomPx } : undefined}
+      >
         <span className="inline-flex min-w-0 items-center gap-1 break-words font-medium">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-[#991b1b] bg-[#dc2626]/25 lg:h-3 lg:w-3" aria-hidden="true" />
           <span className="lg:hidden">Vùng MÔ PHỎNG</span>

@@ -181,26 +181,35 @@ canvas {
 }
 
 /* Chiều cao sheet do MobileBottomSheet (AlertPanel) đặt theo 3 nấc:
-   thu gọn min(152px, 25dvh), mở vừa 52dvh, mở rộng 86dvh — không còn
-   class chiều cao cũ ở đây. */
+   thu gọn height auto (max-height 40dvh, không cắt CTA), mở vừa 52dvh,
+   mở rộng 86dvh — không còn class chiều cao cũ ở đây. */
+
+/* Legend: ProvinceMap đo thật đỉnh attribution rồi đặt bottom inline;
+   đây chỉ là mốc dự phòng (trên attribution, không đè lên nó). */
+.mobile-map-legend {
+  bottom: 2.5rem;
+  max-width: calc(100% - 1rem);
+}
 
 @media (max-width: 1023px) {
-  /* Attribution + legend nằm ngay trên sheet: --sheet-h do App đo thật
-     (ResizeObserver) nên xoay màn/chữ 150% không che attribution. */
+  /* Attribution nằm ngay trên sheet: --sheet-h do App đo thật
+     (ResizeObserver) nên xoay màn/chữ 150% không che attribution.
+     Legend dự phòng nằm cao hơn attribution một khoảng (attribution
+     1-2 dòng) để không đè lên nhau trước lần đo đầu của ProvinceMap. */
   .mobile-map-wrap .leaflet-bottom {
     bottom: calc(var(--sheet-h, 152px) + 6px) !important;
   }
 
   .mobile-map-legend {
-    bottom: calc(var(--sheet-h, 152px) + 6px);
+    bottom: calc(var(--sheet-h, 152px) + 3rem);
     left: max(0.5rem, var(--safe-left));
     max-width: calc(100% - 1rem - var(--safe-left) - var(--safe-right));
     flex-wrap: wrap;
   }
 
-  /* Dưới header + dải bước 1-5 của shell mobile */
+  /* Dưới header + dải bước 1-5 của shell mobile (kèm safe-area trên) */
   .mobile-map-wrap .leaflet-top {
-    top: 7.75rem !important;
+    top: calc(7.75rem + var(--safe-top)) !important;
     left: max(0.5rem, var(--safe-left));
   }
 
@@ -223,10 +232,9 @@ canvas {
   }
 }
 
-/* Chỉ vị trí + vẻ ngoài của sheet; chiều cao 3 nấc, kéo-thả, vùng cuộn
-   và safe-area trái/phải do MobileBottomSheet tự đặt. Không đệm đáy
-   safe-area ở đây: chiều cao nấc cố định, đệm thêm sẽ cắt nội dung
-   thu gọn (CTA/hành động chính). */
+/* Chỉ vị trí + vẻ ngoài của sheet; chiều cao 3 nấc (thu gọn auto,
+   max 40dvh), kéo-thả, vùng cuộn và safe-area trái/phải/dưới do
+   MobileBottomSheet tự đặt. */
 .bottom-sheet {
   position: fixed;
   inset-inline: 0;
@@ -359,25 +367,36 @@ summary:focus-visible {
   }
 }
 
-/* Banner dự phòng tile + nút điều khiển bản đồ: nằm dưới header + dải
-   bước của shell mobile; desktop về góc trên như cũ. */
+/* Banner dự phòng tile + nút điều khiển bản đồ: ProvinceMap đo thật đáy
+   topbar (header + dải bước) rồi đặt top inline; các mốc dưới đây chỉ là
+   dự phòng trước lần đo đầu, đã kèm safe-area trên. Desktop về góc trên. */
 .tile-fallback-banner {
-  top: 7.75rem;
+  top: calc(7.75rem + var(--safe-top));
 }
 
 .map-view-controls {
-  top: 7.75rem;
+  top: calc(7.75rem + var(--safe-top));
   right: max(0.75rem, var(--safe-right));
 }
 
 @media (max-width: 1023px) and (max-height: 460px) {
   .tile-fallback-banner,
   .map-view-controls {
-    top: 4rem;
+    top: calc(4rem + var(--safe-top));
   }
 
   .mobile-map-wrap .leaflet-top {
-    top: 4rem !important;
+    top: calc(4rem + var(--safe-top)) !important;
+  }
+
+  /* Ngang thấp: cột nút dọc 3-4×44px sẽ chui xuống sau sheet; xếp hàng
+     ngang giữ nguyên vùng chạm 44px. Banner chừa chỗ cho hàng nút này. */
+  .map-view-controls {
+    flex-direction: row;
+  }
+
+  .tile-fallback-banner {
+    right: 13rem;
   }
 }
 
@@ -389,5 +408,10 @@ summary:focus-visible {
 
   .tile-fallback-banner {
     left: 3.5rem;
+  }
+
+  /* Legend desktop không chạy sang đè attribution góc phải. */
+  .mobile-map-legend {
+    max-width: calc(100% - 20rem);
   }
 }

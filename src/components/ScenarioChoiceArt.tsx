@@ -35,9 +35,10 @@ export const ScenarioChoiceArt: React.FC<ScenarioChoiceArtProps> = ({ artKind, a
         </svg>
       </div>
       {meta && (
-        <figcaption className="min-h-8 border-t border-slate-200 px-2 py-1 text-xs font-medium leading-tight text-slate-600">
-          {meta.caption}
-        </figcaption>
+        // Không hiển thị caption dưới thẻ chọn (tránh lộ gợi ý đáp án /
+        // chiếm chỗ); caption vẫn còn cho trình đọc màn hình, aria-label
+        // trên svg giữ nguyên.
+        <figcaption className="sr-only">{meta.caption}</figcaption>
       )}
     </figure>
   );

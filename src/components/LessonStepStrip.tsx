@@ -17,7 +17,8 @@ export const LESSON_STEPS: ReadonlyArray<{
   { step: 3, shortLabel: 'Dự đoán', ariaLabel: 'Bước 3: Khóa dự đoán trước khi chạy mô phỏng' },
   {
     step: 4,
-    shortLabel: 'Mô phỏng/GPS',
+    // Nhãn ngắn để chip hẹp không vỡ chữ kiểu "GP/S"; GPS vẫn đủ trong ariaLabel.
+    shortLabel: 'Chạy thử',
     ariaLabel: 'Bước 4: Chạy mô phỏng hoặc GPS xét hướng và khoảng cách',
   },
   {
@@ -75,7 +76,9 @@ export function LessonStepStrip({
                   ) : null}
                   {step}
                 </span>
-                <span className="max-w-full break-words text-xs font-bold">{shortLabel}</span>
+                <span className="max-w-full break-words text-center text-xs font-bold leading-tight [hyphens:none]">
+                  {shortLabel}
+                </span>
               </button>
             </li>
           );

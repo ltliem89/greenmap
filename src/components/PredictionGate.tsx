@@ -11,6 +11,27 @@ export interface LockedPrediction {
   lockedAtMs: number;
 }
 
+/**
+ * Ảnh chụp kết quả tại điểm chốt: đóng băng một lần, không tính lại theo
+ * trạng thái live. Sau khi chốt, đổi hướng/độ lệch/đồng ý (khi được mở
+ * lại) không làm đổi kết quả đối chiếu của lượt này.
+ */
+export interface PredictionOutcomeSnapshot {
+  /** lockedAtMs của dự đoán mà snapshot này thuộc về (chống lẫn lượt). */
+  predictionLockedAtMs: number;
+  choice: PredictionChoice;
+  actual: PredictionChoice;
+  matched: boolean;
+  actualLabel: string;
+  explanation: string;
+  level: AlertResult['level'];
+  familyEventsCount: number;
+  bothOptIn: boolean;
+  angleDiffDeg: number | null;
+  towardStreak: number;
+  frozenAtMs: number;
+}
+
 interface PredictionGateProps {
   alert: AlertResult;
   familyEventsCount: number;
@@ -23,21 +44,23 @@ interface PredictionGateProps {
    * khóa khi kết quả/mức cảnh báo đã hiện sẽ cho khóa lại theo đáp án.
    */
   onResetPrediction: () => void;
+  /**
+   * Tùy chọn (tương thích ngược): luồng cha giữ snapshot để mở đóng băng
+   * tham số kịch bản sau khi chốt. Không truyền thì cổng tự giữ snapshot
+   * nội bộ (App hiện remount cổng theo roundId nên lượt mới tự xóa).
+   * Truyền cả `outcomeSnapshot` (kể cả null) = chế độ controlled: cha
+   * phải lưu snapshot nhận qua `onFreezeOutcome` và xóa khi lượt mới.
+   */
+  outcomeSnapshot?: PredictionOutcomeSnapshot | null;
+  onFreezeOutcome?: (snapshot: PredictionOutcomeSnapshot) => void;
 }
 
-const CHOICE_META: Record<PredictionChoice, { label: string; hint: string }> = {
-  family_card: {
-    label: 'Có thẻ gia đình (mô phỏng)',
-    hint: 'Khi vào 1–2 km hướng tới và đủ đồng ý hai phía',
-  },
-  no_card: {
-    label: 'Không sinh thẻ gia đình',
-    hint: 'Khi đi ngang/ra xa hoặc thiếu đồng ý hai phía',
-  },
-  gray_unknown: {
-    label: 'Chưa đủ dữ liệu (màu xám)',
-    hint: 'Khi GPS lệch khoảng lớn hoặc dữ liệu cũ',
-  },
+// Chỉ nhãn kết quả, KHÔNG ghi điều kiện sinh ra kết quả: ghi sẵn điều kiện
+// dưới mỗi lựa chọn là đưa đáp án cho học sinh chép theo tham số hiện tại.
+const CHOICE_META: Record<PredictionChoice, { label: string }> = {
+  family_card: { label: 'Có thẻ gia đình (mô phỏng)' },
+  no_card: { label: 'Không sinh thẻ gia đình' },
+  gray_unknown: { label: 'Chưa đủ dữ liệu (màu xám)' },
 };
 
 export function evaluatePrediction(
@@ -70,27 +93,80 @@ export function evaluatePrediction(
   return { matched, actualLabel, explanation };
 }
 
+/**
+ * Chốt kết quả tại thời điểm bấm: mở cho MỌI nhánh (kể cả no_card ở mức
+ * thấp/không thẻ) miễn đã có ít nhất một mẫu dữ liệu sau khi khóa dự đoán
+ * (level khác OFF). Chưa chạy mô phỏng (OFF) thì chưa có kết quả để chốt
+ * — không suy diễn "không thẻ" từ trạng thái chưa chạy.
+ * Snapshot trả về đã Object.freeze, không sửa được sau khi chốt.
+ */
+export function freezePredictionOutcome(
+  prediction: LockedPrediction,
+  alert: AlertResult,
+  familyEventsCount: number,
+  bothOptIn: boolean,
+  frozenAtMs: number = Date.now()
+): PredictionOutcomeSnapshot | null {
+  if (alert.level === 'OFF') return null;
+  const actual: PredictionChoice =
+    alert.level === 'UNKNOWN_GRAY'
+      ? 'gray_unknown'
+      : familyEventsCount > 0
+        ? 'family_card'
+        : 'no_card';
+  const { matched, actualLabel, explanation } = evaluatePrediction(
+    prediction.choice,
+    alert,
+    familyEventsCount,
+    bothOptIn
+  );
+  return Object.freeze({
+    predictionLockedAtMs: prediction.lockedAtMs,
+    choice: prediction.choice,
+    actual,
+    matched,
+    actualLabel,
+    explanation,
+    level: alert.level,
+    familyEventsCount,
+    bothOptIn,
+    angleDiffDeg: alert.angleDiffDeg,
+    towardStreak: alert.towardStreak,
+    frozenAtMs,
+  });
+}
+
 export function PredictionGate({
   alert,
   familyEventsCount,
   bothOptIn,
   prediction,
   onLockPrediction,
+  outcomeSnapshot,
+  onFreezeOutcome,
 }: PredictionGateProps) {
   // Không chọn sẵn: học sinh phải tự chọn dự đoán rồi mới khóa được.
   const [draftChoice, setDraftChoice] = useState<PredictionChoice | null>(null);
   const [draftReason, setDraftReason] = useState('');
+  const [internalSnapshot, setInternalSnapshot] = useState<PredictionOutcomeSnapshot | null>(null);
 
-  const outcomeReady =
-    prediction !== null &&
-    (alert.level === 'UNKNOWN_GRAY' ||
-      alert.level === 'STRONG' ||
-      alert.level === 'DANGER_STOP' ||
-      familyEventsCount > 0);
+  // Snapshot chỉ thuộc về đúng dự đoán đã khóa của lượt này; snapshot của
+  // lượt trước (lockedAtMs khác) bị bỏ qua kể cả khi cổng không remount.
+  const rawSnapshot = outcomeSnapshot !== undefined ? outcomeSnapshot : internalSnapshot;
+  const snapshot =
+    rawSnapshot && prediction && rawSnapshot.predictionLockedAtMs === prediction.lockedAtMs
+      ? rawSnapshot
+      : null;
 
-  const result = outcomeReady
-    ? evaluatePrediction(prediction.choice, alert, familyEventsCount, bothOptIn)
-    : null;
+  const canFreeze = prediction !== null && snapshot === null && alert.level !== 'OFF';
+
+  const handleFreezeOutcome = () => {
+    if (!prediction || snapshot) return;
+    const frozen = freezePredictionOutcome(prediction, alert, familyEventsCount, bothOptIn);
+    if (!frozen) return;
+    if (outcomeSnapshot === undefined) setInternalSnapshot(frozen);
+    onFreezeOutcome?.(frozen);
+  };
 
   return (
     <div
@@ -131,7 +207,6 @@ export function PredictionGate({
                   }`}
                 >
                   <span className="block">{CHOICE_META[key].label}</span>
-                  <span className="block text-xs font-normal opacity-80">{CHOICE_META[key].hint}</span>
                 </button>
               );
             })}
@@ -164,7 +239,7 @@ export function PredictionGate({
             {draftChoice === null ? 'Chọn một dự đoán để khóa' : 'Khóa dự đoán rồi xem kết quả'}
           </button>
           <p className="text-xs text-[#6b4423]">
-            Khóa xong không đổi được trong lượt này. Kết quả đối chiếu chỉ hiện sau khi đã khóa và chạy mô phỏng.
+            Khóa xong không đổi được trong lượt này, và tham số kịch bản (hướng, độ lệch GPS giả lập, đồng ý gia đình) đóng băng tới khi chốt kết quả hoặc lượt mới. Hãy đặt tham số trước khi khóa.
           </p>
         </div>
       ) : (
@@ -174,26 +249,40 @@ export function PredictionGate({
             {prediction.reason ? ` — “${prediction.reason}”` : ''}
           </p>
 
-          {!result ? (
-            <p className="text-xs text-[#6b4423]">
-              Hãy bấm chạy mô phỏng hoặc đổi hướng / GPS lệch khoảng. Kết quả đối chiếu do bộ luật tính toán sẽ mở khi có đủ tín hiệu.
-            </p>
+          {!snapshot ? (
+            <div className="space-y-2">
+              <p className="text-xs text-[#6b4423]" role="status">
+                Tham số kịch bản đang đóng băng theo dự đoán đã khóa. Chạy mô phỏng, quan sát, rồi chốt kết quả tại thời điểm em chọn — chốt được ở mọi kết quả, kể cả khi không sinh thẻ.
+              </p>
+              <button
+                type="button"
+                disabled={!canFreeze}
+                onClick={handleFreezeOutcome}
+                className="inline-flex min-h-[44px] min-w-[44px] w-full cursor-pointer items-center justify-center gap-1.5 break-words rounded-lg bg-[#9a3412] px-3 py-2 text-center text-xs font-bold text-white hover:bg-[#7c2d12] disabled:cursor-not-allowed disabled:bg-[#c4a58f]"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {canFreeze
+                  ? 'Chốt kết quả tại thời điểm này'
+                  : 'Chạy mô phỏng trước khi chốt kết quả'}
+              </button>
+            </div>
           ) : (
             <div
               data-testid="prediction-outcome"
+              role="status"
               className={`rounded-lg border p-2.5 leading-snug ${
-                result.matched
+                snapshot.matched
                   ? 'border-[#0f766e] bg-[#ecfdf5] text-[#064e3b]'
                   : 'border-[#b45309] bg-[#fffbeb] text-[#451a03]'
               }`}
             >
               <p className="flex items-center gap-1.5 font-bold">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {result.matched ? 'Khớp với kết quả bộ luật!' : `Chưa khớp — thực tế: ${result.actualLabel}`}
+                {snapshot.matched ? 'Khớp với kết quả bộ luật!' : `Chưa khớp — thực tế: ${snapshot.actualLabel}`}
               </p>
-              <p className="mt-1 text-xs">{result.explanation}</p>
+              <p className="mt-1 text-xs">{snapshot.explanation}</p>
               <p className="mt-1 text-xs font-semibold">
-                Muốn làm lượt mới: chuyển sang tỉnh khác để bắt đầu lại từ đầu, khóa dự đoán mới trước khi chạy mô phỏng. Dự đoán lượt này không đổi được nữa.
+                Kết quả đã chốt và đóng băng (mức {LEVEL_COPY[snapshot.level].shortLabel}, {snapshot.familyEventsCount} thẻ mô phỏng): thay đổi sau đây không làm đổi kết quả lượt này. Muốn thử tham số khác, bắt đầu lượt mới và khóa dự đoán mới trước khi chạy.
               </p>
             </div>
           )}

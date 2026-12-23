@@ -37,15 +37,23 @@ export function RainAlertBanner({
   const copy = RAIN_LEVEL_COPY[rainState.level];
   const isUnknown = rainState.level === 'UNKNOWN';
 
+  // Nhãn nguồn luôn đi kèm mức mưa: Mẫu (kịch bản minh họa) khác Mô hình
+  // (ước tính Open-Meteo), thiếu dữ liệu thì nói thẳng thiếu dữ liệu.
+  const sourcePrefix =
+    rainState.source === 'simulated'
+      ? 'Mẫu: '
+      : rainState.source === 'live'
+        ? 'Mô hình: '
+        : 'Thiếu dữ liệu: ';
   const compactStatus =
     rainState.level === 'HEAVY_LOCAL_RAIN'
-      ? 'Mưa lớn tại khu vực'
+      ? `${sourcePrefix}mưa lớn tại khu vực`
       : rainState.level === 'LOCAL_RAIN'
-        ? 'Có mưa tại khu vực'
+        ? `${sourcePrefix}có mưa tại khu vực`
         : rainState.level === 'NEARBY_RAIN'
-          ? 'Có mưa lân cận'
+          ? `${sourcePrefix}có mưa lân cận`
           : rainState.level === 'CLEAR'
-            ? 'Mô hình: chưa có mưa'
+            ? `${sourcePrefix}chưa có mưa`
             : 'Mưa: thiếu dữ liệu';
 
   if (isUrgentAlert && !expandedWhileUrgent) {
@@ -112,6 +120,13 @@ export function RainAlertBanner({
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="min-w-0 break-words text-sm font-extrabold leading-tight sm:text-base">
                 {copy.icon} {rainState.headline}
+              </span>
+              <span className="inline-flex shrink-0 items-center rounded bg-slate-900 px-1.5 py-0.5 text-xs font-extrabold leading-tight text-white">
+                {rainState.source === 'simulated'
+                  ? 'MẪU — không phải thời tiết thật'
+                  : rainState.source === 'live'
+                    ? 'MÔ HÌNH Open-Meteo — ước tính, không phải đo tại chỗ'
+                    : 'THIẾU DỮ LIỆU'}
               </span>
               {rainState.temperatureC !== null && (
                 <span className="text-xs font-semibold tabular-nums opacity-85">
@@ -180,19 +195,22 @@ export function RainAlertBanner({
             className="h-4 w-4 accent-[#0f766e]"
           />
           <span>
-            Mưa gần khu vực của em (tùy chọn, mặc định tắt — gửi tọa độ đã làm tròn ~5 km tới Open-Meteo)
+            Ước tính mưa quanh điểm mô phỏng (tùy chọn, mặc định tắt — gửi
+            tọa độ điểm mô phỏng đã làm tròn ~5 km tới Open-Meteo; chưa có
+            điểm mô phỏng thì vẫn dùng tâm tỉnh)
           </span>
         </label>
         {isRealGpsActive && (
           <span className="text-xs font-semibold opacity-80">
-            Đang khóa khi bật GPS thật (dùng tâm tỉnh để bảo vệ riêng tư).
+            Đang khóa khi bật GPS thật — chỉ ước tính quanh tâm tỉnh, không
+            quanh vị trí thật của em.
           </span>
         )}
       </div>
 
       {/* Scenario switcher */}
       <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-current/15 pt-2">
-        <span className="mr-1 text-xs font-bold uppercase tracking-wide opacity-80">Kịch bản mẫu:</span>
+        <span className="mr-1 text-xs font-bold uppercase tracking-wide opacity-80">Nguồn mưa:</span>
         {MODE_OPTIONS.map((opt) => {
           const active = rainMode === opt.id;
           return (

@@ -1,4 +1,4 @@
-# GreenMap — Mô phỏng học tập an toàn địa phương
+# GreenMap — Mô phỏng học tập phòng tránh sạt lở & trơn trượt
 
 Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập quyết định an toàn khi gặp tình huống sạt lở đất, bờ sông và ngập triều cục bộ tại 3 tỉnh/thành mẫu (**Lạng Sơn**, **An Giang**, **Cần Thơ**).
 
@@ -22,11 +22,11 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 - Không lưu trữ và không gửi tọa độ GPS chính xác lên máy chủ.
 - Ước tính mưa (Open-Meteo) mặc định hỏi theo **tâm tỉnh đã làm tròn lưới 0,05° (~5 km)**; tùy chọn gần khu vực mặc định **tắt** và bị khóa khi bật GPS thật.
 - Mọi trạng thái mưa lỗi, mất mạng hoặc cũ > 30 phút đều chuyển sang `UNKNOWN` màu xám (`null`), không tự bịa số mưa.
-- Tiến độ bài tập chỉ lưu cục bộ trong `localStorage` của trình duyệt.
+- Tiến độ bài tập chỉ lưu cục bộ trong `localStorage` của trình duyệt; màn chọn tỉnh có nút xóa tiến độ trên máy này.
 
 ## Chạy thử & kiểm thử
 
-Phiên bản hiện tại: **0.2.0** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API và không có thành phần 3D. Font chữ dùng font hệ thống, không tải font từ CDN.
+Phiên bản hiện tại: **0.2.1** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API; demo 3D minh họa được tải lười (lazy) khi mở và tắt được ở chế độ Tiết kiệm. Font chữ dùng font hệ thống, không tải font từ CDN.
 
 ```bash
 bun install

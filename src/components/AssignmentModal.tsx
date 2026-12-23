@@ -71,31 +71,47 @@ export function scoreCheckedStages(
 }
 
 /**
- * Vị trí hiển thị của đáp án đúng cân bằng A/B/C/D trong mỗi lượt chơi:
- * mỗi khối 4 màn nhận đủ 4 vị trí đúng một lần, thứ tự khối xáo theo hạt
- * giống của lượt (không dùng hạt giống cố định làm lệch vị trí hiển thị).
+ * Vị trí hiển thị của đáp án đúng xáo ĐỘC LẬP từng câu: mỗi câu rút vị trí
+ * riêng từ (hạt giống lượt, chỉ số câu), không cân bằng/hoán vị A/B/C/D
+ * trong lượt. Cân bằng theo khối 4 câu cho phép suy ra vị trí đáp án câu
+ * cuối từ 3 câu đầu đã kiểm tra; xáo độc lập thì vị trí có thể trùng nhau
+ * và câu sau không suy ra được từ câu trước. Tầng hành động và tầng lý do
+ * dùng hạt giống khác nhau nên hai tầng cũng độc lập với nhau.
  */
-export function balancedTargetPositions(count: number, seed: number): number[] {
-  const targets: number[] = [];
-  for (let block = 0; targets.length < count; block += 1) {
-    targets.push(...buildShuffledOrder(4, seed + block * 101));
-  }
-  return targets.slice(0, count);
+function hash32(n: number): number {
+  let x = n >>> 0;
+  x ^= x >>> 16;
+  x = Math.imul(x, 0x7feb352d);
+  x ^= x >>> 15;
+  x = Math.imul(x, 0x846ca68b);
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+
+export function independentTargetPositions(
+  count: number,
+  seed: number,
+  optionCount = 4
+): number[] {
+  return Array.from({ length: count }, (_, stage) =>
+    hash32((seed >>> 0) ^ Math.imul(stage + 1, 0x9e3779b1)) % optionCount
+  );
 }
 
 /** Thứ tự hiển thị (displayIdx -> origIdx) đặt đáp án đúng tại targetPos. */
-export function buildBalancedDisplayOrder(
+export function buildDisplayOrder(
   length: number,
   correctIndex: number,
   targetPos: number,
   seed: number
 ): number[] {
+  const target = ((targetPos % length) + length) % length;
   const others = Array.from({ length }, (_, i) => i).filter((i) => i !== correctIndex);
-  const shuffledOthers = buildShuffledOrder(others.length, seed).map((i) => others[i]);
+  const shuffledOthers = buildShuffledOrder(others.length, hash32(seed)).map((i) => others[i]);
   const order: number[] = [];
   let next = 0;
   for (let pos = 0; pos < length; pos += 1) {
-    order.push(pos === targetPos ? correctIndex : shuffledOthers[next++]);
+    order.push(pos === target ? correctIndex : shuffledOthers[next++]);
   }
   return order;
 }
@@ -162,36 +178,34 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   const currentQuestion = assignment?.questions[stageIdx] ?? null;
 
   const questionCount = assignment?.questions.length ?? 0;
+  // Vị trí đáp án đúng xáo độc lập từng câu, hai tầng độc lập nhau
+  // (hạt giống tầng lý do khác tầng hành động, không ép dãy khác nhau).
   const actionTargets = useMemo(
-    () => balancedTargetPositions(questionCount, seed),
+    () => independentTargetPositions(questionCount, seed),
     [questionCount, seed]
   );
-  const whyTargets = useMemo(() => {
-    const targets = balancedTargetPositions(questionCount, seed * 7 + 13);
-    // Tránh trùng nguyên dãy vị trí với tầng hành động trong cùng một lượt.
-    if (targets.length > 1 && targets.every((t, i) => t === actionTargets[i])) {
-      return targets.map((t) => (t + 1) % 4);
-    }
-    return targets;
-  }, [questionCount, seed, actionTargets]);
+  const whyTargets = useMemo(
+    () => independentTargetPositions(questionCount, seed ^ 0x5bd1e995),
+    [questionCount, seed]
+  );
 
   const optionOrder = useMemo(() => {
     if (!currentQuestion) return [];
-    return buildBalancedDisplayOrder(
+    return buildDisplayOrder(
       currentQuestion.visualOptions.length,
       currentQuestion.correctIndex,
       actionTargets[stageIdx] ?? 0,
-      seed * 31 + stageIdx * 7 + 3
+      seed ^ Math.imul(stageIdx + 1, 0x85ebca6b)
     );
   }, [currentQuestion, seed, stageIdx, actionTargets]);
 
   const whyOrder = useMemo(() => {
     if (!currentQuestion) return [];
-    return buildBalancedDisplayOrder(
+    return buildDisplayOrder(
       currentQuestion.whyOptions.length,
       currentQuestion.correctWhyIndex,
       whyTargets[stageIdx] ?? 0,
-      seed * 17 + stageIdx * 11 + 5
+      (seed ^ 0x5bd1e995) ^ Math.imul(stageIdx + 1, 0xc2b2ae35)
     );
   }, [currentQuestion, seed, stageIdx, whyTargets]);
 
@@ -586,6 +600,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                           key={origIdx}
                           type="button"
                           disabled={stageChecked}
+                          aria-pressed={isPicked}
                           onClick={() => handleSelectWhy(origIdx)}
                           className={`min-h-[44px] min-w-[44px] break-words rounded-xl border px-3 py-2 text-left text-xs leading-snug transition sm:text-sm ${cls}`}
                         >
@@ -600,6 +615,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               {/* Feedback Callout */}
               {stageChecked && (
                 <div
+                  role="status"
                   className={`rounded-2xl border p-3.5 text-sm ${
                     isActionCorrect && isWhyCorrect
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
@@ -751,12 +767,13 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               </div>
 
               {(markToast || markedTime) && (
-                <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
+                <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
                   {markToast ?? `Đã đánh dấu giao bài trên máy này lúc ${markedTime} (mô phỏng) — chưa gửi tới học sinh.`}
                 </p>
               )}
               {copyStatus && (
                 <p
+                  role="status"
                   className={`rounded-lg px-3 py-2 text-xs ${
                     copyStatus.kind === 'ok' ? 'bg-teal-50 text-teal-900' : 'bg-rose-50 text-rose-900'
                   }`}

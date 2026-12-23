@@ -11,8 +11,11 @@ interface SceneIllustrationProps {
  * registered in src/data/imageManifest.ts with path pointing at this file.
  * Nguồn: minh họa vector vẽ trong mã GreenMap; chưa ghi quyền trong repo.
  * Every scene matches its province × hazard as in the app data (An Giang =
- * bờ sông mùa nước, không phải xâm nhập mặn) and models standing away from
- * cliffs/cracks/floodwater. Never photorealistic, never a real location.
+ * bờ sông mùa nước, không phải xâm nhập mặn). Scenes are shown BEFORE the
+ * student answers, so they depict hazard context only: no arrows, no X
+ * marks, no setback lines, no route dots and no person standing at the
+ * correct spot — nothing that reveals the right position/action.
+ * Never photorealistic, never a real location.
  */
 export const SceneIllustration: React.FC<SceneIllustrationProps> = ({ artId, alt, className = 'h-full w-full' }) => {
   return (
@@ -31,7 +34,7 @@ export const SceneIllustration: React.FC<SceneIllustrationProps> = ({ artId, alt
 
 function renderScene(artId: string): React.ReactNode {
   switch (artId) {
-    // 1. Lạng Sơn — sườn núi mưa, nước khe đục, học sinh đứng XA mép dốc
+    // 1. Lạng Sơn — sườn núi mưa, nước khe đục, sỏi lăn (bối cảnh, không người/mũi tên)
     case 'scene-prov-ls':
       return (
         <>
@@ -51,18 +54,9 @@ function renderScene(artId: string): React.ReactNode {
           <path d="M55 64 Q88 106 118 180 L138 180 Q108 102 74 62 Z" fill="#9a6b44" />
           <circle cx="112" cy="116" r="5" fill="#4e3d35" />
           <circle cx="128" cy="136" r="4" fill="#5d4037" />
-          {/* Safe setback ground on right */}
+          {/* Flat ground on right */}
           <rect x="155" y="128" width="165" height="52" fill="#cbd5e1" />
           <rect x="155" y="128" width="165" height="6" fill="#94a3b8" />
-          {/* Warning setback dashed line */}
-          <line x1="168" y1="108" x2="168" y2="176" stroke="#991b1b" strokeWidth="2.5" strokeDasharray="6 4" />
-          {/* Student standing FAR BACK on right with umbrella */}
-          <circle cx="246" cy="96" r="9" fill="#d97706" />
-          <rect x="237" y="106" width="18" height="24" rx="5" fill="#1d4ed8" />
-          <path d="M226 88 Q246 70 266 88 Z" fill="#334155" />
-          <line x1="246" y1="88" x2="246" y2="106" stroke="#334155" strokeWidth="2" />
-          {/* Arrow pointing away from slope */}
-          <path d="M188 112 L222 112 M214 105 L222 112 L214 119" fill="none" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -77,10 +71,6 @@ function renderScene(artId: string): React.ReactNode {
           {/* High bypass road */}
           <path d="M24 116 Q105 48 188 46 Q256 44 294 64" fill="none" stroke="#334155" strokeWidth="20" strokeLinecap="round" />
           <path d="M24 116 Q105 48 188 46 Q256 44 294 64" fill="none" stroke="#f8fafc" strokeWidth="2.5" strokeDasharray="8 8" strokeLinecap="round" />
-          {/* Dashed red X on low shortcut */}
-          <line x1="142" y1="136" x2="164" y2="156" stroke="#991b1b" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="164" y1="136" x2="142" y2="156" stroke="#991b1b" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="48" cy="96" r="8" fill="#1d4ed8" stroke="#ffffff" strokeWidth="2.5" />
         </>
       );
 
@@ -114,11 +104,10 @@ function renderScene(artId: string): React.ReactNode {
           <rect x="130" y="40" width="60" height="96" rx="6" fill="#cbd5e1" />
           <circle cx="160" cy="84" r="20" fill="#64748b" />
           <text x="160" y="92" textAnchor="middle" fontSize="26" fontWeight="800" fill="#f8fafc">?</text>
-          <path d="M52 46 L72 66 M72 46 L52 66" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
         </>
       );
 
-    // 5. An Giang — bờ sông phù sa mùa nước (không phải xâm nhập mặn), vết nứt, học sinh đứng sâu trong đê
+    // 5. An Giang — bờ sông phù sa mùa nước (không phải xâm nhập mặn), vết nứt mép bờ
     case 'scene-prov-ag':
       return (
         <>
@@ -130,14 +119,8 @@ function renderScene(artId: string): React.ReactNode {
           <path d="M0 98 L208 98 L192 180 L0 180 Z" fill="#b49a7e" />
           {/* Undercut crack near bank edge */}
           <path d="M180 98 L168 122 L178 144 L166 180" fill="none" stroke="#3e2723" strokeWidth="3.5" strokeLinejoin="round" />
-          <line x1="146" y1="92" x2="146" y2="176" stroke="#991b1b" strokeWidth="2.5" strokeDasharray="6 4" />
-          {/* Inland concrete path on left */}
+          {/* Concrete path on the landward side */}
           <rect x="0" y="92" width="122" height="12" fill="#cbd5e1" stroke="#475569" strokeWidth="1.5" />
-          {/* Student standing far inland */}
-          <circle cx="64" cy="64" r="9" fill="#d97706" />
-          <rect x="55" y="74" width="18" height="22" rx="5" fill="#1d4ed8" />
-          {/* Arrow away from river */}
-          <path d="M132 76 L94 76 M102 69 L94 76 L102 83" fill="none" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -154,8 +137,6 @@ function renderScene(artId: string): React.ReactNode {
           <line x1="78" y1="10" x2="78" y2="170" stroke="#f8fafc" strokeWidth="3" strokeDasharray="10 10" />
           {/* Crack near bank */}
           <path d="M210 24 L202 60 L214 96 L204 140" fill="none" stroke="#3e2723" strokeWidth="3" />
-          <circle cx="78" cy="116" r="10" fill="#1d4ed8" stroke="#ffffff" strokeWidth="3" />
-          <path d="M78 96 L78 58 M69 68 L78 58 L87 68" fill="none" stroke="#f8fafc" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -179,7 +160,7 @@ function renderScene(artId: string): React.ReactNode {
         </>
       );
 
-    // 8. An Giang — hỏi thầy cô / chính quyền xác minh điểm ghim
+    // 8. An Giang — ghim bản đồ đứt nét chưa kiểm chứng (bối cảnh, không người)
     case 'scene-ag-verify':
       return (
         <>
@@ -187,17 +168,14 @@ function renderScene(artId: string): React.ReactNode {
           <rect x="38" y="34" width="126" height="106" rx="8" fill="#ffffff" stroke="#475569" strokeWidth="2.5" strokeDasharray="6 4" />
           <circle cx="100" cy="80" r="18" fill="none" stroke="#475569" strokeWidth="2.5" strokeDasharray="4 4" />
           <text x="100" y="86" textAnchor="middle" fontSize="18" fontWeight="800" fill="#334155">?</text>
-          {/* Student & adult */}
-          <circle cx="204" cy="76" r="11" fill="#d97706" />
-          <rect x="192" y="88" width="24" height="36" rx="6" fill="#1d4ed8" />
-          <circle cx="256" cy="64" r="13" fill="#b45309" />
-          <rect x="242" y="78" width="28" height="46" rx="7" fill="#334155" />
-          <rect x="180" y="28" width="90" height="24" rx="10" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-          <line x1="194" y1="40" x2="256" y2="40" stroke="#475569" strokeWidth="2.5" strokeLinecap="round" />
+          {/* Riverbank strip beside the unverified pin card */}
+          <rect x="196" y="96" width="124" height="84" fill="#5e8fb0" opacity="0.85" />
+          <path d="M164 96 L196 96 L184 180 L164 180 Z" fill="#b49a7e" />
+          <path d="M178 96 L172 124 L180 148" fill="none" stroke="#3e2723" strokeWidth="3" strokeLinejoin="round" />
         </>
       );
 
-    // 9. Cần Thơ — ngập triều cường, học sinh rẽ sang trục cao xa cột điện
+    // 9. Cần Thơ — ngập triều cường cạnh cột điện, trục cao khô bên cạnh
     case 'scene-prov-ct':
       return (
         <>
@@ -207,14 +185,9 @@ function renderScene(artId: string): React.ReactNode {
           <rect x="64" y="34" width="9" height="94" fill="#334155" />
           <line x1="68" y1="34" x2="104" y2="34" stroke="#334155" strokeWidth="5" />
           <polygon points="94,48 86,68 96,68 88,88 108,64 98,64 104,48" fill="#f59e0b" stroke="#78350f" strokeWidth="1.5" />
-          {/* Elevated dry road on right */}
+          {/* Higher dry road surface on right */}
           <rect x="188" y="96" width="132" height="84" fill="#cbd5e1" />
           <rect x="188" y="96" width="132" height="8" fill="#94a3b8" />
-          {/* Student standing ONLY on dry elevated sidewalk far from pole */}
-          <circle cx="256" cy="64" r="9" fill="#d97706" />
-          <rect x="247" y="74" width="18" height="22" rx="5" fill="#1d4ed8" />
-          {/* Arrow steering right onto high dry road */}
-          <path d="M160 80 L216 80 M208 73 L216 80 L208 87" fill="none" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 
@@ -231,24 +204,19 @@ function renderScene(artId: string): React.ReactNode {
           <path d="M200 100 Q140 108 128 134 Q158 158 200 156 Z" fill="#334155" opacity="0.65" />
           {/* Crack on top */}
           <path d="M148 82 L142 92 L152 100" fill="none" stroke="#0f172a" strokeWidth="3" />
-          <circle cx="52" cy="66" r="10" fill="#1d4ed8" stroke="#ffffff" strokeWidth="2.5" />
         </>
       );
 
-    // 11. Cần Thơ — chờ trên sân trường khô ráo
+    // 11. Cần Thơ — sân nền cao khô ráo cạnh đường ngập (bối cảnh, không người)
     case 'scene-ct-wait':
       return (
         <>
           <rect width="320" height="180" fill="#e2e8f0" />
           <rect x="0" y="138" width="320" height="42" fill="#6489a6" opacity="0.8" />
-          {/* Elevated dry courtyard */}
+          {/* Raised courtyard surface */}
           <rect x="74" y="102" width="172" height="36" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
           <rect x="96" y="48" width="128" height="54" fill="#f8fafc" stroke="#334155" strokeWidth="2.5" />
           <polygon points="84,50 160,18 236,50" fill="#9a3412" stroke="#334155" strokeWidth="2.5" />
-          <circle cx="144" cy="80" r="8" fill="#d97706" />
-          <rect x="136" y="88" width="16" height="14" rx="4" fill="#1d4ed8" />
-          <circle cx="176" cy="80" r="8" fill="#b45309" />
-          <rect x="168" y="88" width="16" height="14" rx="4" fill="#475569" />
         </>
       );
 

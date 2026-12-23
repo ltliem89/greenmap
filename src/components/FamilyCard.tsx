@@ -28,6 +28,16 @@ interface FamilyCardProps {
   onToggleFamilyOptIn: (val: boolean) => void;
   onAcknowledgeEvent: (occurredAt: string) => void;
   onClearEvents: () => void;
+  /**
+   * Tùy chọn (tương thích ngược, mặc định false): đóng băng đồng ý hai
+   * phía sau khi khóa dự đoán, tới khi chốt kết quả hoặc lượt mới — đổi
+   * đồng ý giữa lượt sẽ lật kết quả có/không thẻ so với dự đoán đã khóa.
+   * Luồng tích hợp truyền
+   * `scenarioFrozen={predictionLocked && !outcomeSnapshot}`.
+   * Khi đóng băng cũng khóa "Tắt chia sẻ" (đổi đồng ý) và "Xóa danh sách"
+   * (xóa bằng chứng thẻ); nút "Đã hiểu" vẫn bấm được.
+   */
+  scenarioFrozen?: boolean;
 }
 
 export function FamilyCard({
@@ -39,6 +49,7 @@ export function FamilyCard({
   onToggleFamilyOptIn,
   onAcknowledgeEvent,
   onClearEvents,
+  scenarioFrozen = false,
 }: FamilyCardProps) {
   const [expandedWhileUrgent, setExpandedWhileUrgent] = useState(false);
   const bothOptIn = studentOptIn && familyOptIn;
@@ -120,29 +131,48 @@ export function FamilyCard({
         </div>
       </div>
 
+      {scenarioFrozen && (
+        <p
+          role="status"
+          className="rounded-lg border border-[#0f766e] bg-[#ecfdf5] px-3 py-2 text-xs font-semibold leading-snug text-[#064e3b]"
+        >
+          Đồng ý hai phía đang đóng băng theo dự đoán đã khóa: không bật/tắt được tới khi chốt kết quả hoặc lượt mới.
+        </p>
+      )}
+
       {/* Separate two-party consent switches (default OFF) */}
       <div className="space-y-2.5 border-t border-slate-200 pt-2">
-        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3">
+        <label
+          className={`flex min-h-[48px] items-center justify-between gap-3 ${
+            scenarioFrozen ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+          }`}
+        >
           <span className="text-sm leading-snug text-slate-800">
             <strong>Học sinh</strong> đồng ý chia sẻ sự kiện (mô phỏng)
           </span>
           <input
             type="checkbox"
             checked={studentOptIn}
+            disabled={scenarioFrozen}
             onChange={(e) => onToggleStudentOptIn(e.target.checked)}
-            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412]"
+            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412] disabled:cursor-not-allowed"
           />
         </label>
 
-        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3">
+        <label
+          className={`flex min-h-[48px] items-center justify-between gap-3 ${
+            scenarioFrozen ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+          }`}
+        >
           <span className="text-sm leading-snug text-slate-800">
             <strong>Gia đình</strong> đồng ý nhận sự kiện (mô phỏng)
           </span>
           <input
             type="checkbox"
             checked={familyOptIn}
+            disabled={scenarioFrozen}
             onChange={(e) => onToggleFamilyOptIn(e.target.checked)}
-            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412]"
+            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412] disabled:cursor-not-allowed"
           />
         </label>
       </div>
@@ -170,8 +200,9 @@ export function FamilyCard({
             </p>
             <button
               type="button"
+              disabled={scenarioFrozen}
               onClick={onClearEvents}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center break-words px-2 text-center text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center break-words px-2 text-center text-xs font-medium text-slate-600 underline hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
             >
               Xóa danh sách
             </button>
@@ -232,11 +263,12 @@ export function FamilyCard({
                   )}
                   <button
                     type="button"
+                    disabled={scenarioFrozen}
                     onClick={() => {
                       onToggleStudentOptIn(false);
                       onToggleFamilyOptIn(false);
                     }}
-                    className="min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-md border border-slate-500 px-3 py-1 text-center text-xs font-medium hover:bg-white/60"
+                    className="min-h-[44px] min-w-[44px] cursor-pointer break-words rounded-md border border-slate-500 px-3 py-1 text-center text-xs font-medium hover:bg-white/60 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Tắt chia sẻ sự kiện
                   </button>

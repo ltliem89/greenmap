@@ -129,19 +129,35 @@ export type SheetDetent = 'collapsed' | 'half' | 'full';
 
 const SHEET_DETENT_ORDER: SheetDetent[] = ['collapsed', 'half', 'full'];
 
-/** Collapsed ≤25% of every viewport; half 52dvh; full 86dvh. */
+/**
+ * Collapsed height is `auto` (capped at 40dvh in MobileBottomSheet) so the
+ * summary + primary CTA are never cut by a fixed pixel height — landscape
+ * and 150% font included; half 52dvh; full 86dvh.
+ */
 export const SHEET_DETENT_CSS_HEIGHT: Record<SheetDetent, string> = {
-  collapsed: 'min(152px, 25dvh)',
+  collapsed: 'auto',
   half: '52dvh',
   full: '86dvh',
 };
 
-export function sheetDetentHeightPx(detent: SheetDetent, viewportHeightPx: number): number {
+/** Max height for the collapsed (auto-height) sheet. */
+export const SHEET_COLLAPSED_MAX_HEIGHT = '40dvh';
+
+export function sheetDetentHeightPx(
+  detent: SheetDetent,
+  viewportHeightPx: number,
+  measuredCollapsedHeightPx?: number
+): number {
+  if (detent === 'collapsed' && measuredCollapsedHeightPx && measuredCollapsedHeightPx > 0) {
+    return measuredCollapsedHeightPx;
+  }
   if (!Number.isFinite(viewportHeightPx) || viewportHeightPx <= 0) {
     return detent === 'collapsed' ? 152 : 0;
   }
   switch (detent) {
     case 'collapsed':
+      // Estimate only until the auto-height sheet has been measured;
+      // the real collapsed height comes from the DOM (see MobileBottomSheet).
       return Math.min(152, viewportHeightPx * 0.25);
     case 'half':
       return viewportHeightPx * 0.52;
@@ -150,11 +166,17 @@ export function sheetDetentHeightPx(detent: SheetDetent, viewportHeightPx: numbe
   }
 }
 
-export function nearestSheetDetent(heightPx: number, viewportHeightPx: number): SheetDetent {
+export function nearestSheetDetent(
+  heightPx: number,
+  viewportHeightPx: number,
+  measuredCollapsedHeightPx?: number
+): SheetDetent {
   let best: SheetDetent = 'collapsed';
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const detent of SHEET_DETENT_ORDER) {
-    const distance = Math.abs(sheetDetentHeightPx(detent, viewportHeightPx) - heightPx);
+    const distance = Math.abs(
+      sheetDetentHeightPx(detent, viewportHeightPx, measuredCollapsedHeightPx) - heightPx
+    );
     if (distance < bestDistance) {
       bestDistance = distance;
       best = detent;
@@ -191,8 +213,9 @@ export interface MobileBottomSheetProps {
 }
 
 /**
- * Draggable 3-detent bottom sheet. The header (grip + summary) is sticky and
- * never scrolls away; dragging follows the finger via Pointer Events and
+ * Draggable 3-detent bottom sheet. Collapsed is height:auto capped at
+ * 40dvh (header scrolls internally only past that cap, so the CTA is never
+ * cut); dragging follows the finger via Pointer Events and
  * snaps to the nearest detent on release. A click fired right after a drag
  * is swallowed so the sheet never flips detent after a swipe. Tapping the
  * header (outside inner buttons) cycles collapsed → half → full → collapsed;
@@ -208,6 +231,10 @@ export function MobileBottomSheet({
   ariaLabel = 'Bảng điều khiển và bài tập',
 }: MobileBottomSheetProps) {
   const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  // Real auto-height of the collapsed sheet, measured from the DOM so drag
+  // start / snap thresholds match what is actually on screen.
+  const collapsedHeightPxRef = useRef<number | undefined>(undefined);
   const dragRef = useRef<{
     pointerId: number;
     startY: number;
@@ -226,6 +253,23 @@ export function MobileBottomSheet({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Measure the collapsed auto-height whenever it is on screen (rotation,
+  // font scaling and CTA presence all change it).
+  useEffect(() => {
+    if (detent !== 'collapsed' || dragHeightPx !== null) return;
+    const section = sectionRef.current;
+    if (!section) return;
+    const measure = () => {
+      const h = section.getBoundingClientRect().height;
+      if (h > 0) collapsedHeightPxRef.current = h;
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(section);
+    return () => ro.disconnect();
+  }, [detent, dragHeightPx]);
+
   const cycleDetent = () => {
     onDetentChange(detent === 'full' ? 'collapsed' : stepSheetDetent(detent, 1));
   };
@@ -237,7 +281,11 @@ export function MobileBottomSheet({
     dragRef.current = {
       pointerId: e.pointerId,
       startY: e.clientY,
-      startHeightPx: sheetDetentHeightPx(detent, getViewportHeightPx()),
+      // Measured height first: collapsed is auto-height, formulas only
+      // estimate it before the first measure.
+      startHeightPx:
+        sectionRef.current?.getBoundingClientRect().height ||
+        sheetDetentHeightPx(detent, getViewportHeightPx(), collapsedHeightPxRef.current),
       moved: false,
     };
     try {
@@ -254,7 +302,7 @@ export function MobileBottomSheet({
     if (Math.abs(deltaY) > 6) drag.moved = true;
     if (!drag.moved) return;
     const viewportHeightPx = getViewportHeightPx();
-    const minPx = sheetDetentHeightPx('collapsed', viewportHeightPx);
+    const minPx = sheetDetentHeightPx('collapsed', viewportHeightPx, collapsedHeightPxRef.current);
     const maxPx = sheetDetentHeightPx('full', viewportHeightPx);
     setDragHeightPx(Math.max(minPx, Math.min(maxPx, drag.startHeightPx + deltaY)));
   };
@@ -269,7 +317,11 @@ export function MobileBottomSheet({
     if (!wasDragged) return;
     // Swallow the click that follows this swipe so it cannot flip the detent.
     suppressClickUntilRef.current = Date.now() + 400;
-    const next = nearestSheetDetent(finalHeightPx, getViewportHeightPx());
+    const next = nearestSheetDetent(
+      finalHeightPx,
+      getViewportHeightPx(),
+      collapsedHeightPxRef.current
+    );
     if (next !== detent) onDetentChange(next);
   };
 
@@ -316,22 +368,55 @@ export function MobileBottomSheet({
     }
   };
 
+  const isCollapsedIdle = detent === 'collapsed' && dragHeightPx === null;
+
   return (
     <section
+      ref={sectionRef}
       aria-label={ariaLabel}
       data-testid="mobile-bottom-sheet"
       data-detent={detent}
       data-dragging={dragHeightPx !== null ? 'true' : undefined}
-      className={`flex flex-col overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out ${className}`}
+      className={`relative flex flex-col overflow-hidden motion-safe:transition-[height,max-height] motion-safe:duration-200 motion-safe:ease-out ${className}`}
       style={{
+        // Collapsed: height auto (fits summary + CTA), capped at 40dvh.
         height: dragHeightPx !== null ? `${dragHeightPx}px` : SHEET_DETENT_CSS_HEIGHT[detent],
+        maxHeight: isCollapsedIdle ? SHEET_COLLAPSED_MAX_HEIGHT : undefined,
         transition: dragHeightPx !== null ? 'none' : undefined,
         paddingLeft: 'env(safe-area-inset-left)',
         paddingRight: 'env(safe-area-inset-right)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
+      {/*
+        Grip: narrow centered 96×44px target (44px kept in landscape too),
+        so it never covers the Rung toggle at the header's right edge.
+        It lives outside the scrollable header so it cannot scroll away;
+        drag handlers are shared with the header.
+      */}
       <div
-        className="sticky top-0 z-20 shrink-0 touch-none select-none bg-inherit"
+        role="slider"
+        tabIndex={0}
+        aria-label="Kéo để mở rộng hoặc thu gọn bảng thông tin"
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={2}
+        aria-valuenow={SHEET_DETENT_ORDER.indexOf(detent)}
+        aria-valuetext={SHEET_DETENT_LABEL[detent]}
+        onKeyDown={handleGripKeyDown}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
+        onClickCapture={handleClickCapture}
+        onClick={handleHeaderClick}
+        className="absolute left-1/2 top-0 z-30 flex h-11 w-24 -translate-x-1/2 cursor-grab touch-none items-start justify-center rounded-b-xl pt-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 active:cursor-grabbing"
+      >
+        <span className="h-1 w-9 rounded-full bg-slate-300" aria-hidden="true" />
+      </div>
+      <div
+        className="sticky top-0 z-20 min-h-0 shrink overflow-y-auto overscroll-contain select-none bg-inherit [scrollbar-width:thin]"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
@@ -340,27 +425,21 @@ export function MobileBottomSheet({
         onClickCapture={handleClickCapture}
         onClick={handleHeaderClick}
       >
-        <div
-          role="slider"
-          tabIndex={0}
-          aria-label="Kéo để mở rộng hoặc thu gọn bảng thông tin"
-          aria-orientation="vertical"
-          aria-valuemin={0}
-          aria-valuemax={2}
-          aria-valuenow={SHEET_DETENT_ORDER.indexOf(detent)}
-          aria-valuetext={SHEET_DETENT_LABEL[detent]}
-          onKeyDown={handleGripKeyDown}
-          className="absolute inset-x-0 top-0 z-10 flex h-11 cursor-grab items-start justify-center pt-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 active:cursor-grabbing [@media(max-height:460px)]:h-6"
-        >
-          <span className="h-1 w-9 rounded-full bg-slate-300" aria-hidden="true" />
-        </div>
         {header}
       </div>
       <div
         data-sheet-content="true"
-        className={`min-h-0 flex-1 ${
-          detent === 'collapsed' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'
-        }`}
+        className={
+          isCollapsedIdle
+            ? // Collapsed auto-height must fit the header only: the mounted
+              // (inert) content takes no space until the sheet opens/drags.
+              'h-0 max-h-0 shrink-0 overflow-hidden'
+            : `min-h-0 flex-1 ${
+                detent === 'collapsed'
+                  ? 'overflow-hidden'
+                  : 'overflow-y-auto overscroll-contain'
+              }`
+        }
       >
         {children}
       </div>
@@ -377,10 +456,11 @@ export interface CollapsedAlertSummaryProps {
 
 /**
  * Collapsed-sheet summary: level + distance + direction, the primary action
- * (never truncated), the honesty sub-note, simulation labels and the
- * vibration toggle — all visible without scrolling inside
- * min(152px, 25dvh). In short landscape viewports the meta row folds into
- * row 1 and the CTA hides so nothing is cut.
+ * (never truncated), the honesty sub-note, simulation labels, the vibration
+ * toggle and the primary CTA — the sheet is height:auto (max 40dvh), so
+ * nothing is cut in landscape either. This header sits OUTSIDE the inert
+ * sheet content, so its sr-only live region announces level changes while
+ * collapsed (AlertPanel's own live region is inside the inert subtree then).
  */
 export function CollapsedAlertSummary({ alert, positionMode, primaryCta }: CollapsedAlertSummaryProps) {
   const levelChip = LEVEL_CHIP_COPY[alert.level];
@@ -406,7 +486,11 @@ export function CollapsedAlertSummary({ alert, positionMode, primaryCta }: Colla
   );
 
   return (
-    <div className="space-y-0.5 px-3 pb-1.5 pt-1.5">
+    <div className="space-y-0.5 px-3 pb-1.5 pt-[18px] [@media(max-height:460px)]:pt-1.5">
+      {/* Live region outside the inert sheet content (see doc comment). */}
+      <div aria-live="polite" className="sr-only">
+        {levelChip.chip}. {primaryAction}. {afterAction ? `Sau đó: ${afterAction}.` : ''}
+      </div>
       {/* Row 1: [Mức] [Khoảng cách] [Hướng] + rung */}
       <div className="flex flex-wrap items-center gap-1">
         <span className={`${chipSpanClass} bg-slate-900 font-extrabold text-white`}>
@@ -424,9 +508,6 @@ export function CollapsedAlertSummary({ alert, positionMode, primaryCta }: Colla
             {dirChip.label}
           </span>
         )}
-        <span className="hidden flex-wrap items-center gap-1 [@media(max-height:460px)]:flex">
-          {metaSpans}
-        </span>
         <span className="ml-auto">
           <VibrationToggle compact />
         </span>
@@ -446,8 +527,9 @@ export function CollapsedAlertSummary({ alert, positionMode, primaryCta }: Colla
         )}
       </div>
 
-      {/* Row 3: simulation labels + optional ≥52px primary CTA */}
-      <div className="flex items-stretch gap-2 [@media(max-height:460px)]:hidden">
+      {/* Row 3: simulation labels + optional ≥52px primary CTA (kept in
+          landscape too — auto-height sheet grows instead of cutting it) */}
+      <div className="flex items-stretch gap-2">
         <div className="flex flex-wrap content-center items-center gap-1">{metaSpans}</div>
         {primaryCta && (
           <button

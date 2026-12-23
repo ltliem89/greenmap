@@ -28,6 +28,15 @@ interface SimulationControlsProps {
   predictionGate?: ReactNode;
   /** Chưa khóa dự đoán thì khóa nút chạy mô phỏng/demo (cổng ở App). */
   predictionLocked: boolean;
+  /**
+   * Tùy chọn (tương thích ngược): đóng băng tham số kịch bản (hướng, rẽ,
+   * độ lệch GPS giả lập) sau khi khóa dự đoán, tới khi chốt kết quả hoặc
+   * lượt mới. Không truyền thì mặc định = predictionLocked (đóng băng
+   * suốt lượt); luồng tích hợp truyền
+   * `scenarioFrozen={predictionLocked && !outcomeSnapshot}` để mở lại
+   * sau khi chốt kết quả.
+   */
+  scenarioFrozen?: boolean;
   onStartSim: () => void;
   onStartDemo2Min: () => void;
   onTogglePauseSim: () => void;
@@ -52,7 +61,7 @@ const SPEED_PRESETS = [
 const ACCURACY_OPTIONS = [
   { label: '±10 m', note: 'tốt', value: 10 },
   { label: '±120 m', note: 'suy giảm', value: 120 },
-  { label: '±250 m', note: 'xám', value: 250 },
+  { label: '±250 m', note: 'lệch rất lớn', value: 250 },
 ];
 
 export function SimulationControls({
@@ -67,6 +76,7 @@ export function SimulationControls({
   demoAutoActive,
   predictionGate,
   predictionLocked,
+  scenarioFrozen,
   onStartSim,
   onStartDemo2Min,
   onTogglePauseSim,
@@ -81,6 +91,8 @@ export function SimulationControls({
   onRequestGps,
 }: SimulationControlsProps) {
   const [activeTab, setActiveTab] = useState<'sim' | 'gps'>('sim');
+
+  const frozen = scenarioFrozen ?? predictionLocked;
 
   const isGpsRunning = positionMode === 'gps' && (gpsState === 'requesting' || gpsState === 'active' || gpsState === 'error');
 
@@ -204,6 +216,16 @@ export function SimulationControls({
             </p>
           )}
 
+          {frozen && (
+            <p
+              id="scenario-frozen-note"
+              role="status"
+              className="rounded-lg border border-[#0f766e] bg-[#ecfdf5] px-3 py-2 text-xs font-semibold leading-snug text-[#064e3b]"
+            >
+              Tham số kịch bản đã đóng băng sau khi khóa dự đoán: không đổi hướng, không rẽ, không đổi độ lệch GPS giả lập (đồng ý gia đình cũng đóng băng ở mục Gia đình) tới khi chốt kết quả hoặc lượt mới.
+            </p>
+          )}
+
           {/* Direction controls */}
           <div>
             <p className="text-xs font-semibold text-slate-700 mb-2">
@@ -212,7 +234,7 @@ export function SimulationControls({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button
                 type="button"
-                disabled={!simActive}
+                disabled={!simActive || frozen}
                 onClick={onHeadToward}
                 className={`min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'toward'
@@ -225,7 +247,7 @@ export function SimulationControls({
               </button>
               <button
                 type="button"
-                disabled={!simActive}
+                disabled={!simActive || frozen}
                 onClick={onHeadAway}
                 className={`min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'away'
@@ -238,7 +260,7 @@ export function SimulationControls({
               </button>
               <button
                 type="button"
-                disabled={!simActive}
+                disabled={!simActive || frozen}
                 onClick={onHeadLateral}
                 className={`col-span-2 sm:col-span-1 min-h-[48px] min-w-[44px] px-3 py-2 rounded-lg border text-sm font-semibold inline-flex items-center justify-center gap-1.5 break-words leading-tight transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   simActive && simDirectionMode === 'lateral'
@@ -252,7 +274,7 @@ export function SimulationControls({
             <div className="grid grid-cols-2 gap-2 mt-2">
               <button
                 type="button"
-                disabled={!simActive}
+                disabled={!simActive || frozen}
                 onClick={() => onTurnBy(-20)}
                 className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 break-words leading-tight cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
@@ -261,7 +283,7 @@ export function SimulationControls({
               </button>
               <button
                 type="button"
-                disabled={!simActive}
+                disabled={!simActive || frozen}
                 onClick={() => onTurnBy(20)}
                 className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 break-words leading-tight cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
@@ -319,8 +341,11 @@ export function SimulationControls({
                 <button
                   key={opt.value}
                   type="button"
+                  disabled={frozen}
+                  aria-pressed={simAccuracyM === opt.value}
+                  aria-describedby={frozen ? 'scenario-frozen-note' : undefined}
                   onClick={() => onChangeAccuracy(opt.value)}
-                  className={`min-h-[44px] min-w-[44px] px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
                     simAccuracyM === opt.value
                       ? 'bg-slate-900 border-slate-900 text-white'
                       : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'

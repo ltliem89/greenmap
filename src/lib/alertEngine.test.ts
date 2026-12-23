@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AlertEngine, ALERT_BANNER, ALERT_CONFIG } from './alertEngine';
+import { AlertEngine, ALERT_BANNER, ALERT_CONFIG, shouldUpdateCurrentFix } from './alertEngine';
 import { destinationPoint } from './geo';
 import type { FamilyOptIn, HazardZone, PositionSample } from '../types';
 
@@ -23,7 +23,8 @@ function sampleAtEdgeDist(
   headingDeg: number | null,
   speedMps: number | null,
   tMs: number,
-  accuracyM = 5
+  accuracyM = 5,
+  source: PositionSample['source'] = 'simulation'
 ): PositionSample {
   // Position due south of zone center → bearing to edge is 0° (North)
   const pt = destinationPoint(ZONE_CENTER, 180, ZONE.radiusM + edgeDistM);
@@ -34,8 +35,18 @@ function sampleAtEdgeDist(
     speedMps,
     headingDeg,
     timestampMs: tMs,
-    source: 'simulation',
+    source,
   };
+}
+
+/** Drive an engine to a confirmed WARN at 1800 m; returns the last timestamp. */
+function confirmWarn(engine: AlertEngine, t0: number): number {
+  engine.processSample(sampleAtEdgeDist(2400, 0, 10, t0), OPT_IN_BOTH, t0);
+  engine.processSample(sampleAtEdgeDist(2350, 0, 10, t0 + 5000), OPT_IN_BOTH, t0 + 5000);
+  engine.processSample(sampleAtEdgeDist(2300, 0, 10, t0 + 10000), OPT_IN_BOTH, t0 + 10000);
+  const r = engine.processSample(sampleAtEdgeDist(1800, 0, 10, t0 + 30000), OPT_IN_BOTH, t0 + 30000);
+  assert.equal(r.level, 'WARN');
+  return t0 + 30000;
 }
 
 test('Monitor → WARN (after 3 toward samples) → STRONG → DANGER_STOP + no family repeat + away hysteresis', () => {
@@ -170,8 +181,8 @@ test('Fail-closed gray on poor accuracy, stale fix, and single GPS_LOST_AFTER_DA
   assert.equal(badAcc.level, 'UNKNOWN_GRAY');
   assert.equal(badAcc.familyEvent, null);
 
-  // Enter DANGER_STOP cleanly
-  const danger = engine.processSample(sampleAtEdgeDist(300, 0, 0, t, 5), OPT_IN_BOTH, t);
+  // Enter DANGER_STOP cleanly on real GPS (watchdog applies to GPS only)
+  const danger = engine.processSample(sampleAtEdgeDist(300, 0, 0, t, 5, 'gps'), OPT_IN_BOTH, t);
   assert.equal(danger.level, 'DANGER_STOP');
 
   // Stale fix > 60 s retains DANGER_STOP and after 60 s gray fires exactly 1 GPS_LOST_AFTER_DANGER card
@@ -200,4 +211,229 @@ test('Inside zone triggers DANGER_STOP immediately even at speed 0', () => {
   assert.equal(r.inside, true);
   assert.equal(r.distanceM, 0);
   assert.equal(r.familyEvent?.eventKind, 'ENTER_DANGER');
+});
+
+test('Stationary outside the entry band is not pinned by hysteresis (WARN 2.1 km → CAUTION → MONITOR)', () => {
+  const engine = new AlertEngine([ZONE]);
+  let t = confirmWarn(engine, 10_000_000);
+
+  // Stop at 2100 m (outside WARN entry 2000 m, inside exit buffer 2200 m).
+  // Previously exitReady stayed false forever and WARN never cleared.
+  t += 30000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'WARN');
+  t += 5000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'WARN');
+  t += 5000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'CAUTION_CLOSE');
+  // Still stationary outside 2 km: CAUTION also clears, single-stepped.
+  t += 5000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'CAUTION_CLOSE');
+  t += 5000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'CAUTION_CLOSE');
+  t += 5000;
+  assert.equal(engine.processSample(sampleAtEdgeDist(2100, null, 0, t), OPT_IN_BOTH, t).level, 'MONITOR');
+});
+
+test('Stationary in danger buffer steps down to STRONG; stationary at 1100 m steps STRONG → WARN', () => {
+  const danger = new AlertEngine([ZONE]);
+  let t = 11_000_000;
+  assert.equal(danger.processSample(sampleAtEdgeDist(420, 0, 10, t), OPT_IN_BOTH, t).level, 'DANGER_STOP');
+  // Stand still at 600 m (outside danger entry <500 m, inside exit 650 m)
+  t += 10000;
+  assert.equal(danger.processSample(sampleAtEdgeDist(600, null, 0, t), OPT_IN_BOTH, t).level, 'DANGER_STOP');
+  t += 5000;
+  assert.equal(danger.processSample(sampleAtEdgeDist(600, null, 0, t), OPT_IN_BOTH, t).level, 'DANGER_STOP');
+  t += 5000;
+  assert.equal(danger.processSample(sampleAtEdgeDist(600, null, 0, t), OPT_IN_BOTH, t).level, 'STRONG');
+  // 600 m is inside the STRONG entry band, so STRONG holds while stationary there.
+  t += 5000;
+  assert.equal(danger.processSample(sampleAtEdgeDist(600, null, 0, t), OPT_IN_BOTH, t).level, 'STRONG');
+
+  const strong = new AlertEngine([ZONE]);
+  let ts = confirmWarn(strong, 12_000_000);
+  ts += 30000;
+  strong.processSample(sampleAtEdgeDist(1400, 0, 10, ts), OPT_IN_BOTH, ts);
+  ts += 15000;
+  strong.processSample(sampleAtEdgeDist(1150, 0, 10, ts), OPT_IN_BOTH, ts);
+  ts += 15000;
+  assert.equal(strong.processSample(sampleAtEdgeDist(900, 0, 10, ts), OPT_IN_BOTH, ts).level, 'STRONG');
+  // Stand still at 1100 m (outside STRONG entry 1000 m, inside exit 1150 m)
+  ts += 10000;
+  assert.equal(strong.processSample(sampleAtEdgeDist(1100, null, 0, ts), OPT_IN_BOTH, ts).level, 'STRONG');
+  ts += 5000;
+  assert.equal(strong.processSample(sampleAtEdgeDist(1100, null, 0, ts), OPT_IN_BOTH, ts).level, 'STRONG');
+  ts += 5000;
+  assert.equal(strong.processSample(sampleAtEdgeDist(1100, null, 0, ts), OPT_IN_BOTH, ts).level, 'WARN');
+});
+
+test('Streak/vClose reset across gray and across a >60 s gap; burst samples do not advance streak', () => {
+  // Gray interval
+  const gray = new AlertEngine([ZONE]);
+  let t = 13_000_000;
+  gray.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  t += 5000;
+  assert.equal(gray.processSample(sampleAtEdgeDist(2350, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 1);
+  t += 5000;
+  assert.equal(gray.processSample(sampleAtEdgeDist(2300, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 2);
+  t += 5000;
+  const grayR = gray.processSample(sampleAtEdgeDist(2250, 0, 10, t, 250), OPT_IN_BOTH, t);
+  assert.equal(grayR.level, 'UNKNOWN_GRAY');
+  t += 5000;
+  const afterGray = gray.processSample(sampleAtEdgeDist(2200, 0, 10, t), OPT_IN_BOTH, t);
+  assert.equal(afterGray.vCloseMps, null);
+  assert.equal(afterGray.towardStreak, 0);
+  t += 5000;
+  assert.equal(gray.processSample(sampleAtEdgeDist(2150, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 1);
+
+  // Long gap
+  const gap = new AlertEngine([ZONE]);
+  t = 14_000_000;
+  gap.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  t += 5000;
+  gap.processSample(sampleAtEdgeDist(2350, 0, 10, t), OPT_IN_BOTH, t);
+  t += 5000;
+  assert.equal(gap.processSample(sampleAtEdgeDist(2300, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 2);
+  t += 61000;
+  const afterGap = gap.processSample(sampleAtEdgeDist(2250, 0, 10, t), OPT_IN_BOTH, t);
+  assert.ok(afterGap.reasonCodes.includes('SAMPLE_GAP_RESET'));
+  assert.equal(afterGap.vCloseMps, null);
+  assert.equal(afterGap.towardStreak, 0);
+  t += 5000;
+  assert.equal(gap.processSample(sampleAtEdgeDist(2200, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 1);
+
+  // Burst (<0.5 s apart) samples must not inflate the streak
+  const burst = new AlertEngine([ZONE]);
+  t = 15_000_000;
+  burst.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  t += 5000;
+  assert.equal(burst.processSample(sampleAtEdgeDist(2350, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 1);
+  for (const d of [2349, 2348, 2347]) {
+    t += 100;
+    assert.equal(burst.processSample(sampleAtEdgeDist(d, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 1);
+  }
+  t += 700;
+  assert.equal(burst.processSample(sampleAtEdgeDist(2300, 0, 10, t), OPT_IN_BOTH, t).towardStreak, 2);
+});
+
+test('Out-of-order timestamp sample is discarded: level, streak and marker unchanged', () => {
+  const engine = new AlertEngine([ZONE]);
+  const t = 16_000_000;
+  engine.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  engine.processSample(sampleAtEdgeDist(2350, 0, 10, t + 5000), OPT_IN_BOTH, t + 5000);
+  const before = engine.processSample(sampleAtEdgeDist(2300, 0, 10, t + 10000), OPT_IN_BOTH, t + 10000);
+  assert.equal(before.towardStreak, 2);
+
+  // A backwards-timestamped sample inside the zone must not escalate anything.
+  const backwards = sampleAtEdgeDist(300, 0, 10, t + 9000);
+  const r = engine.processSample(backwards, OPT_IN_BOTH, t + 10000);
+  assert.equal(r.level, before.level);
+  assert.equal(r.towardStreak, 2);
+  assert.equal(r.familyEvent, null);
+  assert.ok(r.reasonCodes.includes('OUT_OF_ORDER_SAMPLE_DISCARDED'));
+  assert.equal(shouldUpdateCurrentFix(backwards, r), false);
+
+  const next = engine.processSample(sampleAtEdgeDist(2250, 0, 10, t + 15000), OPT_IN_BOTH, t + 15000);
+  assert.equal(next.towardStreak, 3);
+});
+
+test('Anchor follows device heading: heading-less fix derives current course, not long-path course', () => {
+  const engine = new AlertEngine([ZONE]);
+  const t = 17_000_000;
+  engine.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  engine.processSample(sampleAtEdgeDist(2300, 0, 10, t + 10000), OPT_IN_BOTH, t + 10000);
+  const last = sampleAtEdgeDist(2200, 0, 10, t + 20000);
+  engine.processSample(last, OPT_IN_BOTH, t + 20000);
+
+  // Turn east 40 m with no device heading: derived course must be ~90° (east).
+  // With a stale anchor at the start point it would read ~11° (mostly north).
+  const eastPt = destinationPoint({ lat: last.lat, lng: last.lng }, 90, 40);
+  const r = engine.processSample(
+    { lat: eastPt.lat, lng: eastPt.lng, accuracyM: 5, speedMps: 5, headingDeg: null, timestampMs: t + 30000, source: 'gps' },
+    OPT_IN_BOTH,
+    t + 30000
+  );
+  assert.ok(r.headingDeg !== null && Math.abs(r.headingDeg - 90) < 2, `headingDeg=${r.headingDeg}`);
+});
+
+test('accuracyM <= 0 / NaN is gray and never moves the marker; teleport suspect neither', () => {
+  const engine = new AlertEngine([ZONE]);
+  const t = 18_000_000;
+  const good = sampleAtEdgeDist(2400, 0, 10, t);
+  const goodR = engine.processSample(good, OPT_IN_BOTH, t);
+  assert.equal(shouldUpdateCurrentFix(good, goodR), true);
+
+  for (const acc of [0, -3, Number.NaN]) {
+    const s = sampleAtEdgeDist(2300, 0, 10, t + 5000, acc);
+    const r = engine.processSample(s, OPT_IN_BOTH, t + 5000);
+    assert.equal(r.level, 'UNKNOWN_GRAY', `accuracyM=${acc}`);
+    assert.equal(shouldUpdateCurrentFix(s, r), false);
+  }
+
+  const nanSample: PositionSample = {
+    lat: Number.NaN, lng: Number.NaN, accuracyM: 5, speedMps: null,
+    headingDeg: null, timestampMs: t + 10000, source: 'gps',
+  };
+  const nanR = engine.processSample(nanSample, OPT_IN_BOTH, t + 10000);
+  assert.equal(nanR.level, 'UNKNOWN_GRAY');
+  assert.equal(shouldUpdateCurrentFix(nanSample, nanR), false);
+
+  // Unconfirmed teleport: gray, marker stays; confirmed jump: marker moves.
+  const jumpEngine = new AlertEngine([ZONE]);
+  jumpEngine.processSample(sampleAtEdgeDist(2400, 0, 10, t), OPT_IN_BOTH, t);
+  const jump: PositionSample = {
+    lat: ZONE_CENTER.lat, lng: ZONE_CENTER.lng, accuracyM: 5, speedMps: 0,
+    headingDeg: null, timestampMs: t + 1000, source: 'gps',
+  };
+  const jumpR = jumpEngine.processSample(jump, OPT_IN_BOTH, t + 1000);
+  assert.equal(jumpR.level, 'UNKNOWN_GRAY');
+  assert.ok(jumpR.reasonCodes.includes('GPS_JUMP_SUSPECT'));
+  assert.equal(shouldUpdateCurrentFix(jump, jumpR), false);
+
+  const confirm: PositionSample = { ...jump, timestampMs: t + 2000 };
+  const confirmR = jumpEngine.processSample(confirm, OPT_IN_BOTH, t + 2000);
+  assert.equal(confirmR.level, 'DANGER_STOP');
+  assert.equal(shouldUpdateCurrentFix(confirm, confirmR), true);
+});
+
+test('Lateral movement within 2 km keeps CAUTION_CLOSE, never drops to MONITOR', () => {
+  const engine = new AlertEngine([ZONE]);
+  let t = 19_000_000;
+  // Heading east (90°) while the edge distance grows: vClose < 0 used to
+  // classify this as "away" → MONITOR despite being 1.5 km from the edge.
+  for (const d of [1500, 1520, 1540, 1560]) {
+    const r = engine.processSample(sampleAtEdgeDist(d, 90, 4, t), OPT_IN_BOTH, t);
+    assert.equal(r.level, 'CAUTION_CLOSE', `d=${d}`);
+    assert.equal(r.familyEvent, null);
+    t += 5000;
+  }
+  const lateralR = engine.processSample(sampleAtEdgeDist(1580, 90, 4, t), OPT_IN_BOTH, t);
+  assert.equal(lateralR.directionStatus, 'lateral');
+  assert.equal(lateralR.level, 'CAUTION_CLOSE');
+
+  // From WARN, turning lateral inside 2 km steps down to CAUTION_CLOSE and floors there.
+  const warnEngine = new AlertEngine([ZONE]);
+  let tw = confirmWarn(warnEngine, 20_000_000);
+  const levels: string[] = [];
+  for (const d of [1820, 1840, 1860, 1880, 1900]) {
+    tw += 5000;
+    levels.push(warnEngine.processSample(sampleAtEdgeDist(d, 90, 4, tw), OPT_IN_BOTH, tw).level);
+  }
+  assert.deepEqual(levels, ['WARN', 'WARN', 'CAUTION_CLOSE', 'CAUTION_CLOSE', 'CAUTION_CLOSE']);
+});
+
+test('Stale watchdog applies to real GPS only, never to a paused simulation', () => {
+  const sim = new AlertEngine([ZONE]);
+  const t = 21_000_000;
+  const simDanger = sim.processSample(sampleAtEdgeDist(300, 0, 0, t, 5, 'simulation'), OPT_IN_BOTH, t);
+  assert.equal(simDanger.level, 'DANGER_STOP');
+  // Paused simulation emits nothing: even minutes later, no gray decay.
+  assert.equal(sim.checkStale(t + 300_000, OPT_IN_BOTH), null);
+
+  const gps = new AlertEngine([ZONE]);
+  const gpsDanger = gps.processSample(sampleAtEdgeDist(300, 0, 0, t, 5, 'gps'), OPT_IN_BOTH, t);
+  assert.equal(gpsDanger.level, 'DANGER_STOP');
+  const stale = gps.checkStale(t + ALERT_CONFIG.gpsStaleMs + 1000, OPT_IN_BOTH);
+  assert.ok(stale);
+  assert.equal(stale?.level, 'UNKNOWN_GRAY');
+  assert.equal(stale?.retainedLevel, 'DANGER_STOP');
 });

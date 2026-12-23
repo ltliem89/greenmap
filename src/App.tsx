@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -21,12 +21,15 @@ import {
   VibrationToggle,
   type SheetDetent,
 } from './components/AlertPanel';
-import { AssignmentModal } from './components/AssignmentModal';
 import { FamilyCard } from './components/FamilyCard';
 import { GpsConsentModal } from './components/GpsConsentModal';
 import { GreenMapLogo } from './components/GreenMapLogo';
 import { MapErrorBoundary } from './components/MapErrorBoundary';
-import { PredictionGate, type LockedPrediction } from './components/PredictionGate';
+import {
+  PredictionGate,
+  type LockedPrediction,
+  type PredictionOutcomeSnapshot,
+} from './components/PredictionGate';
 import { LessonStepStrip, type LessonStep } from './components/LessonStepStrip';
 import { ProvinceMap, type TileStatus } from './components/ProvinceMap';
 import { ProvincePicker } from './components/ProvincePicker';
@@ -38,8 +41,6 @@ import { SafetyBanner } from './components/SafetyBanner';
 import { SimulationControls } from './components/SimulationControls';
 import { SlipSensorCard } from './components/SlipSensorCard';
 import { StudentMarker } from './components/StudentMarker';
-import { TeacherGuideModal } from './components/TeacherGuideModal';
-import { ThreeGhostDemo } from './components/ThreeGhostDemo';
 import {
   getProvinceAssignments,
   getProvinceSafeLandmarks,
@@ -72,6 +73,32 @@ import type {
 } from './types';
 
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
+
+// Phiên bản hiển thị cho người dùng — giữ khớp "version" trong package.json.
+const APP_VERSION = '0.2.1';
+
+// Tải lười (lazy) các phần nặng/ít mở để gói đầu nhẹ hơn, nhất là máy yếu:
+// game tình huống, Góc giáo viên và demo 3D chỉ tải khi thật sự mở.
+const AssignmentModal = lazy(() =>
+  import('./components/AssignmentModal').then((m) => ({ default: m.AssignmentModal }))
+);
+const TeacherGuideModal = lazy(() =>
+  import('./components/TeacherGuideModal').then((m) => ({ default: m.TeacherGuideModal }))
+);
+const ThreeGhostDemo = lazy(() =>
+  import('./components/ThreeGhostDemo').then((m) => ({ default: m.ThreeGhostDemo }))
+);
+
+function LazyLoadingNote({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      className="rounded-2xl border border-slate-300 bg-slate-100 p-4 text-sm font-semibold text-slate-800"
+    >
+      Đang tải {label}…
+    </div>
+  );
+}
 
 function loadAssignmentProgress(): Record<string, AssignmentProgress> {
   if (typeof window === 'undefined') return {};
@@ -139,6 +166,14 @@ export default function App() {
   // Tăng mỗi lượt mới để PredictionGate remount: xóa bản nháp lựa chọn/lý do
   // của lượt trước, lượt mới không chọn sẵn đáp án cũ.
   const [roundId, setRoundId] = useState(0);
+  // Ảnh chụp kết quả đã chốt của lượt này (PredictionGate chốt, App giữ):
+  // có snapshot thì mở đóng băng tham số kịch bản, kết quả đối chiếu vẫn
+  // đóng băng trong snapshot. Lượt mới/đổi tỉnh xóa snapshot cùng dự đoán.
+  const [outcomeSnapshot, setOutcomeSnapshot] =
+    useState<PredictionOutcomeSnapshot | null>(null);
+  const predictionLocked = lockedPrediction !== null;
+  // Đóng băng tham số kịch bản từ lúc khóa dự đoán tới khi chốt kết quả.
+  const scenarioFrozen = predictionLocked && !outcomeSnapshot;
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('collapsed');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
@@ -155,6 +190,9 @@ export default function App() {
   const [activeStep, setActiveStep] = useState<LessonStep | null>(null);
   const [pickerStepHint, setPickerStepHint] = useState<string | null>(null);
   const shellRef = useRef<HTMLElement | null>(null);
+  // Tỉnh mở gần nhất: quay về picker rồi chọn LẠI cùng tỉnh thì giữ dự đoán
+  // đã khóa (selectedProvinceId lúc đó là null nên không so với nó được).
+  const lastProvinceIdRef = useRef<OpenProvinceId | null>(null);
   // Sheet mới (MobileBottomSheet) tự giữ DOM cuộn bên trong; App chỉ nhớ
   // vị trí cuộn để khôi phục khi xoay qua breakpoint desktop/mobile.
   const sheetScrollTopRef = useRef(0);
@@ -423,14 +461,17 @@ export default function App() {
   // Open province directly in OFF mode (NO auto-opening GPS consent modal!)
   const handleOpenProvince = useCallback(
     (id: OpenProvinceId) => {
-      if (id !== selectedProvinceId) {
+      const isSameProvinceAsBefore = id === (selectedProvinceId ?? lastProvinceIdRef.current);
+      if (!isSameProvinceAsBefore) {
         stopAll();
         clearFamilyEvents();
         setRainNearMeOptIn(false);
         setLockedPrediction(null);
+        setOutcomeSnapshot(null);
         setSheetDetent('collapsed');
         setZoneViewed(false);
       }
+      lastProvinceIdRef.current = id;
       setActiveStep(null);
       setPickerStepHint(null);
       setSelectedProvinceId(id);
@@ -487,11 +528,50 @@ export default function App() {
     stopAll();
     clearFamilyEvents();
     setLockedPrediction(null);
+    setOutcomeSnapshot(null);
     setRoundId((r) => r + 1);
     setActiveStep(3);
     setSentToast('Đã bắt đầu lượt mới cùng tỉnh — khóa dự đoán mới trước khi chạy lại.');
     window.setTimeout(() => setSentToast(null), 5000);
   }, [stopAll, clearFamilyEvents]);
+
+  // Nút "Đặt lại" trong SimulationControls: về điểm bắt đầu ĐỒNG THỜI
+  // reset engine cảnh báo và xóa thẻ gia đình của lượt chạy cũ — không để
+  // mức/thẻ cũ còn hiện trong khi điểm mô phỏng đã về đầu. Dự đoán đã
+  // khóa giữ nguyên (cùng một lượt, chạy lại để đối chiếu).
+  const handleResetSim = useCallback(() => {
+    resetAll();
+    clearFamilyEvents();
+    sim.resetPosition();
+  }, [resetAll, clearFamilyEvents, sim]);
+
+  // GPS thật đang chạy thì mức cảnh báo đang hiện (không giấu vì lý do
+  // ngoài đời), nên KHÔNG cho khóa dự đoán trong lúc đó — tránh khóa theo
+  // kết quả đã thấy. Muốn khóa thì tắt GPS, khóa trước lượt mô phỏng.
+  const handleLockPrediction = useCallback(
+    (pred: LockedPrediction) => {
+      if (positionMode === 'gps') {
+        setSentToast(
+          'GPS thật đang chạy nên chưa khóa dự đoán lúc này. Tắt GPS rồi khóa dự đoán trước khi chạy mô phỏng.'
+        );
+        window.setTimeout(() => setSentToast(null), 5000);
+        return;
+      }
+      setOutcomeSnapshot(null);
+      setLockedPrediction(pred);
+    },
+    [positionMode]
+  );
+
+  // Xóa toàn bộ tiến độ bài tập lưu trên máy này (localStorage).
+  const handleClearAssignmentProgress = useCallback(() => {
+    setAssignmentProgress({});
+    try {
+      window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+    } catch {
+      // Bỏ qua lỗi lưu trữ; state đã trống nên giao diện không còn tiến độ.
+    }
+  }, []);
 
   const handleRequestGps = useCallback(() => {
     setGpsConsentOpen(true);
@@ -515,11 +595,14 @@ export default function App() {
 
   const handleMapClick = useCallback(
     (pos: { lat: number; lng: number }) => {
+      // Đang đóng băng kịch bản (đã khóa dự đoán, chưa chốt kết quả):
+      // bấm bản đồ không được dời điểm mô phỏng làm đổi tham số đã khóa.
+      if (scenarioFrozen) return;
       if (positionMode === 'simulation' && sim.active) {
         sim.moveTo(pos);
       }
     },
-    [positionMode, sim]
+    [positionMode, sim, scenarioFrozen]
   );
 
   const handleSaveProgress = useCallback((progress: AssignmentProgress) => {
@@ -561,7 +644,6 @@ export default function App() {
     return provinceAssignments.find((a) => a.id === nearestRiskMeta.assignmentId) ?? null;
   }, [nearestRiskMeta, alert.inside, alert.level, alert.distanceM, provinceAssignments]);
 
-  const predictionLocked = lockedPrediction !== null;
   // Ẩn mức/hành động tới khi khóa dự đoán để không lộ đáp án của lượt
   // mô phỏng. Ngoại lệ an toàn: GPS thật đang chạy thì không giấu cảnh
   // báo (mô phỏng/demo đã bị khóa ở trên nên không lộ đáp án qua đường đó).
@@ -575,9 +657,17 @@ export default function App() {
         familyEventsCount={familyEvents.length}
         bothOptIn={studentOptIn && familyOptIn}
         prediction={lockedPrediction}
-        onLockPrediction={setLockedPrediction}
+        onLockPrediction={handleLockPrediction}
         onResetPrediction={handleResetRound}
+        outcomeSnapshot={outcomeSnapshot}
+        onFreezeOutcome={setOutcomeSnapshot}
       />
+      {positionMode === 'gps' && !predictionLocked && (
+        <p role="status" className="break-words rounded-lg border border-slate-400 bg-slate-100 px-3 py-2 text-xs font-semibold leading-snug text-slate-900">
+          GPS thật đang chạy: mức cảnh báo đang hiện nên không khóa dự đoán
+          trong lúc này. Tắt GPS rồi khóa dự đoán trước lượt mô phỏng.
+        </p>
+      )}
       {predictionLocked && (
         <button
           type="button"
@@ -831,7 +921,7 @@ export default function App() {
           <p className="break-words text-[clamp(1.125rem,5.5vw,1.25rem)] font-extrabold leading-tight text-slate-950">
             Mức cảnh báo đang ẩn
           </p>
-          <div className="flex items-stretch gap-2 [@media(max-height:460px)]:hidden">
+          <div className="flex items-stretch gap-2">
             <p className="flex flex-wrap content-center items-center break-words text-xs font-bold leading-tight text-slate-700">
               Khóa dự đoán rồi mới chạy mô phỏng
             </p>
@@ -954,7 +1044,9 @@ export default function App() {
       </button>
     </section>
   ) : (
-    <ThreeGhostDemo />
+    <Suspense fallback={<LazyLoadingNote label="demo 3D minh họa" />}>
+      <ThreeGhostDemo />
+    </Suspense>
   );
 
   const lessonStripNode = (
@@ -990,6 +1082,8 @@ export default function App() {
           activeSessionProvinceName={activeSessionProvinceName}
           onStopActiveSession={stopAll}
             assignmentProgress={assignmentProgress}
+            appVersion={APP_VERSION}
+            onClearAssignmentProgress={handleClearAssignmentProgress}
           />
         </>
       ) : isDesktop ? (
@@ -1135,6 +1229,8 @@ export default function App() {
                           source={currentFix?.source ?? null}
                           nearestEdgePoint={alert.nearestEdgePoint}
                           level={alert.level}
+                          stale={currentFix?.stale ?? false}
+                          timestampMs={currentFix?.timestampMs ?? null}
                         />
                       </>
                     )}
@@ -1178,10 +1274,11 @@ export default function App() {
                   demoAutoActive={sim.demoAutoActive}
                   predictionGate={predictionGateNode}
                   predictionLocked={predictionLocked}
+                  scenarioFrozen={scenarioFrozen}
                   onStartSim={handleStartSim}
                   onStartDemo2Min={handleStartDemo2Min}
                   onTogglePauseSim={sim.togglePause}
-                  onResetSim={sim.resetPosition}
+                  onResetSim={handleResetSim}
                   onStopAll={stopAll}
                   onHeadToward={() => sim.headToward()}
                   onHeadAway={() => sim.headAway()}
@@ -1203,13 +1300,14 @@ export default function App() {
                   onToggleFamilyOptIn={setFamilyOptIn}
                   onAcknowledgeEvent={acknowledgeEvent}
                   onClearEvents={clearFamilyEvents}
+                  scenarioFrozen={scenarioFrozen}
                 />
               </div>
             </div>
 
             <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3d3b8] pt-3 text-xs text-[#6b4423]">
               <span>
-                Bản đồ Việt Nam GreenMap — <strong>MÔ PHỎNG HỌC TẬP, KHÔNG PHẢI CẢNH BÁO THẬT</strong> · Hiệu quả CHƯA ĐO.
+                Bản đồ Việt Nam GreenMap v{APP_VERSION} — <strong>MÔ PHỎNG HỌC TẬP, KHÔNG PHẢI CẢNH BÁO THẬT</strong> · Hiệu quả CHƯA ĐO.
               </span>
               <span className="inline-flex flex-wrap items-center gap-3">
                 <a
@@ -1329,6 +1427,8 @@ export default function App() {
                         source={currentFix?.source ?? null}
                         nearestEdgePoint={alert.nearestEdgePoint}
                         level={alert.level}
+                        stale={currentFix?.stale ?? false}
+                        timestampMs={currentFix?.timestampMs ?? null}
                       />
                     </>
                   )}
@@ -1349,7 +1449,8 @@ export default function App() {
               className="bottom-sheet"
             >
               <div inert={sheetDetent === 'collapsed'} className="space-y-3 px-3 py-3">
-                {renderFallbackPanel('offline-fallback-desktop')}
+                {/* Panel mất mạng/tile lỗi chỉ hiện MỘT chỗ: thanh trên cùng
+                    (offline-fallback-topbar), không lặp lại trong sheet. */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <VibrationToggle />
                   {lowPowerToggleNode}
@@ -1400,10 +1501,11 @@ export default function App() {
                   demoAutoActive={sim.demoAutoActive}
                   predictionGate={predictionGateNode}
                   predictionLocked={predictionLocked}
+                  scenarioFrozen={scenarioFrozen}
                   onStartSim={handleStartSim}
                   onStartDemo2Min={handleStartDemo2Min}
                   onTogglePauseSim={sim.togglePause}
-                  onResetSim={sim.resetPosition}
+                  onResetSim={handleResetSim}
                   onStopAll={stopAll}
                   onHeadToward={() => sim.headToward()}
                   onHeadAway={() => sim.headAway()}
@@ -1427,6 +1529,7 @@ export default function App() {
                   onToggleFamilyOptIn={setFamilyOptIn}
                   onAcknowledgeEvent={acknowledgeEvent}
                   onClearEvents={clearFamilyEvents}
+                  scenarioFrozen={scenarioFrozen}
                 />
 
                 <div id="lesson-anchor-zones" tabIndex={-1} className="scroll-mt-2 outline-none" />
@@ -1438,7 +1541,7 @@ export default function App() {
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pb-4 pt-3 text-xs text-slate-700">
-                  <span>MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO</span>
+                  <span>GreenMap v{APP_VERSION} · MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO</span>
                   <span className="inline-flex gap-3">
                     <a href="https://vndms.dmptc.gov.vn/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 underline">VNDMS</a>
                     <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 underline">KTTV</a>
@@ -1458,8 +1561,16 @@ export default function App() {
         onCancel={() => setGpsConsentOpen(false)}
       />
 
-      <AssignmentModal
-        open={activeAssignment !== null}
+      {activeAssignment !== null && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/50 p-4">
+              <LazyLoadingNote label="game tình huống" />
+            </div>
+          }
+        >
+          <AssignmentModal
+            open={activeAssignment !== null}
         assignment={activeAssignment}
         landmarks={safeLandmarks}
         studentPos={currentFix?.pos ?? null}
@@ -1469,12 +1580,24 @@ export default function App() {
         onToggleMute={() => setMuted((m) => !m)}
         onMarkAssigned={handleMarkAssigned}
         onComplete={handleSaveProgress}
-        onClose={() => setActiveAssignment(null)}
-      />
-      <TeacherGuideModal
-        open={teacherGuideOpen}
-        onClose={() => setTeacherGuideOpen(false)}
-      />
+            onClose={() => setActiveAssignment(null)}
+          />
+        </Suspense>
+      )}
+      {teacherGuideOpen && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[1350] flex items-center justify-center bg-slate-950/50 p-4">
+              <LazyLoadingNote label="Góc giáo viên" />
+            </div>
+          }
+        >
+          <TeacherGuideModal
+            open={teacherGuideOpen}
+            onClose={() => setTeacherGuideOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
