@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/geo.test.ts src/lib/alertEngine.test.ts src/lib/weatherAndRisk.test.ts src/lib/visualTokens.test.ts src/data/greenmapData.test.ts"
+    "test": "tsx --test src/lib/geo.test.ts src/lib/alertEngine.test.ts src/lib/weatherAndRisk.test.ts src/lib/visualTokens.test.ts src/lib/copyAndBudget.test.ts src/lib/forbiddenCopy.test.ts src/data/greenmapData.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

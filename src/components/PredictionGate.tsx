@@ -23,11 +23,11 @@ interface PredictionGateProps {
 const CHOICE_META: Record<PredictionChoice, { label: string; hint: string }> = {
   family_card: {
     label: 'Có thẻ gia đình (mô phỏng)',
-    hint: 'Khi vào 1–2 km hướng tới và đủ opt-in hai phía',
+    hint: 'Khi vào 1–2 km hướng tới và đủ đồng ý hai phía',
   },
   no_card: {
     label: 'Không sinh thẻ gia đình',
-    hint: 'Khi đi ngang/ra xa hoặc thiếu opt-in',
+    hint: 'Khi đi ngang/ra xa hoặc thiếu đồng ý hai phía',
   },
   gray_unknown: {
     label: 'Chưa đủ dữ liệu (màu xám)',
@@ -57,9 +57,9 @@ export function evaluatePrediction(
     actual === 'gray_unknown'
       ? `Bộ luật trả về màu xám trung thực (chưa đủ dữ liệu tin cậy), không tự đoán an toàn và không sinh thẻ thường.`
       : actual === 'family_card'
-        ? `Mức hiện tại: ${LEVEL_COPY[alert.level].shortLabel} (góc lệch ${angleText}, xác nhận ${streak}/3 mẫu). Cả hai phía đã bật opt-in nên sinh ${familyEventsCount} thẻ mô phỏng (chưa gửi thật).`
+        ? `Mức hiện tại: ${LEVEL_COPY[alert.level].shortLabel} (góc lệch ${angleText}, xác nhận ${streak}/3 mẫu). Cả hai phía đã đồng ý nên sinh ${familyEventsCount} thẻ mô phỏng (chưa gửi thật).`
         : !bothOptIn && LEVEL_RANK[alert.level] >= LEVEL_RANK.WARN
-          ? `Mức hiện tại: ${LEVEL_COPY[alert.level].shortLabel} nhưng thiếu opt-in hai phía nên hệ thống chặn sinh thẻ gia đình.`
+          ? `Mức hiện tại: ${LEVEL_COPY[alert.level].shortLabel} nhưng thiếu đồng ý hai phía nên hệ thống chặn sinh thẻ gia đình.`
           : `Mức hiện tại: ${LEVEL_COPY[alert.level].shortLabel} (góc lệch ${angleText}, mẫu ${streak}/3) nên chưa đủ điều kiện sinh thẻ gia đình.`;
 
   return { matched, actualLabel, explanation };

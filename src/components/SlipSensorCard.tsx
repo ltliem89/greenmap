@@ -1,9 +1,11 @@
-import { Activity, AlertTriangle, Compass, Smartphone, Zap } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, AlertTriangle, ChevronDown, ChevronUp, Compass, Smartphone, Zap } from 'lucide-react';
 import type { SensorReading, SlipRiskAssessment } from '../types';
 
 interface SlipSensorCardProps {
   sensor: SensorReading;
   slipRisk: SlipRiskAssessment;
+  isUrgentAlert?: boolean;
   onRequestSensor: () => void;
   onToggleMotionOptIn: (checked: boolean) => void;
   onChangeSimulatedSlope: (deg: number) => void;
@@ -13,11 +15,36 @@ interface SlipSensorCardProps {
 export function SlipSensorCard({
   sensor,
   slipRisk,
+  isUrgentAlert = false,
   onRequestSensor,
   onToggleMotionOptIn,
   onChangeSimulatedSlope,
   onTriggerShake,
 }: SlipSensorCardProps) {
+  const [expandedWhileUrgent, setExpandedWhileUrgent] = useState(false);
+
+  if (isUrgentAlert && !expandedWhileUrgent) {
+    return (
+      <section
+        aria-label="Cảm biến và trơn trượt"
+        className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900"
+      >
+        <span className="font-bold">
+          Trơn trượt: {slipRisk.label} ({slipRisk.score}/100)
+        </span>
+        <button
+          type="button"
+          onClick={() => setExpandedWhileUrgent(true)}
+          aria-expanded={false}
+          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2.5 font-semibold text-slate-700"
+        >
+          <span>Cảm biến</span>
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
+
   const toneClass =
     slipRisk.level === 'CRITICAL'
       ? 'bg-[#fee2e2] border-[#b91c1c] text-[#7f1d1d]'
@@ -55,13 +82,25 @@ export function SlipSensorCard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onRequestSensor}
-          className="min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#0f766e] bg-white px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
-        >
-          {realSensorActive ? 'Bật lại' : 'Bật cảm biến hướng'}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onRequestSensor}
+            className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg border border-[#0f766e] bg-white px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
+          >
+            {realSensorActive ? 'Bật lại' : 'Bật cảm biến hướng'}
+          </button>
+          {isUrgentAlert && (
+            <button
+              type="button"
+              onClick={() => setExpandedWhileUrgent(false)}
+              aria-label="Thu gọn cảm biến"
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700"
+            >
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Illustrative slip risk readout (neutral LOW state, never affirmative green) */}
@@ -101,7 +140,7 @@ export function SlipSensorCard({
         {sensor.compass.source !== 'none' ? (
           <p className="mt-1 text-[11px] text-slate-600">
             Nguồn: {sensor.compass.source === 'ios-webkit' ? 'iOS WebKit' : 'Android tuyệt đối'}
-            {sensor.compass.accuracyDeg !== null && ` · Sai số ±${sensor.compass.accuracyDeg}°`}
+            {sensor.compass.accuracyDeg !== null && ` · Lệch ±${sensor.compass.accuracyDeg}°`}
             {compassPoor && ' — tín hiệu yếu, hãy xoay máy hình số 8 để hiệu chuẩn.'}
           </p>
         ) : (

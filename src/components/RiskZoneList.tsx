@@ -1,5 +1,7 @@
 import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { formatIsoDateVi, isZoneActive, RISK_TYPE_LABEL } from '../data/greenmapData';
+import { IMAGE_MANIFEST_BY_ID } from '../data/imageManifest';
+import { SceneIllustration } from './SituationArt';
 import type { Province, RiskZone } from '../types';
 
 interface RiskZoneListProps {
@@ -8,24 +10,16 @@ interface RiskZoneListProps {
   invalidOrExpired: RiskZone[];
 }
 
-const PROVINCE_SCENE_ART: Record<string, { src: string; alt: string }> = {
-  'lang-son': {
-    src: '/src/assets/images/scene_lang_son_landslide_1797991026170.jpg',
-    alt: 'Minh họa sườn dốc vùng núi Lạng Sơn khi trời mưa',
-  },
-  'an-giang': {
-    src: '/src/assets/images/scene_an_giang_riverbank_1797991029260.jpg',
-    alt: 'Minh họa bờ sông phù sa vùng An Giang khi nước dâng',
-  },
-  'can-tho': {
-    src: '/src/assets/images/scene_can_tho_hightide_1797991026801.jpg',
-    alt: 'Minh họa đường ngập triều cục bộ tại Cần Thơ',
-  },
+const PROVINCE_SCENE_ID: Record<string, string> = {
+  'lang-son': 'scene-prov-ls',
+  'an-giang': 'scene-prov-ag',
+  'can-tho': 'scene-prov-ct',
 };
 
 export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZoneListProps) {
   const all = [...validActive, ...invalidOrExpired];
-  const sceneArt = PROVINCE_SCENE_ART[province.id];
+  const sceneId = PROVINCE_SCENE_ID[province.id];
+  const sceneMeta = sceneId ? IMAGE_MANIFEST_BY_ID[sceneId] : undefined;
 
   return (
     <section
@@ -41,16 +35,13 @@ export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZo
         </span>
       </div>
 
-      {sceneArt && (
+      {sceneId && sceneMeta && (
         <figure className="mb-3.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-          <img
-            src={sceneArt.src}
-            alt={sceneArt.alt}
-            referrerPolicy="no-referrer"
-            className="h-36 w-full object-cover sm:h-44"
-          />
-          <figcaption className="px-3 py-1.5 text-[11px] font-medium text-slate-700">
-            Ảnh minh họa học tập — <strong>không phải</strong> hiện trường, công trình hay sự kiện thật tại {province.name}.
+          <div className="aspect-[16/9] max-h-44 w-full bg-slate-100">
+            <SceneIllustration artId={sceneId} alt={sceneMeta.alt} className="h-full w-full" />
+          </div>
+          <figcaption className="border-t border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-700">
+            {sceneMeta.caption}
           </figcaption>
         </figure>
       )}

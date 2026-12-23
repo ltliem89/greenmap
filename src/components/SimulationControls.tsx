@@ -281,10 +281,10 @@ export function SimulationControls({
             </div>
           </div>
 
-          {/* Simulated GPS accuracy (to demonstrate degraded & gray fail-closed) */}
+          {/* Simulated GPS accuracy (to demonstrate degraded & gray unknown state) */}
           <div>
             <p className="text-xs font-semibold text-slate-700 mb-1.5">
-              Sai số GPS giả lập (thử suy giảm & xám fail-closed)
+              GPS lệch giả lập (thử yếu &amp; thiếu dữ liệu)
             </p>
             <div className="grid grid-cols-3 gap-2">
               {ACCURACY_OPTIONS.map((opt) => (

@@ -19,7 +19,9 @@ import {
   norm360,
 } from './geo';
 
-export const ALERT_BANNER = 'MÔ PHỎNG HỌC TẬP — KHÔNG PHẢI CẢNH BÁO THẬT';
+import { COMPACT_BANNER_TEXT, LEVEL_CHIP_COPY } from './copyAndBudget';
+
+export const ALERT_BANNER = COMPACT_BANNER_TEXT;
 
 /**
  * Ngưỡng duy nhất — ĐỀ XUẤT THỬ NGHIỆM, CHƯA ĐO.
@@ -72,53 +74,46 @@ const BY_RANK: AlertLevel[] = ['OFF', 'MONITOR', 'CAUTION_CLOSE', 'WARN', 'STRON
 
 export const LEVEL_COPY: Record<AlertLevel, { shortLabel: string; icon: string; title: string; nextAction: string }> = {
   OFF: {
-    shortLabel: 'Tắt',
+    shortLabel: LEVEL_CHIP_COPY.OFF.chip,
     icon: '○',
-    title: 'Chưa bật phiên theo dõi mô phỏng',
-    nextAction:
-      'Chọn “Chạy mô phỏng” hoặc “Bật phiên theo dõi mô phỏng (GPS)” để thử. Sau đó: quan sát vòng khoảng cách trên bản đồ.',
+    title: 'Chưa bật mô phỏng',
+    nextAction: LEVEL_CHIP_COPY.OFF.primaryAction,
   },
   MONITOR: {
-    shortLabel: 'Theo dõi',
+    shortLabel: LEVEL_CHIP_COPY.MONITOR.chip,
     icon: '◐',
-    title: 'Theo dõi — em chưa đi về phía vùng mô phỏng',
-    nextAction:
-      'Quan sát bản tin chính thức từ nhà trường hoặc địa phương. Sau đó: kiểm tra lại khi em đổi hướng đi (không có nghĩa là an toàn).',
+    title: 'Chưa đi về phía vùng mô phỏng',
+    nextAction: `${LEVEL_CHIP_COPY.MONITOR.primaryAction} — chưa phải kết luận an toàn.`,
   },
   CAUTION_CLOSE: {
-    shortLabel: 'Chú ý gần',
+    shortLabel: LEVEL_CHIP_COPY.CAUTION_CLOSE.chip,
     icon: '◒',
-    title: 'Chú ý gần — em ở gần nhưng chưa rõ hướng tới',
-    nextAction:
-      'Giữ khoảng cách, không đi gần vùng mô phỏng hơn. Sau đó: nhìn lại hướng di chuyển và hỏi người lớn nếu trời mưa.',
+    title: 'Ở gần, chưa rõ hướng đi',
+    nextAction: `${LEVEL_CHIP_COPY.CAUTION_CLOSE.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.CAUTION_CLOSE.afterAction}.`,
   },
   WARN: {
-    shortLabel: 'Cảnh báo',
+    shortLabel: LEVEL_CHIP_COPY.WARN.chip,
     icon: '◆',
-    title: 'Cảnh báo — cách 1–2 km và đang hướng tới vùng mô phỏng',
-    nextAction:
-      'Rẽ khỏi hướng đi về phía vùng mô phỏng ngay bây giờ. Sau đó: gọi báo người thân hoặc giáo viên và theo dõi bản tin chính thức.',
+    title: '1–2 km, đang hướng tới vùng',
+    nextAction: `${LEVEL_CHIP_COPY.WARN.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.WARN.afterAction}.`,
   },
   STRONG: {
-    shortLabel: 'Cảnh báo mạnh',
+    shortLabel: LEVEL_CHIP_COPY.STRONG.chip,
     icon: '▲',
-    title: 'Cảnh báo mạnh — cách 500 m–1 km và đang tiến gần',
-    nextAction:
-      'Dừng lại ngay và quay ngược ra xa vùng mô phỏng. Sau đó: báo người thân hoặc giáo viên biết em đang ở đâu.',
+    title: '500 m–1 km, đang tiến gần',
+    nextAction: `${LEVEL_CHIP_COPY.STRONG.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.STRONG.afterAction}.`,
   },
   DANGER_STOP: {
-    shortLabel: 'Dừng lại',
+    shortLabel: LEVEL_CHIP_COPY.DANGER_STOP.chip,
     icon: '■',
-    title: 'Dừng lại — em đã rất gần hoặc ở trong vùng mô phỏng',
-    nextAction:
-      'Dừng bước ngay, không đi tiếp vào vùng mô phỏng. Sau đó: lùi ra điểm tập kết minh họa gần nhất ngoài vùng và gọi người lớn ngay.',
+    title: 'Rất gần hoặc trong vùng',
+    nextAction: `${LEVEL_CHIP_COPY.DANGER_STOP.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.DANGER_STOP.afterAction}.`,
   },
   UNKNOWN_GRAY: {
-    shortLabel: 'Chưa đủ dữ liệu',
+    shortLabel: LEVEL_CHIP_COPY.UNKNOWN_GRAY.chip,
     icon: '?',
-    title: 'Chưa đủ dữ liệu mới',
-    nextAction:
-      'Đứng yên nơi khô ráo, không đi gần vùng mô phỏng hơn. Sau đó: kiểm tra tín hiệu GPS và hỏi giáo viên hoặc bản tin chính thức (chưa rõ không có nghĩa là an toàn).',
+    title: 'Thiếu dữ liệu — chưa rõ không có nghĩa là an toàn',
+    nextAction: `${LEVEL_CHIP_COPY.UNKNOWN_GRAY.primaryAction}. Sau đó: ${LEVEL_CHIP_COPY.UNKNOWN_GRAY.afterAction}.`,
   },
 };
 
@@ -578,7 +573,7 @@ export class AlertEngine {
     const copy = LEVEL_COPY[level];
     const nextAction =
       away && LEVEL_RANK[level] >= LEVEL_RANK.WARN
-        ? 'Tiếp tục đi ra xa vùng mô phỏng theo đường an toàn đã biết, rồi liên hệ người thân/giáo viên.'
+        ? 'Tiếp tục đi ra xa vùng mô phỏng theo đường đã biết, xa vùng, rồi báo người lớn.'
         : copy.nextAction;
 
     return {

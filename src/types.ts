@@ -253,6 +253,7 @@ export interface VisualChoiceOption {
   label: string;
   costTag: string;
   artKind: ChoiceArtKind;
+  artId?: string;
   imageUrl?: string;
 }
 
@@ -262,7 +263,9 @@ export interface AssignmentQuestion {
   id: string;
   conceptTag: ConceptTag;
   conceptLabel: string;
+  clueChips?: string[];
   prompt: string;
+  sceneArtId?: string;
   sceneImageUrl: string;
   sceneAlt: string;
   sceneBadge: string;
@@ -271,6 +274,8 @@ export interface AssignmentQuestion {
   whyPrompt: string;
   whyOptions: string[];
   correctWhyIndex: number;
+  whyExplain?: string;
+  doNow?: string;
   explanation: string;
   wrongCostNotes: string[];
   relatedLandmarkId?: string;

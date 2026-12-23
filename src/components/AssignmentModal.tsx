@@ -26,6 +26,9 @@ import { buildShuffledOrder, findNearestSafeLandmarks, scoreAssignment } from '.
 import { formatDistanceVi } from '../lib/geo';
 import { playGameSound } from '../lib/audioAlert';
 import { ScenarioChoiceArt } from './ScenarioChoiceArt';
+import { SceneIllustration } from './SituationArt';
+import { IMAGE_MANIFEST_BY_ID } from '../data/imageManifest';
+import { LANDMARK_CHIP_STANDARD, LANDMARK_NAME_STANDARD } from '../lib/copyAndBudget';
 
 interface AssignmentModalProps {
   open: boolean;
@@ -78,6 +81,15 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     setCopyStatus(null);
     setMarkToast(null);
   }, [open, assignment?.id, seed]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   useEffect(() => {
     setSceneImgError(false);
@@ -230,12 +242,33 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     >
       <div className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Top Game HUD */}
-        <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-900 px-3.5 py-2.5 text-white sm:px-5">
-          <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium uppercase tracking-wider text-amber-300">
-              Mô phỏng học tập · {assignment.badgeTitle}
-            </p>
-            <h2 className="truncate text-sm font-bold sm:text-base">{assignment.title}</h2>
+        <header className="flex flex-col gap-2 border-b border-slate-200 bg-slate-900 px-3.5 py-2.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex items-start justify-between gap-2 sm:block sm:min-w-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-amber-300">
+                Mô phỏng học tập · {assignment.badgeTitle}
+              </p>
+              <h2 className="text-sm font-bold leading-snug sm:truncate sm:text-base">{assignment.title}</h2>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+              >
+                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng trò chơi tình huống"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -260,7 +293,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+              className="hidden h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
             >
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -268,7 +301,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng trò chơi tình huống"
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+              className="hidden h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 sm:flex"
             >
               <X className="h-5 w-5" />
             </button>
@@ -320,31 +353,47 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
         <div className="flex-1 overflow-y-auto px-3.5 py-3 sm:px-5 sm:py-4">
           {!showSummary && currentQuestion ? (
             <div className="space-y-4">
-              {/* Scene Illustration Header */}
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-                {!sceneImgError ? (
-                  <img
-                    src={currentQuestion.sceneImageUrl}
-                    alt={currentQuestion.sceneAlt}
-                    referrerPolicy="no-referrer"
-                    onError={() => setSceneImgError(true)}
-                    className="aspect-[16/9] max-h-56 w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-[16/9] max-h-48 w-full items-center justify-center bg-slate-800 p-6 text-center text-sm text-slate-200">
-                    {currentQuestion.sceneAlt}
-                  </div>
-                )}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent px-4 pb-3 pt-10 text-white">
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                    <span className="rounded bg-amber-400 px-1.5 py-0.5 text-slate-950">
-                      {currentQuestion.sceneBadge}
-                    </span>
-                    <span className="text-slate-200">{currentQuestion.conceptLabel}</span>
-                  </div>
-                  <p className="text-sm font-semibold leading-snug sm:text-base">{currentQuestion.prompt}</p>
-                </div>
-              </div>
+              {/* Scene Illustration Header (flat vector + manifest caption/alt) */}
+              {(() => {
+                const artId = currentQuestion.sceneArtId ?? 'scene-prov-ls';
+                const meta = IMAGE_MANIFEST_BY_ID[artId];
+                const altText = meta?.alt ?? currentQuestion.sceneAlt;
+                const captionText = meta?.caption ?? 'Minh họa học tập — không phải hiện trường thật.';
+                return (
+                  <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                    <div className="relative aspect-[16/9] max-h-48 w-full bg-slate-100">
+                      {!sceneImgError ? (
+                        <SceneIllustration artId={artId} alt={altText} className="h-full w-full" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs text-slate-600">
+                          {altText}
+                        </div>
+                      )}
+                      <span className="absolute left-2.5 top-2.5 rounded bg-slate-900/85 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                        {currentQuestion.sceneBadge}
+                      </span>
+                    </div>
+                    <figcaption className="border-t border-slate-200 px-3 py-1.5 text-[11px] text-slate-600">
+                      {captionText}
+                    </figcaption>
+                    <div className="border-t border-slate-200 bg-white px-3.5 py-2.5">
+                      {currentQuestion.clueChips && currentQuestion.clueChips.length > 0 && (
+                        <div className="mb-1.5 flex flex-wrap gap-1.5" aria-label="Dấu hiệu tình huống">
+                          {currentQuestion.clueChips.map((chip) => (
+                            <span
+                              key={chip}
+                              className="inline-flex items-center rounded-md border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-900"
+                            >
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-sm font-bold text-slate-900 sm:text-base">{currentQuestion.prompt}</p>
+                    </div>
+                  </figure>
+                );
+              })()}
 
               {/* Step A: Picture Choice Cards */}
               <section>
@@ -401,7 +450,9 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                         </div>
                         <div className="mt-2 px-1 pb-0.5">
                           <p className="text-sm font-bold leading-snug text-slate-900">{opt.label}</p>
-                          <p className="mt-0.5 text-[11px] font-medium text-slate-600">{opt.costTag}</p>
+                          {stageChecked && opt.costTag && (
+                            <p className="mt-0.5 text-[11px] font-medium text-slate-600">{opt.costTag}</p>
+                          )}
                         </div>
                       </button>
                     );
@@ -458,16 +509,26 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold">
                       {isActionCorrect && isWhyCorrect
-                        ? 'Chuẩn xác cả hành động lẫn lý do! (+100 điểm)'
+                        ? 'Đúng cả hai (+100 điểm)'
                         : isActionCorrect
-                        ? 'Đúng hành động nhưng lý do chưa trúng! (+50 điểm)'
-                        : 'Cẩn thận — lựa chọn này có rủi ro lớn! (0 điểm)'}
+                        ? 'Đúng hành động (+50 điểm)'
+                        : 'Cần xem lại (0 điểm)'}
                     </span>
                   </div>
-                  <p className="text-xs leading-relaxed sm:text-sm">{currentQuestion.explanation}</p>
+                  {(currentQuestion.whyExplain || currentQuestion.doNow) && (
+                    <div className="mb-1.5 space-y-0.5 text-xs sm:text-sm">
+                      {currentQuestion.whyExplain && (
+                        <p><strong>Vì sao:</strong> {currentQuestion.whyExplain}</p>
+                      )}
+                      {currentQuestion.doNow && (
+                        <p><strong>Làm ngay:</strong> {currentQuestion.doNow}</p>
+                      )}
+                    </div>
+                  )}
+                  <p className="text-xs leading-relaxed text-slate-700">{currentQuestion.explanation}</p>
                   {!isActionCorrect && stageAction !== null && currentQuestion.wrongCostNotes[stageAction] && (
-                    <p className="mt-1.5 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-medium text-rose-900">
-                      Cái giá nếu chọn nhầm: {currentQuestion.wrongCostNotes[stageAction]}
+                    <p className="mt-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-medium text-rose-900">
+                      Nếu chọn nhầm: {currentQuestion.wrongCostNotes[stageAction]}
                     </p>
                   )}
                 </div>
@@ -537,24 +598,29 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
-                      Điểm dự phòng MINH HỌA — chưa kiểm chứng
+                      {LANDMARK_NAME_STANDARD} · {LANDMARK_CHIP_STANDARD}
                     </h3>
                     <p className="text-[11px] text-slate-600">
-                      Hỏi thầy cô/chính quyền địa phương điểm trú thật trước khi áp dụng.
+                      Hỏi thầy cô và chính quyền vị trí tập trung thật trước khi áp dụng.
                     </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {rankedLandmarks.map(({ landmark, distanceM, compassText }) => (
                     <div key={landmark.id} className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs">
-                      <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                        <span className="truncate">{landmark.name}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-slate-800">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                          <span>{LANDMARK_NAME_STANDARD}</span>
+                        </span>
+                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {LANDMARK_CHIP_STANDARD}
+                        </span>
                       </div>
                       <p className="mt-1 text-[11px] leading-snug text-slate-600">{landmark.roleNote}</p>
                       {distanceM !== null && (
                         <p className="mt-1.5 text-[11px] font-medium tabular-nums text-slate-700">
-                          Từ điểm mô phỏng: cách ~{formatDistanceVi(distanceM)} hướng {compassText} (minh họa)
+                          Từ điểm mô phỏng: cách ~{formatDistanceVi(distanceM)} hướng {compassText}
                         </p>
                       )}
                     </div>

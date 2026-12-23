@@ -41,10 +41,10 @@ export function SafeLandmarksLayer({ map, landmarks, nearbyRainPoints, rainLevel
 
       const marker = L.marker(lm.coords, { icon }).addTo(group);
       marker.bindPopup(
-        `<div style="font-family:Be Vietnam Pro,sans-serif;max-width:230px;line-height:1.45;">
-          <strong style="color:#334155;">${lm.name}</strong><br/>
-          <span style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">${TYPE_LABEL[lm.type]}</span>
-          <p style="margin:6px 0 0;font-size:12px;color:#1e293b;">${lm.roleNote}</p>
+        `<div style="font-family:Be Vietnam Pro,sans-serif;max-width:210px;line-height:1.4;">
+          <strong style="color:#0f172a;font-size:13px;">Điểm tập kết minh họa</strong>
+          <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#e2e8f0;color:#334155;font-size:10px;font-weight:700;">Chưa kiểm chứng</span>
+          <p style="margin:5px 0 0;font-size:12px;color:#334155;">Hỏi thầy cô, chính quyền nơi tập trung thật (${TYPE_LABEL[lm.type].replace(' (MINH HỌA)', '')}).</p>
         </div>`
       );
     }

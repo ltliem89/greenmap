@@ -10,26 +10,28 @@ import {
   ShieldAlert,
   Volume2,
 } from 'lucide-react';
-import { LEVEL_COPY } from '../lib/alertEngine';
-import { formatDistanceVi, formatEtaVi, formatSpeedVi } from '../lib/geo';
+import { LEVEL_COPY, LEVEL_RANK } from '../lib/alertEngine';
+import {
+  DANGER_INSIDE_PRIMARY_ACTION,
+  DIRECTION_CHIPS,
+  FAMILY_CHIPS,
+  getDistanceBandChip,
+  LEVEL_CHIP_COPY,
+  SENSOR_CHIPS,
+  SOURCE_CHIPS,
+} from '../lib/copyAndBudget';
+import { formatEtaVi, formatSpeedVi } from '../lib/geo';
 import { VISUAL_TOKENS } from '../lib/visualTokens';
-import type { AlertLevel, AlertResult, DirectionStatus, PositionMode } from '../types';
+import type { AlertLevel, AlertResult, PositionMode } from '../types';
+import { SituationStrip } from './SituationStrip';
 
 interface AlertPanelProps {
   alert: AlertResult;
   positionMode: PositionMode;
 }
 
-const DIRECTION_LABEL: Record<DirectionStatus, { arrow: string; text: string }> = {
-  toward: { arrow: '↑', text: 'Đang hướng tới vùng' },
-  away: { arrow: '↓', text: 'Đang đi xa vùng' },
-  lateral: { arrow: '→', text: 'Đi ngang / rẽ hướng' },
-  stationary: { arrow: '•', text: 'Đứng yên (chưa rõ hướng)' },
-  unknown: { arrow: '?', text: 'Chưa rõ hướng' },
-};
-
 function LevelIcon({ level }: { level: AlertLevel }) {
-  const cls = 'h-6 w-6 shrink-0';
+  const cls = 'h-5 w-5 shrink-0';
   switch (level) {
     case 'DANGER_STOP':
       return <AlertOctagon className={cls} aria-hidden="true" />;
@@ -49,29 +51,43 @@ function LevelIcon({ level }: { level: AlertLevel }) {
 }
 
 export function buildReasonStrip(alert: AlertResult): string {
-  if (alert.level === 'OFF') return 'Chưa bật vị trí — bấm Mô phỏng hoặc Bật GPS để xem lý do.';
-  if (alert.level === 'UNKNOWN_GRAY') return 'Tín hiệu yếu/cũ → giữ màu xám trung thực, không tự hạ.';
+  if (alert.level === 'OFF') return 'Chưa bật vị trí';
+  if (alert.level === 'UNKNOWN_GRAY') return 'Mất hoặc yếu tín hiệu GPS';
   const streak = Math.min(alert.towardStreak, 3);
   const dots = '●'.repeat(streak) + '○'.repeat(Math.max(0, 3 - streak));
   const parts: string[] = [];
   if (alert.angleDiffDeg !== null) parts.push(`Góc ${Math.round(alert.angleDiffDeg)}°`);
-  if (alert.vCloseMps !== null) parts.push(`V tiếp cận ${alert.vCloseMps.toFixed(1).replace('.', ',')} m/s`);
   parts.push(`Mẫu ${dots}`);
-  if (alert.pendingDowngrade) parts.push('đang giữ đệm chống nhấp nháy');
+  if (alert.pendingDowngrade) parts.push('đang giữ mức');
   return parts.join(' · ');
 }
 
 export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
   const [speaking, setSpeaking] = useState(false);
+  const [selectedChipInfo, setSelectedChipInfo] = useState<string | null>(null);
   const token = VISUAL_TOKENS[alert.level];
+  const levelChip = LEVEL_CHIP_COPY[alert.level];
   const meta = LEVEL_COPY[alert.level];
-  const dirInfo = DIRECTION_LABEL[alert.directionStatus];
-  const sourceBadge =
+  const dirChip = DIRECTION_CHIPS[alert.directionStatus];
+  const distChip = getDistanceBandChip(alert.distanceM, alert.inside);
+
+  const primaryAction =
+    alert.level === 'DANGER_STOP' && alert.inside
+      ? DANGER_INSIDE_PRIMARY_ACTION
+      : alert.directionStatus === 'away' && LEVEL_RANK[alert.level] >= LEVEL_RANK.WARN
+        ? 'Tiếp tục đi ra xa'
+        : levelChip.primaryAction;
+
+  const afterAction = levelChip.afterAction;
+
+  const sensorChip =
     positionMode === 'simulation'
-      ? '◆ VỊ TRÍ MÔ PHỎNG'
+      ? SENSOR_CHIPS.sim
       : positionMode === 'gps'
-        ? '◎ GPS TRÊN MÁY NÀY'
-        : '○ CHƯA BẬT VỊ TRÍ';
+        ? alert.level === 'UNKNOWN_GRAY'
+          ? SENSOR_CHIPS.gpsLost
+          : SENSOR_CHIPS.gpsOk
+        : SENSOR_CHIPS.gpsOff;
 
   const timestampLabel = alert.dataTimestampMs
     ? new Date(alert.dataTimestampMs).toLocaleTimeString('vi-VN', {
@@ -82,23 +98,22 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
     : '—';
 
   const fixAgeSec = alert.fixAgeMs !== null ? Math.max(0, Math.round(alert.fixAgeMs / 1000)) : null;
-  const distanceText = formatDistanceVi(alert.distanceM, alert.inside);
-  const accuracyText =
-    alert.accuracyM !== null ? `±${Math.round(alert.accuracyM)} m` : 'chưa có';
-  const qualityText =
+  const accuracyText = alert.accuracyM !== null ? `±${Math.round(alert.accuracyM)}m` : 'chưa có';
+  const signalText =
     alert.level === 'OFF'
       ? 'chưa bật'
       : alert.quality === 'good'
-        ? 'tốt'
+        ? 'tín hiệu mới'
         : alert.quality === 'degraded'
-          ? 'suy giảm'
-          : 'không đủ tin cậy';
+          ? 'tín hiệu yếu'
+          : 'tín hiệu cũ/mất';
 
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const handleSpeakAction = () => {
     if (!canSpeak) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(`${meta.shortLabel}. ${alert.nextAction}`);
+    const text = afterAction ? `${levelChip.chip}. ${primaryAction}. Sau đó: ${afterAction}.` : `${levelChip.chip}. ${primaryAction}.`;
+    const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'vi-VN';
     utter.rate = 0.96;
     utter.onstart = () => setSpeaking(true);
@@ -107,9 +122,16 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
     window.speechSynthesis.speak(utter);
   };
 
+  const toggleChipInfo = (text: string) => {
+    setSelectedChipInfo((cur) => (cur === text ? null : text));
+  };
+
+  const chipBtnClass =
+    'inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-current/25 bg-white/85 px-2 py-1 text-xs font-bold leading-none text-slate-900 hover:bg-white';
+
   return (
     <section
-      aria-label="Panel mức cảnh báo và lý do tính toán"
+      aria-label="Panel mức cảnh báo và hành động"
       data-testid="alert-panel"
       data-alert-level={alert.level}
       style={{
@@ -119,144 +141,184 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
         borderWidth: `${token.borderWidthPx}px`,
         color: token.textHex,
       }}
-      className={`rounded-xl p-4 transition-colors sm:p-5 ${token.hatchClass}`}
+      className={`rounded-xl p-3.5 transition-colors sm:p-4 ${token.hatchClass}`}
     >
       <div aria-live="polite" className="sr-only">
-        Mức cảnh báo hiện tại: {meta.shortLabel}. {alert.nextAction}
+        {levelChip.chip}. {primaryAction}. {afterAction ? `Sau đó: ${afterAction}.` : ''}
       </div>
 
-      {/* Top row */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl"
-          style={{ color: token.textHex }}
+      {/* Row 1: Fixed 3 chips [Mức] [Khoảng cách] [Hướng] */}
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Mức, khoảng cách và hướng">
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(levelChip.fullExplain)}
+          aria-label={levelChip.fullExplain}
+          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-current/35 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-900"
         >
           <LevelIcon level={alert.level} />
-          <span>
-            {token.glyph} {meta.shortLabel.toUpperCase()}
-          </span>
-        </div>
-        <span className="whitespace-nowrap text-xs font-semibold">
-          {sourceBadge}
-        </span>
+          <span>{levelChip.chip}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(distChip.explain)}
+          aria-label={distChip.explain}
+          className={chipBtnClass}
+        >
+          <span className="tabular-nums">{distChip.chip}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(dirChip.explain)}
+          aria-label={dirChip.explain}
+          className={chipBtnClass}
+        >
+          <span>{dirChip.label}</span>
+        </button>
       </div>
 
-      <p className="mb-2 text-sm font-medium leading-snug sm:text-base">
-        {alert.title}
-        {alert.level === 'UNKNOWN_GRAY' && alert.retainedLevel !== 'MONITOR' && alert.retainedLevel !== 'OFF' && (
-          <span className="mt-0.5 block text-xs font-semibold">
-            Mức gần nhất đang giữ: {LEVEL_COPY[alert.retainedLevel].shortLabel} (giữ nguyên việc cần làm phía dưới).
-          </span>
-        )}
-      </p>
-
-      {/* 1-Line Reason Strip (LỆNH 12) */}
-      <p
-        data-testid="alert-reason-strip"
-        className="mb-3 rounded-lg bg-black/5 px-2.5 py-1.5 font-mono text-[11px] font-semibold leading-snug tabular-nums"
-      >
-        Lý do: {buildReasonStrip(alert)}
-      </p>
-
-      {/* Single prominent Next Action + optional Listen button (LỆNH 23 + 28) */}
+      {/* Row 2: Single big primary action + "Sau đó:" */}
       <div
-        className="mb-3.5 rounded-lg border p-3.5"
+        className="mb-2.5 rounded-xl border p-3"
         style={{
           backgroundColor: token.actionBgHex,
           borderColor: token.strokeHex,
           color: token.actionTextHex,
         }}
       >
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold tracking-wide">
-            ▶ Một hành động tiếp theo
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xl font-extrabold leading-tight sm:text-2xl">
+              {primaryAction}
+            </p>
+            {afterAction && (
+              <p className="mt-1 text-xs font-bold opacity-95 sm:text-sm">
+                Sau đó: {afterAction}
+              </p>
+            )}
+            {levelChip.subNote && (
+              <p className="mt-1 text-xs font-semibold opacity-90">
+                {levelChip.subNote}
+              </p>
+            )}
+          </div>
           {canSpeak && (
             <button
               type="button"
               onClick={handleSpeakAction}
-              aria-label="Nghe đọc một hành động tiếp theo"
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+              aria-label="Nghe hành động"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 hover:bg-slate-50"
             >
-              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {speaking ? 'Đang đọc…' : 'Nghe hành động'}
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{speaking ? 'Đang đọc' : 'Nghe'}</span>
             </button>
           )}
         </div>
-        <p className="text-base font-bold leading-snug sm:text-lg">
-          {alert.nextAction}
-        </p>
+        {alert.level === 'UNKNOWN_GRAY' && alert.retainedLevel !== 'MONITOR' && alert.retainedLevel !== 'OFF' && (
+          <p className="mt-1.5 text-xs font-bold">
+            Giữ mức trước: {LEVEL_COPY[alert.retainedLevel].shortLabel}
+          </p>
+        )}
       </div>
 
-      {/* Structured readout */}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-black/10 pt-3 text-sm">
-        <div>
-          <dt className="text-xs font-medium opacity-80">Khoảng cách tới mép vùng</dt>
-          <dd className="font-mono text-base font-semibold tabular-nums">
-            {distanceText}
-            {alert.accuracyM !== null && alert.distanceM !== null && !alert.inside && (
-              <span className="ml-1 font-sans text-xs font-normal opacity-85">({accuracyText})</span>
-            )}
-          </dd>
-          {alert.zone && (
-            <dd className="truncate text-xs opacity-90" title={alert.zone.name}>
-              {alert.zone.id} · {alert.zone.name}
-            </dd>
-          )}
-        </div>
+      {/* Row 3: Fixed 3 honesty chips [Vùng mô phỏng] [Cảm biến] [Chưa gửi thật] */}
+      <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Nguồn dữ liệu, cảm biến và trạng thái gửi">
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(SOURCE_CHIPS.simZone.explain)}
+          aria-label={SOURCE_CHIPS.simZone.explain}
+          className={chipBtnClass}
+        >
+          {SOURCE_CHIPS.simZone.label}
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(sensorChip.explain)}
+          aria-label={sensorChip.explain}
+          className={chipBtnClass}
+        >
+          {sensorChip.label}
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleChipInfo(FAMILY_CHIPS.notSent.explain)}
+          aria-label={FAMILY_CHIPS.notSent.explain}
+          className={chipBtnClass}
+        >
+          {FAMILY_CHIPS.notSent.label}
+        </button>
+      </div>
 
-        <div>
-          <dt className="text-xs font-medium opacity-80">Trạng thái hướng đi</dt>
-          <dd className="text-sm font-semibold leading-snug sm:text-base">
-            <span aria-hidden="true">{dirInfo.arrow} </span>
-            {dirInfo.text}
-          </dd>
-          {alert.angleDiffDeg !== null && (
-            <dd className="font-mono text-xs tabular-nums opacity-85">
-              Lệch {Math.round(alert.angleDiffDeg)}° · xác nhận {Math.min(alert.towardStreak, 3)}/3
-            </dd>
-          )}
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium opacity-80">Tốc độ</dt>
-          <dd className="font-mono font-semibold tabular-nums">
-            {formatSpeedVi(alert.speedMps)}
-          </dd>
-          {alert.etaSec !== null && (
-            <dd className="text-xs tabular-nums opacity-85">
-              Tới mép: {formatEtaVi(alert.etaSec)}
-            </dd>
-          )}
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium opacity-80">Sai số / độ tươi</dt>
-          <dd className="font-mono font-semibold tabular-nums">
-            {accuracyText}
-            <span className="ml-1 font-sans text-xs font-normal">· {qualityText}</span>
-          </dd>
-          <dd className="font-mono text-xs tabular-nums opacity-85">
-            Mẫu lúc: {timestampLabel}
-            {fixAgeSec !== null && ` (${fixAgeSec}s trước)`}
-          </dd>
-        </div>
-      </dl>
-
-      {alert.quality === 'degraded' && (
-        <p className="mt-2.5 rounded-md border border-slate-400 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900">
-          Vị trí chưa thật chính xác ({accuracyText}) — vẫn cảnh báo học sinh, chưa sinh thẻ gia đình mức 1–2 km.
+      {/* Tap-to-explain 1 sentence inline readout */}
+      {selectedChipInfo && (
+        <p className="mb-2 rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1.5 text-xs font-medium leading-snug text-slate-900">
+          {selectedChipInfo}
         </p>
       )}
 
-      {/* Official Links Bar (LỆNH 14) */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/10 pt-2.5 text-[11px] font-semibold">
-        <span className="opacity-80">Nguồn chính thức luôn cao hơn:</span>
+      {/* 7 Core Situation Visual Cards */}
+      <div className="mb-2.5">
+        <SituationStrip
+          directionStatus={alert.directionStatus}
+          angleDiffDeg={alert.angleDiffDeg}
+          headingDeg={alert.headingDeg}
+          isGray={alert.level === 'UNKNOWN_GRAY'}
+          isStop={alert.level === 'DANGER_STOP'}
+          hasFamilyCard={alert.familyEvent !== null}
+        />
+      </div>
+
+      {/* Compact telemetry readout without raw jargon */}
+      <details className="rounded-lg border border-black/15 bg-white/60 px-2.5 py-1.5 text-xs text-slate-900">
+        <summary className="cursor-pointer font-bold select-none">
+          Xem chi tiết ({buildReasonStrip(alert)})
+        </summary>
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-black/10 pt-2">
+          <div>
+            <dt className="text-[11px] opacity-75">Mép vùng gần nhất</dt>
+            <dd className="font-mono font-semibold tabular-nums">{distChip.approx}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] opacity-75">Tốc độ</dt>
+            <dd className="font-mono font-semibold tabular-nums">{formatSpeedVi(alert.speedMps)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] opacity-75">GPS lệch</dt>
+            <dd className="font-mono font-semibold tabular-nums">
+              {accuracyText} · {signalText}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] opacity-75">Cập nhật</dt>
+            <dd className="font-mono font-semibold tabular-nums">
+              {timestampLabel}
+              {fixAgeSec !== null && ` (${fixAgeSec}s)`}
+            </dd>
+          </div>
+          {alert.etaSec !== null && (
+            <div className="col-span-2">
+              <dt className="inline text-[11px] opacity-75">Thời gian ước lượng tới mép: </dt>
+              <dd className="inline font-semibold tabular-nums">{formatEtaVi(alert.etaSec)}</dd>
+            </div>
+          )}
+        </dl>
+      </details>
+
+      {alert.quality === 'degraded' && (
+        <p className="mt-2 rounded-md border border-slate-400 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-900">
+          GPS lệch {accuracyText} — tạm chưa tạo thẻ gia đình 1–2 km.
+        </p>
+      )}
+
+      {/* Official Links Bar */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/10 pt-2 text-[11px] font-semibold">
+        <span className="opacity-80">Tin chính thức:</span>
         <a
           href="https://vndms.dmptc.gov.vn/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 underline underline-offset-2 hover:opacity-80"
+          className="inline-flex items-center gap-1 underline underline-offset-2"
         >
           VNDMS <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
@@ -264,15 +326,12 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
           href="https://nchmf.gov.vn/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 underline underline-offset-2 hover:opacity-80"
+          className="inline-flex items-center gap-1 underline underline-offset-2"
         >
-          KTTV Quốc gia <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          KTTV <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
+        <span className="opacity-75">· Ngưỡng đề xuất CHƯA ĐO</span>
       </div>
-
-      <p className="mt-2 text-[11px] leading-snug opacity-85">
-        Ngưỡng đề xuất thử nghiệm (2 km / 1 km / 500 m, đệm +150–200 m) — <strong>CHƯA ĐO</strong>. Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo.
-      </p>
     </section>
   );
 }

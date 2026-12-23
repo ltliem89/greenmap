@@ -1,4 +1,5 @@
-import { Cloud, CloudOff, CloudRain, CloudSun, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, Cloud, CloudOff, CloudRain, CloudSun, RefreshCw } from 'lucide-react';
 import { RAIN_LEVEL_COPY, formatHourMinVi } from '../lib/weatherAndRisk';
 import type { RainAlertState, RainMode } from '../types';
 
@@ -7,6 +8,7 @@ interface RainAlertBannerProps {
   rainMode: RainMode;
   rainNearMeOptIn: boolean;
   isRealGpsActive: boolean;
+  isUrgentAlert?: boolean;
   onToggleNearMeOptIn: (checked: boolean) => void;
   onChangeRainMode: (mode: RainMode) => void;
   onRefresh: () => void;
@@ -25,12 +27,47 @@ export function RainAlertBanner({
   rainMode,
   rainNearMeOptIn,
   isRealGpsActive,
+  isUrgentAlert = false,
   onToggleNearMeOptIn,
   onChangeRainMode,
   onRefresh,
 }: RainAlertBannerProps) {
+  const [expandedWhileUrgent, setExpandedWhileUrgent] = useState(false);
   const copy = RAIN_LEVEL_COPY[rainState.level];
   const isUnknown = rainState.level === 'UNKNOWN';
+
+  const compactStatus =
+    rainState.level === 'HEAVY_LOCAL_RAIN'
+      ? 'Mưa lớn tại khu vực'
+      : rainState.level === 'LOCAL_RAIN'
+        ? 'Có mưa tại khu vực'
+        : rainState.level === 'NEARBY_RAIN'
+          ? 'Có mưa lân cận'
+          : rainState.level === 'CLEAR'
+            ? 'Mô hình: chưa có mưa'
+            : 'Mưa: thiếu dữ liệu';
+
+  if (isUrgentAlert && !expandedWhileUrgent) {
+    return (
+      <section
+        aria-label="Ước tính mưa"
+        data-testid="rain-alert-banner"
+        data-rain-level={rainState.level}
+        className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs text-slate-900"
+      >
+        <span className="font-bold">{compactStatus}</span>
+        <button
+          type="button"
+          onClick={() => setExpandedWhileUrgent(true)}
+          aria-expanded={false}
+          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 font-semibold text-slate-700"
+        >
+          <span>Xem mưa</span>
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   const surfaceClass =
     isUnknown
@@ -107,16 +144,28 @@ export function RainAlertBanner({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={rainState.loading || rainMode !== 'live'}
-          aria-label="Thử tải lại ước tính mưa"
-          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/90 px-3 text-xs font-semibold hover:bg-white disabled:opacity-45"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          {isUnknown ? 'Thử lại' : 'Làm mới'}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={rainState.loading || rainMode !== 'live'}
+            aria-label="Thử tải lại ước tính mưa"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/90 px-3 text-xs font-semibold hover:bg-white disabled:opacity-45"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {isUnknown ? 'Thử lại' : 'Làm mới'}
+          </button>
+          {isUrgentAlert && (
+            <button
+              type="button"
+              onClick={() => setExpandedWhileUrgent(false)}
+              aria-label="Thu gọn ước tính mưa"
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-current/25 bg-white/90 px-2 text-xs font-semibold"
+            >
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Separate opt-in toggle for coarse snapped near-me weather (default OFF, locked on real GPS) */}

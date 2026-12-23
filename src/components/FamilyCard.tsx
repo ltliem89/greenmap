@@ -1,4 +1,5 @@
-import { Check, Eye, EyeOff, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Users } from 'lucide-react';
 import { LEVEL_COPY, LEVEL_RANK } from '../lib/alertEngine';
 import { FAMILY_CARD_STYLE } from '../lib/visualTokens';
 import type { AlertResult, FamilyEvent } from '../types';
@@ -24,8 +25,32 @@ export function FamilyCard({
   onAcknowledgeEvent,
   onClearEvents,
 }: FamilyCardProps) {
+  const [expandedWhileUrgent, setExpandedWhileUrgent] = useState(false);
   const bothOptIn = studentOptIn && familyOptIn;
   const isAtLeastWarn = LEVEL_RANK[alert.level] >= LEVEL_RANK.WARN;
+
+  if (isAtLeastWarn && !expandedWhileUrgent) {
+    return (
+      <section
+        aria-labelledby="family-section-heading"
+        data-testid="family-section"
+        className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-800"
+      >
+        <span id="family-section-heading" className="font-bold">
+          Gia đình: {events.length > 0 ? `${events.length} thẻ · Chưa gửi thật` : 'Chưa gửi thật'}
+        </span>
+        <button
+          type="button"
+          onClick={() => setExpandedWhileUrgent(true)}
+          aria-expanded={false}
+          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2.5 font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <span>Chi tiết</span>
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -33,14 +58,26 @@ export function FamilyCard({
       data-testid="family-section"
       className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 sm:p-5"
     >
-      <div>
-        <h2 id="family-section-heading" className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <Users className="h-4 w-4 shrink-0 text-[#9a3412]" aria-hidden="true" />
-          <span>Gia đình nhận sự kiện cảnh báo — mô phỏng</span>
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">
-          Chỉ tạo <strong>thẻ sự kiện mô phỏng</strong> khi vào 1–2 km đang hướng tới (hoặc leo mức mạnh/dừng) và đủ opt-in cả hai phía. Không tọa độ, không theo dõi liên tục, không nhập số điện thoại thật.
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 id="family-section-heading" className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Users className="h-4 w-4 shrink-0 text-[#9a3412]" aria-hidden="true" />
+            <span>Gia đình — Thẻ mô phỏng</span>
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            Chỉ tạo <strong>thẻ mô phỏng</strong> khi vào 1–2 km đang hướng tới và đủ <strong>đồng ý hai phía</strong>. Không tọa độ, chưa gửi thật.
+          </p>
+        </div>
+        {isAtLeastWarn && (
+          <button
+            type="button"
+            onClick={() => setExpandedWhileUrgent(false)}
+            aria-label="Thu gọn mục gia đình"
+            className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-2 text-xs font-semibold text-slate-700"
+          >
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Zero-Coordinate Envelope contrast */}
@@ -89,16 +126,16 @@ export function FamilyCard({
       </div>
 
       <p className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">
-        Trạng thái opt-in hai phía: {bothOptIn ? 'ĐÃ BẬT (mô phỏng)' : 'CHƯA ĐỦ — không tạo thẻ sự kiện'}
+        Đồng ý hai phía: {bothOptIn ? 'ĐÃ BẬT (mô phỏng)' : 'CHƯA ĐỦ — chưa tạo thẻ'}
       </p>
 
       {!bothOptIn && isAtLeastWarn && (
         <div className="rounded-lg border border-dashed border-slate-400 bg-slate-50 p-3.5 text-xs text-slate-700">
           <p className="mb-1 font-semibold text-slate-800">
-            Xem trước mờ — CHƯA tạo thẻ sự kiện nào
+            Chưa tạo thẻ sự kiện nào
           </p>
           <p className="leading-relaxed">
-            Bạn đang ở mức <strong>{LEVEL_COPY[alert.level].shortLabel}</strong> nhưng một hoặc cả hai phía chưa bật opt-in, nên hệ thống không sinh thẻ gia đình.
+            Đang ở mức <strong>{LEVEL_COPY[alert.level].shortLabel}</strong> nhưng thiếu đồng ý hai phía.
           </p>
         </div>
       )}
@@ -185,12 +222,12 @@ export function FamilyCard({
         </div>
       ) : (
         <p className="text-xs leading-relaxed text-slate-600">
-          Chưa có thẻ sự kiện nào. Khi học sinh đi vào <strong>1–2 km và hướng tới</strong> vùng mô phỏng (với opt-in đã bật), thẻ sự kiện sẽ hiện ở đây.
+          Chưa có thẻ sự kiện nào. Khi vào <strong>1–2 km và hướng tới</strong> vùng mô phỏng (đủ đồng ý hai phía), thẻ sẽ hiện ở đây.
         </p>
       )}
 
       <p className="border-t border-slate-200 pt-2 text-[11px] leading-snug text-slate-600">
-        Chống lặp đề xuất: Cảnh báo 15 phút (không nhắc định kỳ) · Mạnh 10 phút · Dừng lại 5 phút · Leo mức bỏ qua cooldown.
+        Chờ nhắc lại đề xuất: Cảnh báo 15 phút · Mạnh 10 phút · Dừng lại 5 phút · Leo mức báo ngay.
       </p>
     </section>
   );

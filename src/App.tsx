@@ -12,7 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { AlertPanel, buildReasonStrip } from './components/AlertPanel';
+import { AlertPanel } from './components/AlertPanel';
 import { AssignmentModal } from './components/AssignmentModal';
 import { FamilyCard } from './components/FamilyCard';
 import { GpsConsentModal } from './components/GpsConsentModal';
@@ -42,14 +42,22 @@ import { useDeviceSensors } from './hooks/useDeviceSensors';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useRainMonitor } from './hooks/useRainMonitor';
 import { useSimulation } from './hooks/useSimulation';
-import { LEVEL_COPY, LEVEL_RANK } from './lib/alertEngine';
+import { LEVEL_RANK } from './lib/alertEngine';
+import {
+  DANGER_INSIDE_PRIMARY_ACTION,
+  DIRECTION_CHIPS,
+  FAMILY_CHIPS,
+  getDistanceBandChip,
+  LEVEL_CHIP_COPY,
+  SENSOR_CHIPS,
+  SOURCE_CHIPS,
+} from './lib/copyAndBudget';
 import {
   isVibrationSupported,
   playWarningChime,
   stopVibration,
   triggerAlertVibration,
 } from './lib/audioAlert';
-import { formatDistanceVi } from './lib/geo';
 import { computeSlipRisk } from './lib/weatherAndRisk';
 import type {
   AssignmentProgress,
@@ -497,7 +505,24 @@ export default function App() {
       );
     });
 
-  const levelMeta = LEVEL_COPY[alert.level];
+  const isUrgentAlert = LEVEL_RANK[alert.level] >= LEVEL_RANK.WARN;
+  const levelChip = LEVEL_CHIP_COPY[alert.level];
+  const distChip = getDistanceBandChip(alert.distanceM, alert.inside);
+  const dirChip = DIRECTION_CHIPS[alert.directionStatus];
+  const primarySheetAction =
+    alert.level === 'DANGER_STOP' && alert.inside
+      ? DANGER_INSIDE_PRIMARY_ACTION
+      : alert.directionStatus === 'away' && isUrgentAlert
+        ? 'Tiếp tục đi ra xa'
+        : levelChip.primaryAction;
+  const sensorChipLabel =
+    positionMode === 'simulation'
+      ? SENSOR_CHIPS.sim.label
+      : positionMode === 'gps'
+        ? alert.level === 'UNKNOWN_GRAY'
+          ? SENSOR_CHIPS.gpsLost.label
+          : SENSOR_CHIPS.gpsOk.label
+        : SENSOR_CHIPS.gpsOff.label;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fffaf0] text-[#4a2c14]">
@@ -584,6 +609,7 @@ export default function App() {
               rainMode={rainMode}
               rainNearMeOptIn={rainNearMeOptIn}
               isRealGpsActive={isRealGpsActive}
+              isUrgentAlert={isUrgentAlert}
               onToggleNearMeOptIn={setRainNearMeOptIn}
               onChangeRainMode={setRainMode}
               onRefresh={refreshRain}
@@ -667,6 +693,7 @@ export default function App() {
                 <SlipSensorCard
                   sensor={sensors.sensor}
                   slipRisk={slipRisk}
+                  isUrgentAlert={isUrgentAlert}
                   onRequestSensor={() => void sensors.requestPermission()}
                   onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
                   onChangeSimulatedSlope={sensors.setSimulatedSlope}
@@ -808,7 +835,7 @@ export default function App() {
               </MapErrorBoundary>
             </div>
 
-            {/* 3-detent Bottom Sheet (collapsed <=25%, half 60%, full 88%) */}
+            {/* 3-detent Bottom Sheet (collapsed <=25%, half 58%, full 86%) */}
             <section
               aria-label="Bảng điều khiển và bài tập"
               data-testid="mobile-bottom-sheet"
@@ -818,47 +845,76 @@ export default function App() {
                   ? 'h-[86dvh]'
                   : sheetDetent === 'half'
                     ? 'h-[58dvh]'
-                    : 'h-[156px]'
+                    : 'bottom-sheet-collapsed'
               }`}
             >
-              {/* Handle + Collapsed summary strip */}
+              {/* Handle + locked 3-row collapsed summary (<=28 static words, all 4 items visible without scroll) */}
               <button
                 type="button"
                 onClick={cycleDetent}
                 aria-expanded={sheetDetent !== 'collapsed'}
-                aria-label="Kéo mở rộng hoặc thu gọn bảng thông tin"
-                className="flex w-full shrink-0 cursor-pointer flex-col items-center gap-1 border-b border-slate-200 px-4 pb-2 pt-2 text-left"
+                aria-label="Mở rộng hoặc thu gọn bảng thông tin"
+                className="flex w-full shrink-0 cursor-pointer flex-col items-stretch gap-1 border-b border-slate-200 px-3 pb-1.5 pt-1.5 text-left"
               >
-                <span className="h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-slate-900">
-                      {levelMeta.icon} {levelMeta.shortLabel} ·{' '}
-                      <span className="font-mono tabular-nums">
-                        {formatDistanceVi(alert.distanceM, alert.inside)}
+                <span className="mx-auto h-1 w-9 rounded-full bg-slate-300" aria-hidden="true" />
+                {sheetDetent === 'collapsed' ? (
+                  <div className="space-y-1">
+                    {/* Row 1: [Mức] [Khoảng cách] [Hướng] */}
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[11px] font-extrabold leading-tight text-white">
+                        {levelChip.chip}
                       </span>
-                    </p>
-                    <p className="truncate text-[11px] font-medium text-slate-600">
-                      {buildReasonStrip(alert)}
-                    </p>
+                      <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold leading-tight tabular-nums text-slate-900">
+                        {distChip.chip}
+                      </span>
+                      <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-slate-900">
+                        {dirChip.label}
+                      </span>
+                    </div>
+                    {/* Row 2: Big primary action + "Sau đó:" */}
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-base font-extrabold leading-tight text-slate-950">
+                        {primarySheetAction}
+                      </span>
+                      {levelChip.afterAction && (
+                        <span className="shrink-0 text-[11px] font-bold text-slate-700">
+                          Sau đó: {levelChip.afterAction}
+                        </span>
+                      )}
+                    </div>
+                    {/* Row 3: [Vùng mô phỏng] [Cảm biến] [Chưa gửi thật] */}
+                    <div className="bottom-sheet-meta-row flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-600">
+                      <span className="flex flex-wrap items-center gap-1">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{SOURCE_CHIPS.simZone.label}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{sensorChipLabel}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">{FAMILY_CHIPS.notSent.label}</span>
+                      </span>
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                    </div>
                   </div>
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
-                    {sheetDetent === 'full' ? (
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </span>
-                </div>
+                ) : (
+                  <div className="flex w-full items-center justify-between gap-2 py-0.5">
+                    <p className="truncate text-sm font-extrabold text-slate-900">
+                      {levelChip.chip} · {distChip.chip} · {dirChip.label}
+                    </p>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                      {sheetDetent === 'full' ? (
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                  </div>
+                )}
               </button>
 
-              {/* Quick actions always reachable in collapsed detent */}
+              {/* Quick actions hidden in collapsed while urgent? Wait: keep compact 2 buttons in portrait only */}
               {sheetDetent === 'collapsed' ? (
-                <div className="flex items-center gap-2 px-3 py-2.5">
+                <div className="bottom-sheet-quick-actions flex items-center gap-2 px-3 py-1.5">
                   <button
                     type="button"
                     onClick={handleStartSim}
-                    className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-900 px-3 text-xs font-bold text-white"
+                    className="min-h-[38px] flex-1 cursor-pointer rounded-lg bg-slate-900 px-2.5 text-xs font-bold text-white"
                   >
                     Mô phỏng
                   </button>
@@ -867,10 +923,10 @@ export default function App() {
                       type="button"
                       onClick={() => setActiveAssignment(provinceAssignments[0])}
                       style={{ backgroundColor: accent }}
-                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-white"
+                      className="inline-flex min-h-[38px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-bold text-white"
                     >
-                      <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-                      Chơi tình huống
+                      <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Tình huống</span>
                     </button>
                   )}
                 </div>
@@ -890,6 +946,7 @@ export default function App() {
                     rainMode={rainMode}
                     rainNearMeOptIn={rainNearMeOptIn}
                     isRealGpsActive={isRealGpsActive}
+                    isUrgentAlert={isUrgentAlert}
                     onToggleNearMeOptIn={setRainNearMeOptIn}
                     onChangeRainMode={setRainMode}
                     onRefresh={refreshRain}
@@ -900,6 +957,7 @@ export default function App() {
                   <SlipSensorCard
                     sensor={sensors.sensor}
                     slipRisk={slipRisk}
+                    isUrgentAlert={isUrgentAlert}
                     onRequestSensor={() => void sensors.requestPermission()}
                     onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
                     onChangeSimulatedSlope={sensors.setSimulatedSlope}

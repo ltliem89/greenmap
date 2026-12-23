@@ -215,8 +215,8 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
         </div>
       )}
 
-      {/* Map view controls (44px touch targets) */}
-      <div className="absolute right-3 top-3 z-[800] flex flex-col gap-1.5">
+      {/* Map view controls (44px touch targets; offset below floating mobile header) */}
+      <div className="absolute right-3 top-[66px] z-[800] flex flex-col gap-1.5 lg:top-3">
         <button
           type="button"
           onClick={handleFitProvince}
@@ -239,19 +239,22 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
         )}
       </div>
 
-      {/* Compact legend visible on both mobile and desktop (sits cleanly above OSM attribution below 1024px) */}
-      <div className="pointer-events-none absolute bottom-[204px] left-2 z-[750] flex max-w-[215px] flex-col gap-1 rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1.5 text-[11px] leading-tight text-slate-800 shadow-sm lg:bottom-2 lg:max-w-none lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-1">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-dashed border-[#991b1b] bg-[#dc2626]/25" aria-hidden="true" />
-          Vùng mô phỏng (500m/1km/2km)
+      {/* Compact legend: sleek single row on mobile above sheet, full labels on desktop */}
+      <div className="mobile-map-legend pointer-events-none absolute left-2 z-[750] flex items-center gap-2 rounded-lg border border-slate-300 bg-white/95 px-2 py-1 text-[10px] leading-tight text-slate-800 shadow-sm lg:bottom-2 lg:gap-3 lg:px-2.5 lg:py-1.5 lg:text-[11px]">
+        <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-[#991b1b] bg-[#dc2626]/25 lg:h-3 lg:w-3" aria-hidden="true" />
+          <span className="lg:hidden">Vùng</span>
+          <span className="hidden lg:inline">Vùng mô phỏng (500m/1km/2km)</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc]" aria-hidden="true" />
-          Tập kết MINH HỌA
+        <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc] lg:h-3 lg:w-3" aria-hidden="true" />
+          <span className="lg:hidden">Tập kết</span>
+          <span className="hidden lg:inline">Tập kết MINH HỌA</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-[#334155] bg-[#1d4ed8]" aria-hidden="true" />
-          Vị trí học sinh
+        <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#334155] bg-[#1d4ed8] lg:h-3 lg:w-3" aria-hidden="true" />
+          <span className="lg:hidden">Em</span>
+          <span className="hidden lg:inline">Vị trí học sinh</span>
         </span>
       </div>
 
