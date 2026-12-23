@@ -1,4 +1,4 @@
-import { AlertOctagon, AlertTriangle, Compass, HelpCircle, Navigation, Radio, ShieldAlert } from 'lucide-react';
+import { AlertOctagon, AlertTriangle, Compass, ExternalLink, HelpCircle, Navigation, Radio, ShieldAlert } from 'lucide-react';
 import { LEVEL_COPY } from '../lib/alertEngine';
 import { formatDistanceVi, formatEtaVi, formatSpeedVi } from '../lib/geo';
 import type { AlertLevel, AlertResult, DirectionStatus, PositionMode } from '../types';
@@ -65,7 +65,7 @@ const DIRECTION_LABEL: Record<DirectionStatus, { arrow: string; text: string }> 
 };
 
 function LevelIcon({ level }: { level: AlertLevel }) {
-  const cls = 'w-6 h-6 shrink-0';
+  const cls = 'h-6 w-6 shrink-0';
   switch (level) {
     case 'DANGER_STOP':
       return <AlertOctagon className={cls} aria-hidden="true" />;
@@ -82,6 +82,19 @@ function LevelIcon({ level }: { level: AlertLevel }) {
     default:
       return <Radio className={cls} aria-hidden="true" />;
   }
+}
+
+export function buildReasonStrip(alert: AlertResult): string {
+  if (alert.level === 'OFF') return 'Chưa bật vị trí — bấm Mô phỏng hoặc Bật GPS để xem lý do.';
+  if (alert.level === 'UNKNOWN_GRAY') return 'Tín hiệu yếu/cũ → giữ màu xám trung thực, không tự hạ.';
+  const streak = Math.min(alert.towardStreak, 3);
+  const dots = '●'.repeat(streak) + '○'.repeat(Math.max(0, 3 - streak));
+  const parts: string[] = [];
+  if (alert.angleDiffDeg !== null) parts.push(`Góc ${Math.round(alert.angleDiffDeg)}°`);
+  if (alert.vCloseMps !== null) parts.push(`V tiếp cận ${alert.vCloseMps.toFixed(1).replace('.', ',')} m/s`);
+  parts.push(`Mẫu ${dots}`);
+  if (alert.pendingDowngrade) parts.push('đang giữ đệm chống nhấp nháy');
+  return parts.join(' · ');
 }
 
 export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
@@ -103,6 +116,7 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
       })
     : '—';
 
+  const fixAgeSec = alert.fixAgeMs !== null ? Math.max(0, Math.round(alert.fixAgeMs / 1000)) : null;
   const distanceText = formatDistanceVi(alert.distanceM, alert.inside);
   const accuracyText =
     alert.accuracyM !== null ? `±${Math.round(alert.accuracyM)} m` : 'chưa có';
@@ -117,65 +131,67 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
 
   return (
     <section
-      aria-label="Panel mức cảnh báo và hành động tiếp theo"
+      aria-label="Panel mức cảnh báo và lý do tính toán"
       data-testid="alert-panel"
       data-alert-level={alert.level}
-      className={`rounded-xl p-4 sm:p-5 transition-colors ${theme.container} ${theme.hatch}`}
+      className={`rounded-xl p-4 transition-colors sm:p-5 ${theme.container} ${theme.hatch}`}
     >
-      {/* Only announce level changes politely for screen readers */}
       <div aria-live="polite" className="sr-only">
         Mức cảnh báo hiện tại: {meta.shortLabel}. {alert.nextAction}
       </div>
 
-      {/* Top row: level icon + shape glyph + label + source indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-        <div className={`flex items-center gap-2 font-bold text-lg sm:text-xl leading-tight ${theme.titleText}`}>
+      {/* Top row */}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className={`flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl ${theme.titleText}`}>
           <LevelIcon level={alert.level} />
           <span>
             {meta.icon} {meta.shortLabel.toUpperCase()}
           </span>
         </div>
-        <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
+        <span className="whitespace-nowrap text-xs font-semibold text-slate-800">
           {sourceBadge}
         </span>
       </div>
 
-      <p className="text-sm sm:text-base font-medium leading-snug mb-3">
+      <p className="mb-2 text-sm font-medium leading-snug sm:text-base">
         {alert.title}
         {alert.level === 'UNKNOWN_GRAY' && alert.retainedLevel !== 'MONITOR' && alert.retainedLevel !== 'OFF' && (
-          <span className="block mt-0.5 text-xs font-semibold">
+          <span className="mt-0.5 block text-xs font-semibold">
             Mức gần nhất đang giữ: {LEVEL_COPY[alert.retainedLevel].shortLabel} (không tự hạ khi mất tín hiệu).
-          </span>
-        )}
-        {alert.pendingDowngrade && (
-          <span className="block mt-0.5 text-xs font-semibold">
-            Đang giữ mức chống nhấp nháy — cần đi xa hơn hoặc xác nhận thêm.
           </span>
         )}
       </p>
 
+      {/* 1-Line Reason Strip (LỆNH 12) */}
+      <p
+        data-testid="alert-reason-strip"
+        className="mb-3 rounded-lg bg-black/5 px-2.5 py-1.5 font-mono text-[11px] font-semibold leading-snug tabular-nums text-slate-900"
+      >
+        Lý do: {buildReasonStrip(alert)}
+      </p>
+
       {/* Single prominent Next Action */}
-      <div className={`rounded-lg p-3.5 mb-3.5 ${theme.actionBox}`}>
-        <p className="text-xs font-bold tracking-wide text-slate-700 mb-1">
+      <div className={`mb-3.5 rounded-lg p-3.5 ${theme.actionBox}`}>
+        <p className="mb-1 text-xs font-bold tracking-wide text-slate-700">
           ▶ Một hành động tiếp theo
         </p>
-        <p className="text-base sm:text-lg font-bold leading-snug">
+        <p className="text-base font-bold leading-snug sm:text-lg">
           {alert.nextAction}
         </p>
       </div>
 
-      {/* Structured 6-field readout (tabular numerals) */}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm border-t border-black/10 pt-3">
+      {/* Structured readout */}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-black/10 pt-3 text-sm">
         <div>
           <dt className="text-xs font-medium opacity-80">Khoảng cách tới mép vùng</dt>
-          <dd className="font-mono font-semibold text-base tabular-nums">
+          <dd className="font-mono text-base font-semibold tabular-nums">
             {distanceText}
             {alert.accuracyM !== null && alert.distanceM !== null && !alert.inside && (
-              <span className="font-sans text-xs font-normal opacity-85 ml-1">({accuracyText})</span>
+              <span className="ml-1 font-sans text-xs font-normal opacity-85">({accuracyText})</span>
             )}
           </dd>
           {alert.zone && (
-            <dd className="text-xs opacity-90 truncate" title={alert.zone.name}>
+            <dd className="truncate text-xs opacity-90" title={alert.zone.name}>
               {alert.zone.id} · {alert.zone.name}
             </dd>
           )}
@@ -183,12 +199,12 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
 
         <div>
           <dt className="text-xs font-medium opacity-80">Trạng thái hướng đi</dt>
-          <dd className="font-semibold text-sm sm:text-base leading-snug">
+          <dd className="text-sm font-semibold leading-snug sm:text-base">
             <span aria-hidden="true">{dirInfo.arrow} </span>
             {dirInfo.text}
           </dd>
           {alert.angleDiffDeg !== null && (
-            <dd className="text-xs font-mono opacity-85 tabular-nums">
+            <dd className="font-mono text-xs tabular-nums opacity-85">
               Lệch {Math.round(alert.angleDiffDeg)}° · xác nhận {Math.min(alert.towardStreak, 3)}/3
             </dd>
           )}
@@ -200,7 +216,7 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
             {formatSpeedVi(alert.speedMps)}
           </dd>
           {alert.etaSec !== null && (
-            <dd className="text-xs opacity-85 tabular-nums">
+            <dd className="text-xs tabular-nums opacity-85">
               Tới mép: {formatEtaVi(alert.etaSec)}
             </dd>
           )}
@@ -210,22 +226,44 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
           <dt className="text-xs font-medium opacity-80">Sai số / độ tươi</dt>
           <dd className="font-mono font-semibold tabular-nums">
             {accuracyText}
-            <span className="font-sans text-xs font-normal ml-1">· {qualityText}</span>
+            <span className="ml-1 font-sans text-xs font-normal">· {qualityText}</span>
           </dd>
-          <dd className="text-xs font-mono opacity-85 tabular-nums">
+          <dd className="font-mono text-xs tabular-nums opacity-85">
             Mẫu lúc: {timestampLabel}
+            {fixAgeSec !== null && ` (${fixAgeSec}s trước)`}
           </dd>
         </div>
       </dl>
 
       {alert.quality === 'degraded' && (
-        <p className="mt-2.5 text-xs font-semibold bg-white/80 border border-slate-400 rounded-md px-2.5 py-1.5 text-slate-900">
+        <p className="mt-2.5 rounded-md border border-slate-400 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900">
           Vị trí chưa thật chính xác ({accuracyText}) — vẫn cảnh báo học sinh, chưa sinh thẻ gia đình mức 1–2 km.
         </p>
       )}
 
-      <p className="mt-3 text-[11px] opacity-85 leading-snug">
-        Ngưỡng đề xuất thử nghiệm (2 km / 1 km / 500 m, đệm +150–200 m) — <strong>CHƯA ĐO</strong>. Tính trên máy, không gửi vị trí.
+      {/* Official Links Bar (LỆNH 14) */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/10 pt-2.5 text-[11px] font-semibold">
+        <span className="opacity-80">Nguồn chính thức luôn cao hơn:</span>
+        <a
+          href="https://vndms.dmptc.gov.vn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 underline underline-offset-2 hover:opacity-80"
+        >
+          VNDMS <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        </a>
+        <a
+          href="https://nchmf.gov.vn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 underline underline-offset-2 hover:opacity-80"
+        >
+          KTTV Quốc gia <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        </a>
+      </div>
+
+      <p className="mt-2 text-[11px] leading-snug opacity-85">
+        Ngưỡng đề xuất thử nghiệm (2 km / 1 km / 500 m, đệm +150–200 m) — <strong>CHƯA ĐO</strong>. Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo.
       </p>
     </section>
   );

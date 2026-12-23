@@ -1,91 +1,108 @@
-import { CloudRain, CloudSun, RefreshCw, Sun } from 'lucide-react';
-import { RAIN_LEVEL_COPY } from '../lib/weatherAndRisk';
+import { CloudOff, CloudRain, CloudSun, RefreshCw, Sun } from 'lucide-react';
+import { RAIN_LEVEL_COPY, formatHourMinVi } from '../lib/weatherAndRisk';
 import type { RainAlertState, RainMode } from '../types';
 
 interface RainAlertBannerProps {
   rainState: RainAlertState;
   rainMode: RainMode;
+  rainNearMeOptIn: boolean;
+  isRealGpsActive: boolean;
+  onToggleNearMeOptIn: (checked: boolean) => void;
   onChangeRainMode: (mode: RainMode) => void;
   onRefresh: () => void;
 }
 
 const MODE_OPTIONS: Array<{ id: RainMode; label: string }> = [
-  { id: 'live', label: 'Trực tiếp' },
-  { id: 'sim-clear', label: 'Nắng' },
-  { id: 'sim-nearby-rain', label: 'Mưa lân cận' },
-  { id: 'sim-local-rain', label: 'Mưa tại chỗ' },
-  { id: 'sim-heavy-rain', label: 'Mưa lớn' },
+  { id: 'live', label: 'Mô hình (Open-Meteo)' },
+  { id: 'sim-clear', label: 'Mẫu: Chưa mưa' },
+  { id: 'sim-nearby-rain', label: 'Mẫu: Mưa lân cận' },
+  { id: 'sim-local-rain', label: 'Mẫu: Mưa tại khu vực' },
+  { id: 'sim-heavy-rain', label: 'Mẫu: Mưa lớn' },
 ];
 
 export function RainAlertBanner({
   rainState,
   rainMode,
+  rainNearMeOptIn,
+  isRealGpsActive,
+  onToggleNearMeOptIn,
   onChangeRainMode,
   onRefresh,
 }: RainAlertBannerProps) {
-  const isWarning = rainState.level !== 'CLEAR';
   const copy = RAIN_LEVEL_COPY[rainState.level];
+  const isUnknown = rainState.level === 'UNKNOWN';
 
   const surfaceClass =
-    rainState.level === 'HEAVY_LOCAL_RAIN'
-      ? 'bg-[#e0f2fe] border-[#0369a1] text-[#0c4a6e]'
-      : rainState.level === 'LOCAL_RAIN'
-        ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1e3a8a]'
-        : rainState.level === 'NEARBY_RAIN'
-          ? 'bg-[#fef9c3] border-[#a16207] text-[#422006]'
-          : 'bg-[#f4f9f4] border-[#b7d6be] text-[#1e4d2b]';
+    isUnknown
+      ? 'bg-slate-100 border-slate-500 text-slate-900'
+      : rainState.level === 'HEAVY_LOCAL_RAIN'
+        ? 'bg-[#e0f2fe] border-[#0369a1] text-[#0c4a6e]'
+        : rainState.level === 'LOCAL_RAIN'
+          ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1e3a8a]'
+          : rainState.level === 'NEARBY_RAIN'
+            ? 'bg-[#fef9c3] border-[#a16207] text-[#422006]'
+            : 'bg-white border-slate-300 text-slate-900';
 
   const Icon =
-    rainState.level === 'CLEAR'
-      ? Sun
-      : rainState.level === 'NEARBY_RAIN'
-        ? CloudSun
-        : CloudRain;
+    isUnknown
+      ? CloudOff
+      : rainState.level === 'CLEAR'
+        ? Sun
+        : rainState.level === 'NEARBY_RAIN'
+          ? CloudSun
+          : CloudRain;
 
+  const hhmm = formatHourMinVi(rainState.updatedAtMs);
   const sourceLabel =
     rainState.source === 'live'
-      ? 'Thời tiết trực tiếp (Open-Meteo)'
-      : rainState.source === 'fallback'
-        ? 'Ngoại tuyến — kịch bản mẫu mưa lân cận'
-        : 'Kịch bản mô phỏng mưa';
+      ? `Mô hình thời tiết (Open-Meteo) · cập nhật lúc ${hhmm}`
+      : rainState.source === 'simulated'
+        ? 'KỊCH BẢN MẪU (số minh họa — không phải thời tiết thật)'
+        : 'Chưa có dữ liệu thời tiết hiện tại';
 
   return (
     <section
-      aria-label="Cảnh báo mưa tại khu vực và khu vực lân cận"
+      aria-label="Ước tính mưa theo mô hình thời tiết"
       data-testid="rain-alert-banner"
       data-rain-level={rainState.level}
-      className={`rounded-2xl border-2 p-4 sm:p-4 ${surfaceClass}`}
+      className={`rounded-2xl border-2 p-3.5 sm:p-4 ${surfaceClass}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <Icon className="w-6 h-6 mt-0.5 shrink-0" aria-hidden="true" />
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-sm sm:text-base font-extrabold leading-tight">
-                {copy.icon} {isWarning ? rainState.headline : 'Thời tiết hiện tại: Chưa có mưa'}
+              <span className="text-sm font-extrabold leading-tight sm:text-base">
+                {copy.icon} {rainState.headline}
               </span>
               {rainState.temperatureC !== null && (
                 <span className="text-xs font-semibold tabular-nums opacity-85">
-                  · {Math.round(rainState.temperatureC)}°C
+                  · ~{Math.round(rainState.temperatureC)}°C
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs sm:text-sm leading-snug opacity-95">
-              {rainState.loading ? 'Đang kiểm tra lượng mưa tại chỗ và bán kính lân cận ~14 km…' : rainState.advice}
+            <p className="mt-1 text-xs leading-snug opacity-95 sm:text-sm">
+              {rainState.loading ? 'Đang lấy ước tính mưa theo ô lưới ~5 km…' : rainState.advice}
             </p>
             {rainState.error && (
               <p className="mt-1 text-xs font-semibold underline underline-offset-2">
                 {rainState.error}
               </p>
             )}
-            <p className="mt-1.5 text-[11px] opacity-80">
+            <p className="mt-1.5 text-[11px] opacity-85">
               {sourceLabel}
-              {rainState.nearbyPoints.length > 0 && (
+              {!isUnknown && rainState.nearbyPoints.length > 0 && (
                 <>
                   {' · '}
-                  Quét 4 hướng: {rainState.nearbyPoints.map((pt) => `${pt.directionLabel} ${pt.rainMmH.toFixed(1).replace('.', ',')} mm`).join(' | ')}
+                  4 hướng (~14 km):{' '}
+                  {rainState.nearbyPoints
+                    .map((pt) => `${pt.directionLabel} ${pt.rainMmH.toFixed(1).replace('.', ',')} mm`)
+                    .join(' | ')}
                 </>
               )}
+            </p>
+            <p className="mt-1 text-[11px] opacity-75">
+              Phạm vi: {rainState.scopeLabel} · Ngưỡng 0,2 / 7,5 mm/giờ là đề xuất thử nghiệm — <strong>CHƯA ĐO</strong>.
             </p>
           </div>
         </div>
@@ -94,17 +111,38 @@ export function RainAlertBanner({
           type="button"
           onClick={onRefresh}
           disabled={rainState.loading || rainMode !== 'live'}
-          aria-label="Cập nhật dữ liệu thời tiết mưa"
-          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white/85 border border-current/25 text-xs font-semibold hover:bg-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
+          aria-label="Thử tải lại ước tính mưa"
+          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/90 px-3 text-xs font-semibold hover:bg-white disabled:opacity-45"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Làm mới
+          <RefreshCw className={`h-3.5 w-3.5 ${rainState.loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          {isUnknown ? 'Thử lại' : 'Làm mới'}
         </button>
       </div>
 
-      {/* Scenario switcher for testing rain alerts offline or in class */}
-      <div className="mt-3 pt-2.5 border-t border-current/15 flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-semibold mr-1 opacity-85">Thử kịch bản mưa:</span>
+      {/* Separate opt-in toggle for coarse snapped near-me weather (default OFF, locked on real GPS) */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-current/15 pt-2.5">
+        <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-medium">
+          <input
+            type="checkbox"
+            checked={rainNearMeOptIn}
+            disabled={isRealGpsActive}
+            onChange={(e) => onToggleNearMeOptIn(e.target.checked)}
+            className="h-4 w-4 accent-[#0f766e]"
+          />
+          <span>
+            Mưa gần khu vực của em (tùy chọn, mặc định tắt — gửi tọa độ đã làm tròn ~5 km tới Open-Meteo)
+          </span>
+        </label>
+        {isRealGpsActive && (
+          <span className="text-[11px] font-semibold opacity-80">
+            Đang khóa khi bật GPS thật (dùng tâm tỉnh để bảo vệ riêng tư).
+          </span>
+        )}
+      </div>
+
+      {/* Scenario switcher */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-current/15 pt-2">
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-wide opacity-80">Kịch bản mẫu:</span>
         {MODE_OPTIONS.map((opt) => {
           const active = rainMode === opt.id;
           return (
@@ -112,10 +150,10 @@ export function RainAlertBanner({
               key={opt.id}
               type="button"
               onClick={() => onChangeRainMode(opt.id)}
-              className={`min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[36px] cursor-pointer whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#4a2c14] text-white border-[#4a2c14]'
-                  : 'bg-white/80 text-[#4a2c14] border-[#4a2c14]/25 hover:bg-white'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-400/50 bg-white/85 text-slate-800 hover:bg-white'
               }`}
             >
               {opt.label}

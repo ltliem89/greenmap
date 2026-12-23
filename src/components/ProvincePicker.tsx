@@ -52,29 +52,29 @@ export function ProvincePicker({
 
         <div className="max-w-[820px]">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#4a2c14] tracking-tight text-balance">
-            Bản đồ an toàn đường đi học & phòng tránh sạt lở
+            Bản đồ mô phỏng học tập phòng tránh sạt lở &amp; trơn trượt
           </h1>
           <p className="mt-1.5 text-sm sm:text-base text-[#6b4423] leading-relaxed">
-            Chọn vị trí tại <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để bật đề nghị cảm biến &amp; GPS, nhận cảnh báo sạt lở, đường trơn trượt, mưa tại chỗ/lân cận và bài tập tình huống dự phòng của địa phương.
+            Chọn <strong>Lạng Sơn</strong>, <strong>An Giang</strong> hoặc <strong>Cần Thơ</strong> để xem bản đồ mô phỏng, thử kịch bản cảnh báo theo hướng di chuyển, kiểm tra ước tính mưa theo ô lưới rộng và <strong>chơi tình huống hình ảnh hai tầng</strong>.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#4a2c14] pt-1">
           <span className="inline-flex items-center gap-1.5">
-            <Navigation className="w-4 h-4 text-[#1e6b3a]" aria-hidden="true" />
-            GPS &amp; cảm biến độ dốc
+            <Navigation className="w-4 h-4 text-[#0f766e]" aria-hidden="true" />
+            Lọc theo hướng di chuyển
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CloudRain className="w-4 h-4 text-[#0284c7]" aria-hidden="true" />
-            Cảnh báo mưa tại chỗ &amp; lân cận
+            Ước tính mưa theo mô hình
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Radar className="w-4 h-4 text-[#c40000]" aria-hidden="true" />
-            Cảnh báo sạt lở &amp; trơn trượt
+            Cảnh báo mô phỏng 3 mức
           </span>
           <span className="inline-flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-[#7c3aed]" aria-hidden="true" />
-            Bài tập dự phòng địa phương
+            Game tình huống hình ảnh
           </span>
         </div>
       </header>
@@ -146,8 +146,8 @@ export function ProvincePicker({
                         {p.localNote}
                       </p>
                       <div className="mt-2.5 text-xs font-semibold" style={{ color: accent }}>
-                        Đề nghị bật cảm biến &amp; GPS · {assignments.length} bài tập dự phòng
-                        {doneCount > 0 ? ` (đã hoàn thành ${doneCount}/${assignments.length})` : ''}
+                        Mở bản đồ mô phỏng · {assignments.length} bộ game tình huống (4 màn)
+                        {doneCount > 0 ? ` · đã chơi ${doneCount}/${assignments.length}` : ''}
                       </div>
                     </div>
                     <span
@@ -216,10 +216,10 @@ export function ProvincePicker({
 
           <div className="text-xs text-[#6b4423] leading-relaxed px-1 space-y-1">
             <p>
-              Khi học sinh mở <strong>Lạng Sơn, An Giang</strong> hoặc <strong>Cần Thơ</strong>, ứng dụng sẽ đề nghị cấp quyền <strong>GPS và cảm biến chuyển động/độ nghiêng</strong> để tính toán cảnh báo ngay trên thiết bị, không lưu hoặc gửi tọa độ lên máy chủ.
+              Vào tỉnh sẽ mở trực tiếp bản đồ mô phỏng ở chế độ tắt GPS — em có thể tự chọn bật GPS/cảm biến sau hoặc thử ngay bằng nút <strong>Mô phỏng di chuyển</strong>.
             </p>
             <p>
-              Vùng nguy cơ và tọa độ mô phỏng chỉ phục vụ mục đích học tập &amp; thực hành phòng tránh thiên tai, <strong>không phải cảnh báo chính thức</strong>.
+              Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo. Bản đồ nền OpenStreetMap chỉ nhận vùng đang xem.
             </p>
           </div>
         </div>

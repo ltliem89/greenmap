@@ -1,68 +1,95 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LatLng, RainAlertState, RainMode } from '../types';
-import { buildSimulatedRainState, fetchLiveRainStatus } from '../lib/weatherAndRisk';
+import {
+  RAIN_REFRESH_INTERVAL_MS,
+  RAIN_STALE_MS,
+  buildSimulatedRainState,
+  createLoadingRainState,
+  createStaleRainState,
+  createUnknownRainState,
+  fetchLiveRainStatus,
+  snapToRainGrid,
+} from '../lib/weatherAndRisk';
 
-function createInitialState(): RainAlertState {
-  return {
-    level: 'CLEAR',
-    source: 'live',
-    loading: false,
-    error: null,
-    localRainMmH: 0,
-    nearbyMaxMmH: 0,
-    nearbyDirection: null,
-    nearbyPoints: [],
-    temperatureC: null,
-    headline: 'Chưa tải dữ liệu mưa.',
-    advice: 'Chọn tỉnh hoặc bấm làm mới để kiểm tra lượng mưa tại chỗ và khu vực lân cận.',
-    updatedAtMs: null,
-  };
-}
-
-export function useRainMonitor(center: LatLng | null) {
+export function useRainMonitor(center: LatLng | null, scopeLabel = 'tâm tỉnh') {
   const [rainMode, setRainMode] = useState<RainMode>('live');
-  const [rainState, setRainState] = useState<RainAlertState>(createInitialState);
+  const [rainState, setRainState] = useState<RainAlertState>(() =>
+    center ? createLoadingRainState(scopeLabel) : createUnknownRainState(scopeLabel)
+  );
   const [refreshTick, setRefreshTick] = useState(0);
+  const lastFetchedMsRef = useRef<number | null>(null);
 
-  const refresh = useCallback(() => setRefreshTick((n) => n + 1), []);
+  const refresh = useCallback(() => {
+    setRefreshTick((n) => n + 1);
+  }, []);
+
+  const snapped = center ? snapToRainGrid(center.lat, center.lng) : null;
+  const snappedLatStr = snapped?.latStr ?? '';
+  const snappedLngStr = snapped?.lngStr ?? '';
 
   useEffect(() => {
-    if (!center) {
-      setRainState(createInitialState());
+    if (!center || !snapped) {
+      setRainState(createUnknownRainState(scopeLabel, 'Chưa chọn khu vực theo dõi mưa.'));
       return;
     }
 
     if (rainMode !== 'live') {
-      setRainState(buildSimulatedRainState(rainMode, center));
+      setRainState(buildSimulatedRainState(rainMode, { lat: snapped.lat, lng: snapped.lng }));
       return;
     }
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 7000);
 
-    setRainState((prev) => ({ ...prev, loading: true, error: null }));
+    setRainState(createLoadingRainState(scopeLabel));
 
-    fetchLiveRainStatus(center, controller.signal)
+    fetchLiveRainStatus({ lat: snapped.lat, lng: snapped.lng }, controller.signal, scopeLabel)
       .then((res) => {
         window.clearTimeout(timeoutId);
+        lastFetchedMsRef.current = res.updatedAtMs ?? Date.now();
         setRainState(res);
       })
       .catch(() => {
         window.clearTimeout(timeoutId);
-        // Graceful fallback without faking rain — clearly labeled offline/fallback
-        setRainState({
-          ...buildSimulatedRainState('sim-nearby-rain', center),
-          source: 'fallback',
-          loading: false,
-          error: 'Không kết nối được dịch vụ thời tiết trực tiếp — đang hiển thị kịch bản mẫu mưa lân cận để thực hành.',
-        });
+        setRainState(
+          createUnknownRainState(
+            scopeLabel,
+            'Không kết nối được mô hình thời tiết Open-Meteo (mất mạng hoặc quá thời gian chờ).'
+          )
+        );
       });
 
     return () => {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [center?.lat.toFixed(2), center?.lng.toFixed(2), rainMode, refreshTick]);
+  }, [snappedLatStr, snappedLngStr, scopeLabel, rainMode, refreshTick]);
 
-  return { rainMode, setRainMode, rainState, refresh };
+  // Auto-refresh every 10 minutes while visible, and mark stale if > 30 min old.
+  useEffect(() => {
+    if (!center || rainMode !== 'live') return;
+
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setRefreshTick((n) => n + 1);
+      }
+    }, RAIN_REFRESH_INTERVAL_MS);
+
+    const staleInterval = window.setInterval(() => {
+      setRainState((prev) => {
+        if (prev.source !== 'live' || prev.loading || prev.updatedAtMs === null) return prev;
+        if (Date.now() - prev.updatedAtMs > RAIN_STALE_MS) {
+          return createStaleRainState(prev.scopeLabel, prev.updatedAtMs);
+        }
+        return prev;
+      });
+    }, 60_000);
+
+    return () => {
+      window.clearInterval(refreshInterval);
+      window.clearInterval(staleInterval);
+    };
+  }, [Boolean(center), rainMode]);
+
+  return { rainMode, setRainMode, rainState, refresh, snappedCenter: snapped };
 }

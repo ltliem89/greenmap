@@ -21,6 +21,7 @@ body,
   color: #4a2c14;
 }
 
+.illustrative-landmark-icon,
 .safe-landmark-icon {
   background: transparent !important;
   border: none !important;
@@ -40,11 +41,37 @@ body,
   animation: lockshake 0.45s ease;
 }
 
+@keyframes cardPop {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+.card-pop {
+  animation: cardPop 0.28s ease-out;
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  78% { transform: translateX(-3px); }
+}
+
+.card-shake {
+  animation: cardShake 0.32s ease-out;
+}
+
 /* Sticky safety banner sits above Leaflet panes (max ~700) */
 .safety-banner {
   position: sticky;
   top: 0;
   z-index: 1100;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 /* Map container explicit height + schematic hatched fallback when tiles fail */
@@ -56,8 +83,8 @@ body,
 
 .map-container {
   width: 100%;
-  height: 44dvh;
-  min-height: 300px;
+  height: 52dvh;
+  min-height: 320px;
   background-color: #e9ecef;
   background-image:
     linear-gradient(to right, rgba(71, 85, 105, 0.08) 1px, transparent 1px),
@@ -65,6 +92,64 @@ body,
     repeating-linear-gradient(-45deg, transparent 0 18px, rgba(100, 116, 139, 0.06) 18px 20px);
   background-size: 32px 32px, 32px 32px, auto;
   z-index: 0;
+}
+
+/* Mobile app-shell keeps map full screen above the bottom sheet */
+.mobile-app-shell {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 54px);
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.mobile-map-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mobile-map-wrap .map-shell,
+.mobile-map-wrap .map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  border-radius: 0;
+  border-width: 0;
+}
+
+/* Keep OSM attribution strictly visible above the collapsed 156px mobile bottom sheet */
+@media (max-width: 1023px) {
+  .mobile-map-wrap .leaflet-bottom {
+    bottom: 162px !important;
+  }
+
+  .mobile-map-wrap .leaflet-top {
+    top: 58px !important;
+  }
+
+  .leaflet-touch .leaflet-bar a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 20px !important;
+  }
+}
+
+.bottom-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  background-color: #fffdf7;
+  border-top: 2px solid #dfcfb2;
+  border-top-left-radius: 1.25rem;
+  border-top-right-radius: 1.25rem;
+  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.16);
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 1024px) {

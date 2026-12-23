@@ -12,7 +12,7 @@ interface GpsConsentModalProps {
 export function GpsConsentModal({
   open,
   provinceName,
-  provinceAccent = '#1e6b3a',
+  provinceAccent = '#0f766e',
   onConfirmBoth,
   onUseSimulation,
   onCancel,
@@ -21,67 +21,71 @@ export function GpsConsentModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1300] bg-[#2b1a0c]/55 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gps-consent-title"
     >
-      <div className="bg-[#fffdf7] border-2 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl" style={{ borderColor: provinceAccent }}>
+      <div
+        className="w-full max-w-lg rounded-2xl border-2 bg-[#fffdf7] p-5 shadow-2xl sm:p-6"
+        style={{ borderColor: provinceAccent }}
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wide" style={{ color: provinceAccent }}>
-              {provinceName ? `Khu vực: ${provinceName}` : 'GreenMap An toàn'}
+              {provinceName ? `Khu vực: ${provinceName}` : 'GreenMap Mô phỏng học tập'}
             </p>
-            <h2 id="gps-consent-title" className="text-lg sm:text-xl font-extrabold text-[#4a2c14] mt-0.5 leading-snug">
-              Cho phép sử dụng cảm biến và GPS?
+            <h2 id="gps-consent-title" className="mt-0.5 text-lg font-extrabold leading-snug text-[#4a2c14] sm:text-xl">
+              Cho phép sử dụng GPS và cảm biến để thử nghiệm?
             </h2>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Đóng hộp thoại đề nghị cảm biến và GPS"
-            className="w-9 h-9 rounded-full hover:bg-[#f5ebd9] flex items-center justify-center text-[#6b4423] cursor-pointer shrink-0"
+            aria-label="Đóng hộp thoại xin quyền GPS và cảm biến"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6b4423] hover:bg-[#f5ebd9]"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-2.5 text-sm text-[#6b4423] leading-relaxed">
-          Khi em chọn vị trí tại <strong>{provinceName ?? 'tỉnh này'}</strong>, GreenMap đề nghị cho phép dùng định vị và cảm biến của thiết bị để bảo vệ đường đi học:
+        <p className="mt-2.5 text-sm leading-relaxed text-[#6b4423]">
+          GreenMap là <strong>mô phỏng học tập — không phải cảnh báo thật</strong>. Bạn có thể tự chọn bật GPS/cảm biến
+          hoặc dùng mô phỏng ngay trên bản đồ:
         </p>
 
-        <ul className="mt-4 space-y-2.5 text-sm text-[#4a2c14] leading-snug">
+        <ul className="mt-4 space-y-2.5 text-sm leading-snug text-[#4a2c14]">
           <li className="flex items-start gap-2.5">
-            <MapPin className="w-4 h-4 mt-0.5 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
             <span>
-              <strong>GPS định vị:</strong> đo khoảng cách và hướng di chuyển để cảnh báo sớm khi tiến gần vùng sạt lở, đường trơn trượt và kiểm tra mưa tại chỗ/lân cận.
+              <strong>GPS trên máy:</strong> chỉ dùng tính khoảng cách và hướng so với vùng mô phỏng ngay trên trình duyệt.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
-            <Smartphone className="w-4 h-4 mt-0.5 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
             <span>
-              <strong>Cảm biến độ nghiêng &amp; chuyển động:</strong> phát hiện đoạn dốc cao, rung lắc hoặc trượt chân khi mặt đường ướt mưa.
+              <strong>Cảm biến góc nghiêng &amp; la bàn tham khảo:</strong> độ nghiêng điện thoại không phải độ dốc mặt đường; la bàn chỉ hiển thị tham khảo, không dùng tính cảnh báo.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
-            <Compass className="w-4 h-4 mt-0.5 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
+            <Compass className="mt-0.5 h-4 w-4 shrink-0" style={{ color: provinceAccent }} aria-hidden="true" />
             <span>
-              <strong>Bài tập &amp; điểm dự phòng:</strong> gợi ý điểm trường, UBND, trạm y tế gần nhất và bài tập tình huống khi ở gần vùng sạt lở định kỳ.
+              <strong>Ước tính mưa (tách riêng, mặc định tắt):</strong> mặc định ứng dụng chỉ hỏi Open-Meteo theo tâm tỉnh đã làm tròn ~5 km, không gửi tọa độ GPS của em.
             </span>
           </li>
-          <li className="flex items-start gap-2.5 pt-1 border-t border-[#efe3cc] text-xs text-[#6b4423]">
-            <ShieldCheck className="w-4 h-4 mt-0.5 text-[#1e6b3a] shrink-0" aria-hidden="true" />
+          <li className="flex items-start gap-2.5 border-t border-[#efe3cc] pt-2 text-xs text-[#6b4423]">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e]" aria-hidden="true" />
             <span>
-              Tính toán hoàn toàn trên thiết bị, <strong>không lưu và không gửi tọa độ</strong> lên máy chủ. Có thể tắt bất kỳ lúc nào.
+              Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo. Bản đồ nền OpenStreetMap chỉ nhận vùng bản đồ đang xem. Có thể tắt bất kỳ lúc nào.
             </span>
           </li>
         </ul>
 
-        <div className="mt-5 flex flex-col sm:flex-row sm:justify-end gap-2.5">
+        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onUseSimulation}
-            className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[#d6c2a1] bg-white text-[#4a2c14] text-sm font-semibold hover:bg-[#faf2e4] cursor-pointer whitespace-nowrap"
+            className="min-h-[46px] cursor-pointer whitespace-nowrap rounded-xl border border-[#d6c2a1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4a2c14] hover:bg-[#faf2e4]"
           >
             Dùng mô phỏng trên bản đồ
           </button>
@@ -89,7 +93,7 @@ export function GpsConsentModal({
             type="button"
             onClick={onConfirmBoth}
             style={{ backgroundColor: provinceAccent }}
-            className="min-h-[46px] px-5 py-2.5 rounded-xl text-white text-sm font-bold hover:brightness-95 cursor-pointer whitespace-nowrap"
+            className="min-h-[46px] cursor-pointer whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-bold text-white hover:brightness-95"
           >
             Cho phép cảm biến &amp; GPS
           </button>

@@ -319,7 +319,7 @@ export function SimulationControls({
                 className="w-full min-h-[48px] px-4 py-2.5 rounded-lg bg-[#9a3412] text-white text-sm font-semibold hover:bg-[#7c2d12] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MapPin className="w-4 h-4" aria-hidden="true" />
-                Bật bảo vệ chuyến đi (GPS)
+                Bật phiên theo dõi mô phỏng (GPS)
               </button>
             ) : (
               <button
@@ -328,7 +328,7 @@ export function SimulationControls({
                 className="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-[#991b1b] bg-[#fee2e2] text-[#7f1d1d] text-sm font-semibold hover:bg-[#fecaca] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Square className="w-4 h-4" aria-hidden="true" />
-                Tắt bảo vệ (dừng GPS & xóa bộ nhớ RAM)
+                Tắt phiên theo dõi (dừng GPS &amp; xóa RAM)
               </button>
             )}
           </div>
@@ -359,8 +359,8 @@ export function SimulationControls({
           )}
 
           <p className="text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
-            Tính hoàn toàn trên máy, không lưu vào <code className="font-mono">localStorage</code>, không gửi tọa độ lên mạng.{' '}
-            <strong>Đóng trang hoặc khóa màn hình là không còn bảo vệ</strong> — web không chạy nền tin cậy.
+            Tính trên máy — tọa độ GPS không lưu, không gửi đi để tính cảnh báo. Bản đồ nền OpenStreetMap chỉ nhận vùng bản đồ đang xem.{' '}
+            <strong>Đóng trang hoặc khóa màn hình là phiên theo dõi tạm dừng</strong> — web không chạy nền tin cậy.
           </p>
         </div>
       )}

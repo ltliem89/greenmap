@@ -9,74 +9,114 @@ interface UseGeolocationOptions {
 export function useGeolocation({ onSample }: UseGeolocationOptions) {
   const [gpsState, setGpsState] = useState<GpsState>('off');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [lastFixAtMs, setLastFixAtMs] = useState<number | null>(null);
   const watchRef = useRef<number | null>(null);
+  const activeGuardRef = useRef<boolean>(false);
   const onSampleRef = useRef(onSample);
   onSampleRef.current = onSample;
 
-  const stop = useCallback(() => {
+  const clearWatchInternal = useCallback(() => {
     if (watchRef.current !== null && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
       navigator.geolocation.clearWatch(watchRef.current);
     }
     watchRef.current = null;
-    setGpsState('off');
-    setErrorMessage(null);
+    activeGuardRef.current = false;
   }, []);
 
+  const stop = useCallback(() => {
+    clearWatchInternal();
+    setGpsState('off');
+    setErrorMessage(null);
+    setLastFixAtMs(null);
+  }, [clearWatchInternal]);
+
+  const pauseHidden = useCallback(() => {
+    if (watchRef.current !== null || activeGuardRef.current) {
+      clearWatchInternal();
+      setGpsState('paused_hidden');
+      setErrorMessage('Đã tạm dừng GPS khi ẩn ứng dụng để tiết kiệm pin. Bấm Bật GPS khi quay lại.');
+    }
+  }, [clearWatchInternal]);
+
   const start = useCallback(() => {
-    stop();
+    if (activeGuardRef.current) return;
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setGpsState('insecure_http');
+      setErrorMessage('GPS cần kết nối HTTPS an toàn. Vui lòng mở qua HTTPS hoặc dùng Mô phỏng di chuyển.');
+      return;
+    }
+
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsState('unsupported');
       setErrorMessage('Trình duyệt này không hỗ trợ GPS. Hãy dùng chế độ Mô phỏng di chuyển.');
       return;
     }
 
+    clearWatchInternal();
+    activeGuardRef.current = true;
     setGpsState('requesting');
     setErrorMessage(null);
 
     try {
       watchRef.current = navigator.geolocation.watchPosition(
         (pos) => {
+          const ts = pos.timestamp || Date.now();
           setGpsState('active');
           setErrorMessage(null);
+          setLastFixAtMs(ts);
           onSampleRef.current({
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
             accuracyM: isFiniteNum(pos.coords.accuracy) ? pos.coords.accuracy : null,
             speedMps: isFiniteNum(pos.coords.speed) && pos.coords.speed >= 0 ? pos.coords.speed : null,
             headingDeg: isFiniteNum(pos.coords.heading) ? pos.coords.heading : null,
-            timestampMs: pos.timestamp || Date.now(),
+            timestampMs: ts,
             source: 'gps',
           });
         },
         (err) => {
           if (err.code === err.PERMISSION_DENIED) {
+            clearWatchInternal();
             setGpsState('denied');
             setErrorMessage(
-              'Quyền truy cập vị trí bị từ chối hoặc khung xem trước đang chặn GPS. Hãy bật quyền vị trí trong trình duyệt hoặc dùng chế độ Mô phỏng di chuyển.'
+              'Quyền truy cập vị trí bị từ chối hoặc khung xem trước đang chặn GPS. Hãy bật quyền vị trí trong trình duyệt hoặc dùng Mô phỏng di chuyển.'
             );
-            if (watchRef.current !== null) {
-              navigator.geolocation.clearWatch(watchRef.current);
-              watchRef.current = null;
-            }
           } else if (err.code === err.TIMEOUT) {
             setGpsState('error');
-            setErrorMessage('Hết thời gian chờ tín hiệu GPS — vẫn đang thử lại. Bạn có thể chuyển sang Mô phỏng di chuyển.');
+            setErrorMessage('Hết thời gian chờ tín hiệu GPS (20 giây) — vẫn đang thử lại. Bạn có thể chuyển sang Mô phỏng di chuyển.');
           } else {
             setGpsState('error');
-            setErrorMessage('Không lấy được tín hiệu GPS lúc này (vị trí không khả dụng). Đang giữ chờ tự hồi.');
+            setErrorMessage('Không lấy được tín hiệu GPS lúc này (vị trí không khả dụng). Đang chờ tín hiệu mới.');
           }
         },
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 20_000, maximumAge: 3_000 }
       );
     } catch {
+      clearWatchInternal();
       setGpsState('error');
       setErrorMessage(
-        'Khung trình duyệt hiện tại chặn yêu cầu định vị GPS. Hãy dùng chế độ Mô phỏng di chuyển để xem toàn bộ luồng cảnh báo.'
+        'Khung trình duyệt hiện tại chặn yêu cầu định vị GPS. Hãy dùng chế độ Mô phỏng di chuyển để xem luồng cảnh báo.'
       );
     }
-  }, [stop]);
+  }, [clearWatchInternal]);
 
-  useEffect(() => stop, [stop]);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        pauseHidden();
+      }
+    };
+    const onPageHide = () => pauseHidden();
 
-  return { gpsState, errorMessage, start, stop };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      clearWatchInternal();
+    };
+  }, [clearWatchInternal, pauseHidden]);
+
+  return { gpsState, errorMessage, lastFixAtMs, start, stop };
 }

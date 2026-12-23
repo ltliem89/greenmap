@@ -40,7 +40,7 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
     m.attributionControl.setPrefix(false);
 
     const tiles = L.tileLayer(OSM_TILE_URL, {
-      maxZoom: 19,
+      maxZoom: 16,
       attribution: OSM_ATTRIBUTION,
     });
 
@@ -145,11 +145,18 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
     }
   }, [tileStatus]);
 
-  // Also ensure resize keeps Leaflet sharp
+  // Also ensure resize & orientationchange keep Leaflet sharp
   useEffect(() => {
-    const handleResize = () => mapRef.current?.invalidateSize();
+    const handleResize = () => {
+      mapRef.current?.invalidateSize();
+      window.setTimeout(() => mapRef.current?.invalidateSize(), 200);
+    };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
   }, []);
 
   const handleRetryTiles = () => {
@@ -208,16 +215,16 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
         </div>
       )}
 
-      {/* Map view controls */}
-      <div className="absolute top-3 right-3 z-[800] flex flex-col gap-1.5">
+      {/* Map view controls (44px touch targets) */}
+      <div className="absolute right-3 top-3 z-[800] flex flex-col gap-1.5">
         <button
           type="button"
           onClick={handleFitProvince}
           title="Xem khung tỉnh"
           aria-label="Thu phóng về toàn bộ khung bao tỉnh"
-          className="w-10 h-10 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 flex items-center justify-center shadow-sm cursor-pointer"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 shadow-sm hover:bg-slate-50"
         >
-          <Maximize2 className="w-4 h-4" aria-hidden="true" />
+          <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
         {focusPos && (
           <button
@@ -225,26 +232,26 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
             onClick={handleCenterStudent}
             title="Căn về vị trí hiện tại"
             aria-label="Căn bản đồ về vị trí đang theo dõi"
-            className="w-10 h-10 rounded-lg bg-white border border-slate-300 text-[#9a3412] hover:bg-[#fff7ed] flex items-center justify-center shadow-sm cursor-pointer"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-[#9a3412] shadow-sm hover:bg-[#fff7ed]"
           >
-            <LocateFixed className="w-4 h-4" aria-hidden="true" />
+            <LocateFixed className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {/* Compact legend anchored bottom-left so it never touches attribution */}
-      <div className="hidden sm:flex flex-wrap absolute bottom-2 left-2 z-[750] bg-white/95 border border-slate-300 rounded-md px-2.5 py-1.5 text-[11px] text-slate-800 items-center gap-x-3 gap-y-1 pointer-events-none">
+      <div className="pointer-events-none absolute bottom-2 left-2 z-[750] hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-slate-300 bg-white/95 px-2.5 py-1.5 text-[11px] text-slate-800 sm:flex">
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="w-3 h-3 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#ef4444]/30" aria-hidden="true" />
-          Sạt lở / trơn trượt
+          <span className="h-3 w-3 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#ef4444]/30" aria-hidden="true" />
+          Sạt lở / trơn trượt (MÔ PHỎNG)
         </span>
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="w-3 h-3 rounded-full bg-[#1e6b3a] border border-white" aria-hidden="true" />
-          Điểm dự phòng an toàn
+          <span className="h-3 w-3 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc]" aria-hidden="true" />
+          Điểm dự phòng MINH HỌA
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full border border-dashed border-[#0284c7] bg-[#38bdf8]/30" aria-hidden="true" />
-          Mưa lân cận
+          <span className="h-3 w-3 rounded-full border border-dashed border-[#0284c7] bg-[#38bdf8]/30" aria-hidden="true" />
+          Mưa theo mô hình
         </span>
       </div>
 

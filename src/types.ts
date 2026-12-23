@@ -51,10 +51,8 @@ export interface RiskZone {
   validFrom?: string;
   reviewer?: string | null;
   reviewedAt?: string | null;
-  /** True when the area experiences recurring landslides/erosion (triggers student exercise). */
   isRecurring?: boolean;
   recurrenceNote?: string;
-  /** Base slipperiness risk (0..1) escalated by rain and ground/device slope. */
   slipRiskBase?: number;
   slipperyReason?: string;
   assignmentId?: string;
@@ -153,22 +151,36 @@ export interface FamilyOptIn {
   familyAcknowledged?: boolean;
 }
 
-export type GpsState = 'off' | 'requesting' | 'active' | 'denied' | 'error' | 'unsupported';
+export type GpsState = 'off' | 'requesting' | 'active' | 'denied' | 'error' | 'unsupported' | 'paused_hidden' | 'insecure_http';
 export type PositionMode = 'none' | 'simulation' | 'gps';
 
-export type SensorPermissionState = 'off' | 'requesting' | 'active' | 'denied' | 'unsupported';
+export type SensorPermissionState = 'off' | 'requesting' | 'active' | 'denied' | 'unsupported' | 'paused_hidden';
+
+/** Compass reading is strictly display-only; never passed to AlertEngine. */
+export interface CompassReading {
+  headingDeg: number | null;
+  accuracyDeg: number | null;
+  atMs: number | null;
+  source: 'android-abs' | 'ios-webkit' | 'none';
+  forAlert: false;
+}
+
+export type MotionClass = 'stationary' | 'moving' | 'unknown';
 
 export interface SensorReading {
   permission: SensorPermissionState;
-  slopeDeg: number; // Estimated tilt/slope magnitude (0..60)
+  motionEnabled: boolean;
+  motionClass: MotionClass;
+  slopeDeg: number; // Phone tilt magnitude (0..60), NOT road slope!
   accelerationPeak: number; // Excess accel beyond gravity (m/s^2)
+  compass: CompassReading;
   compassHeadingDeg: number | null;
   isSimulated: boolean;
   message: string | null;
 }
 
 export type RainMode = 'live' | 'sim-clear' | 'sim-nearby-rain' | 'sim-local-rain' | 'sim-heavy-rain';
-export type RainLevel = 'CLEAR' | 'NEARBY_RAIN' | 'LOCAL_RAIN' | 'HEAVY_LOCAL_RAIN';
+export type RainLevel = 'UNKNOWN' | 'CLEAR' | 'NEARBY_RAIN' | 'LOCAL_RAIN' | 'HEAVY_LOCAL_RAIN';
 
 export interface WeatherPointReading {
   label: string;
@@ -182,24 +194,25 @@ export interface WeatherPointReading {
 
 export interface RainAlertState {
   level: RainLevel;
-  source: 'live' | 'simulated' | 'fallback';
+  source: 'live' | 'simulated' | 'unavailable';
   loading: boolean;
   error: string | null;
-  localRainMmH: number;
-  nearbyMaxMmH: number;
+  localRainMmH: number | null;
+  nearbyMaxMmH: number | null;
   nearbyDirection: string | null;
   nearbyPoints: WeatherPointReading[];
   temperatureC: number | null;
   headline: string;
   advice: string;
   updatedAtMs: number | null;
+  scopeLabel: string;
 }
 
 export type SlipRiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface SlipRiskAssessment {
   level: SlipRiskLevel;
-  score: number; // 0..100
+  score: number; // 0..100 illustrative score (CHƯA ĐO)
   label: string;
   reasons: string[];
   advice: string;
@@ -215,15 +228,64 @@ export interface SafeLandmark {
   coords: LatLngTuple;
   roleNote: string;
   isReference: boolean;
+  isSimulation: true;
+  source: string;
+  validUntil: string;
 }
+
+export type ChoiceArtKind =
+  | 'shelter_photo'
+  | 'danger_photo'
+  | 'green_photo'
+  | 'bypass_road'
+  | 'wait_under_eave'
+  | 'check_crack'
+  | 'split_group'
+  | 'report_adult'
+  | 'streetlamp_rain'
+  | 'gray_phone'
+  | 'call_family'
+  | 'first_aid'
+  | 'turn_off_app'
+  | 'monitor_official';
+
+export interface VisualChoiceOption {
+  label: string;
+  costTag: string;
+  artKind: ChoiceArtKind;
+  imageUrl?: string;
+}
+
+export type ConceptTag = 'dau-hieu' | 'tuyen-duong' | 'diem-tru' | 'gioi-han-du-lieu';
 
 export interface AssignmentQuestion {
   id: string;
+  conceptTag: ConceptTag;
+  conceptLabel: string;
   prompt: string;
-  options: string[];
+  sceneImageUrl: string;
+  sceneAlt: string;
+  sceneBadge: string;
+  visualOptions: VisualChoiceOption[];
   correctIndex: number;
+  whyPrompt: string;
+  whyOptions: string[];
+  correctWhyIndex: number;
   explanation: string;
+  wrongCostNotes: string[];
   relatedLandmarkId?: string;
+}
+
+export interface SourcePacket {
+  claim: string;
+  sourceOrg: string;
+  sourceTitle: string;
+  publishedAt: string;
+  accessedAt: string;
+  scope: string;
+  urlOrDocNo: string;
+  reviewer: string;
+  reviewedAt: string;
 }
 
 export interface EducationalAssignment {
@@ -231,9 +293,13 @@ export interface EducationalAssignment {
   provinceId: OpenProvinceId;
   zoneId: string;
   title: string;
+  badgeTitle: string;
   contextLocation: string;
   summary: string;
   realEventNote: string;
+  sourcePacket?: SourcePacket;
+  sgkAnchor: string;
+  learningObjectives: string[];
   recurrenceSchedule: string;
   recommendedBackupIds: string[];
   questions: AssignmentQuestion[];
@@ -245,7 +311,13 @@ export interface AssignmentProgress {
   completed: boolean;
   score: number;
   total: number;
+  points?: number;
+  stars?: number;
+  /** Local mark only (never sent to any server). */
+  markedAtMs?: number;
+  /** Legacy key kept strictly for one-time migration read. */
   sentAtMs?: number;
   completedAtMs?: number;
   selectedAnswers?: number[];
+  selectedWhyAnswers?: number[];
 }

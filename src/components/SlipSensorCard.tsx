@@ -1,10 +1,11 @@
-import { Activity, AlertTriangle, Smartphone, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, Compass, Smartphone, Zap } from 'lucide-react';
 import type { SensorReading, SlipRiskAssessment } from '../types';
 
 interface SlipSensorCardProps {
   sensor: SensorReading;
   slipRisk: SlipRiskAssessment;
   onRequestSensor: () => void;
+  onToggleMotionOptIn: (checked: boolean) => void;
   onChangeSimulatedSlope: (deg: number) => void;
   onTriggerShake: () => void;
 }
@@ -13,6 +14,7 @@ export function SlipSensorCard({
   sensor,
   slipRisk,
   onRequestSensor,
+  onToggleMotionOptIn,
   onChangeSimulatedSlope,
   onTriggerShake,
 }: SlipSensorCardProps) {
@@ -23,53 +25,61 @@ export function SlipSensorCard({
         ? 'bg-[#ffedd5] border-[#c2410c] text-[#7c2d12]'
         : slipRisk.level === 'MEDIUM'
           ? 'bg-[#fef9c3] border-[#a16207] text-[#422006]'
-          : 'bg-[#f4f9f4] border-[#b7d6be] text-[#1e4d2b]';
+          : 'bg-slate-50 border-slate-300 text-slate-900';
+
+  const compassPoor =
+    sensor.compass.accuracyDeg !== null &&
+    (sensor.compass.accuracyDeg < 0 || sensor.compass.accuracyDeg > 50);
+
+  const realSensorActive = sensor.permission === 'active' && !sensor.isSimulated;
 
   return (
     <section
-      aria-label="Cảm biến độ dốc và cảnh báo trơn trượt"
-      className="bg-[#fffdf7] border border-[#dfcfb2] rounded-2xl p-4 sm:p-5 space-y-3"
+      aria-label="Cảm biến góc nghiêng máy và điểm minh họa trơn trượt"
+      className="space-y-3 rounded-2xl border border-[#dfcfb2] bg-[#fffdf7] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <h2 className="text-sm sm:text-base font-extrabold text-[#4a2c14] flex items-center gap-1.5">
-            <Smartphone className="w-4 h-4 text-[#1e6b3a] shrink-0" aria-hidden="true" />
-            <span>Cảm biến &amp; trơn trượt</span>
+          <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#4a2c14] sm:text-base">
+            <Smartphone className="h-4 w-4 shrink-0 text-[#0f766e]" aria-hidden="true" />
+            <span>Cảm biến &amp; điểm minh họa trơn trượt</span>
           </h2>
-          <p className="text-xs text-[#6b4423] mt-0.5">
-            {sensor.permission === 'active'
-              ? sensor.isSimulated
-                ? 'Đang dùng cảm biến mô phỏng độ dốc'
-                : 'Đang đọc cảm biến nghiêng/chuyển động'
-              : 'Chưa bật cảm biến thiết bị'}
+          <p className="mt-0.5 text-xs text-[#6b4423]">
+            {sensor.permission === 'paused_hidden'
+              ? 'Đã tạm dừng khi ẩn ứng dụng'
+              : sensor.permission === 'active'
+                ? sensor.isSimulated
+                  ? 'Đang mô phỏng độ nghiêng máy (không phải dốc mặt đường)'
+                  : 'Đang đọc cảm biến hướng/nghiêng trên thiết bị'
+                : 'Chưa bật cảm biến thiết bị'}
           </p>
         </div>
 
         <button
           type="button"
           onClick={onRequestSensor}
-          className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#1e6b3a] bg-white text-[#1e6b3a] text-xs font-semibold hover:bg-[#eaf4ec] cursor-pointer whitespace-nowrap shrink-0"
+          className="min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#0f766e] bg-white px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
         >
-          {sensor.permission === 'active' && !sensor.isSimulated ? 'Bật lại' : 'Cho phép cảm biến'}
+          {realSensorActive ? 'Bật lại' : 'Bật cảm biến hướng'}
         </button>
       </div>
 
-      {/* Slippery risk readout */}
+      {/* Illustrative slip risk readout (neutral LOW state, never affirmative green) */}
       <div className={`rounded-xl border-2 p-3 ${toneClass}`} data-testid="slip-risk-card" data-slip-level={slipRisk.level}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold sm:text-sm">
             {slipRisk.level === 'HIGH' || slipRisk.level === 'CRITICAL' ? (
-              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
-            Trơn trượt: {slipRisk.label}
+            Trơn trượt (minh họa): {slipRisk.label}
           </span>
           <span className="font-mono text-xs font-bold tabular-nums">{slipRisk.score}/100</span>
         </div>
         <p className="mt-1 text-xs leading-snug">{slipRisk.advice}</p>
         {slipRisk.reasons.length > 0 && (
-          <ul className="mt-1.5 list-disc pl-4 text-[11px] space-y-0.5 opacity-90">
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] opacity-90">
             {slipRisk.reasons.slice(0, 3).map((r, i) => (
               <li key={i}>{r}</li>
             ))}
@@ -77,13 +87,59 @@ export function SlipSensorCard({
         )}
       </div>
 
-      {/* Live sensor values + Desktop simulator */}
+      {/* Separate Display-Only Compass Readout (forAlert: false) */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <Compass className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            La bàn tham khảo (không dùng tính cảnh báo)
+          </span>
+          <span className={`font-mono font-bold tabular-nums ${compassPoor ? 'text-slate-400' : 'text-slate-900'}`}>
+            {sensor.compass.headingDeg !== null ? `${sensor.compass.headingDeg}°` : '—'}
+          </span>
+        </div>
+        {sensor.compass.source !== 'none' ? (
+          <p className="mt-1 text-[11px] text-slate-600">
+            Nguồn: {sensor.compass.source === 'ios-webkit' ? 'iOS WebKit' : 'Android tuyệt đối'}
+            {sensor.compass.accuracyDeg !== null && ` · Sai số ±${sensor.compass.accuracyDeg}°`}
+            {compassPoor && ' — tín hiệu yếu, hãy xoay máy hình số 8 để hiệu chuẩn.'}
+          </p>
+        ) : (
+          <p className="mt-1 text-[11px] text-slate-500">
+            Chưa có la bàn tuyệt đối. Hướng cảnh báo chỉ dùng hướng di chuyển GPS.
+          </p>
+        )}
+      </div>
+
+      {/* Separate opt-in motion detection checkbox */}
+      <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs text-slate-800">
+        <input
+          type="checkbox"
+          checked={sensor.motionEnabled}
+          onChange={(e) => onToggleMotionOptIn(e.target.checked)}
+          className="h-4 w-4 accent-[#0f766e]"
+        />
+        <span>
+          Bật cảm biến rung/chuyển động (tùy chọn):{' '}
+          <strong className="tabular-nums">
+            {sensor.motionEnabled
+              ? sensor.motionClass === 'moving'
+                ? 'Đang di chuyển'
+                : sensor.motionClass === 'stationary'
+                  ? 'Đứng yên'
+                  : 'Đang đo'
+              : 'Đang tắt'}
+          </strong>
+        </span>
+      </label>
+
+      {/* Phone tilt slider — honest copy & locked while real sensor is active */}
       <div className="space-y-2 pt-1">
         <div className="flex items-baseline justify-between gap-2">
           <label htmlFor="slope-sensor-slider" className="text-xs font-semibold text-[#4a2c14]">
-            Độ nghiêng / độ dốc địa hình (mô phỏng trên máy tính)
+            Độ nghiêng máy (không phải dốc mặt đường) — mô phỏng
           </label>
-          <span className="font-mono text-xs font-bold text-[#4a2c14] tabular-nums">
+          <span className="font-mono text-xs font-bold tabular-nums text-[#4a2c14]">
             {sensor.slopeDeg}°
           </span>
         </div>
@@ -93,27 +149,28 @@ export function SlipSensorCard({
           min={0}
           max={45}
           step={1}
+          disabled={realSensorActive}
           value={Math.min(45, sensor.slopeDeg)}
           onChange={(e) => onChangeSimulatedSlope(Number(e.target.value))}
-          className="w-full h-2 accent-[#1e6b3a] cursor-pointer"
+          className="h-2 w-full cursor-pointer accent-[#0f766e] disabled:cursor-not-allowed disabled:opacity-50"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#6b4423] font-mono tabular-nums">
-            Rung lắc: {sensor.accelerationPeak.toFixed(1)} m/s²
+          <span className="font-mono text-[11px] tabular-nums text-[#6b4423]">
+            Rung thiết bị: {sensor.accelerationPeak.toFixed(1)} m/s²
           </span>
           <button
             type="button"
             onClick={onTriggerShake}
-            className="min-h-[34px] px-3 py-1 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] text-xs font-semibold hover:bg-[#faf2e4] inline-flex items-center gap-1 cursor-pointer"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-lg border border-[#d6c2a1] bg-white px-3 py-1 text-xs font-semibold text-[#4a2c14] hover:bg-[#faf2e4]"
           >
-            <Zap className="w-3.5 h-3.5 text-[#d95f00]" aria-hidden="true" />
-            Thử rung / trượt chân
+            <Zap className="h-3.5 w-3.5 text-[#d95f00]" aria-hidden="true" />
+            Thử rung máy
           </button>
         </div>
       </div>
 
       {sensor.message && (
-        <p className="text-[11px] text-[#6b4423] leading-snug">{sensor.message}</p>
+        <p className="text-[11px] leading-snug text-[#6b4423]">{sensor.message}</p>
       )}
     </section>
   );

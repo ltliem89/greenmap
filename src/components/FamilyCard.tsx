@@ -1,4 +1,4 @@
-import { Check, Users } from 'lucide-react';
+import { Check, Eye, EyeOff, Users } from 'lucide-react';
 import { LEVEL_COPY, LEVEL_RANK } from '../lib/alertEngine';
 import type { AlertResult, FamilyEvent } from '../types';
 
@@ -30,74 +30,88 @@ export function FamilyCard({
     <section
       aria-labelledby="family-section-heading"
       data-testid="family-section"
-      className="bg-white border border-slate-300 rounded-xl p-4 sm:p-5 space-y-4"
+      className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 sm:p-5"
     >
       <div>
-        <div className="flex items-start justify-between gap-2">
-          <h2 id="family-section-heading" className="text-base font-semibold text-slate-900 flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#9a3412] shrink-0" aria-hidden="true" />
-            <span>Gia đình nhận sự kiện cảnh báo — mô phỏng</span>
-          </h2>
-        </div>
-        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+        <h2 id="family-section-heading" className="flex items-center gap-2 text-base font-semibold text-slate-900">
+          <Users className="h-4 w-4 shrink-0 text-[#9a3412]" aria-hidden="true" />
+          <span>Gia đình nhận sự kiện cảnh báo — mô phỏng</span>
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
           Chỉ tạo <strong>thẻ sự kiện mô phỏng</strong> khi vào 1–2 km đang hướng tới (hoặc leo mức mạnh/dừng) và đủ opt-in cả hai phía. Không tọa độ, không theo dõi liên tục, không nhập số điện thoại thật.
         </p>
       </div>
 
+      {/* Zero-Coordinate Envelope contrast */}
+      <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-2">
+        <div>
+          <p className="mb-1 flex items-center gap-1 font-bold text-slate-800">
+            <Eye className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
+            Gia đình thấy (mô phỏng)
+          </p>
+          <p className="text-slate-600">Mức cảnh báo · dải khoảng cách · mã vùng mô phỏng · việc cần làm</p>
+        </div>
+        <div>
+          <p className="mb-1 flex items-center gap-1 font-bold text-slate-800">
+            <EyeOff className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            Không thấy
+          </p>
+          <p className="text-slate-600">Tọa độ · tuyến đường · tốc độ · lịch sử di chuyển</p>
+        </div>
+      </div>
+
       {/* Separate two-party opt-in switches (default OFF) */}
-      <div className="space-y-2.5 pt-2 border-t border-slate-200">
-        <label className="flex items-center justify-between gap-3 min-h-[48px] cursor-pointer">
-          <span className="text-sm text-slate-800 leading-snug">
+      <div className="space-y-2.5 border-t border-slate-200 pt-2">
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3">
+          <span className="text-sm leading-snug text-slate-800">
             <strong>Học sinh</strong> đồng ý chia sẻ sự kiện (mô phỏng)
           </span>
           <input
             type="checkbox"
             checked={studentOptIn}
             onChange={(e) => onToggleStudentOptIn(e.target.checked)}
-            className="w-5 h-5 accent-[#9a3412] shrink-0 cursor-pointer"
+            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412]"
           />
         </label>
 
-        <label className="flex items-center justify-between gap-3 min-h-[48px] cursor-pointer">
-          <span className="text-sm text-slate-800 leading-snug">
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3">
+          <span className="text-sm leading-snug text-slate-800">
             <strong>Gia đình</strong> đồng ý nhận sự kiện (mô phỏng)
           </span>
           <input
             type="checkbox"
             checked={familyOptIn}
             onChange={(e) => onToggleFamilyOptIn(e.target.checked)}
-            className="w-5 h-5 accent-[#9a3412] shrink-0 cursor-pointer"
+            className="h-5 w-5 shrink-0 cursor-pointer accent-[#9a3412]"
           />
         </label>
       </div>
 
-      <p className="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-300 rounded-lg px-3 py-2">
+      <p className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">
         Trạng thái opt-in hai phía: {bothOptIn ? 'ĐÃ BẬT (mô phỏng)' : 'CHƯA ĐỦ — không tạo thẻ sự kiện'}
       </p>
 
-      {/* Muted preview when at WARN+ without full opt-in */}
       {!bothOptIn && isAtLeastWarn && (
         <div className="rounded-lg border border-dashed border-slate-400 bg-slate-50 p-3.5 text-xs text-slate-700">
-          <p className="font-semibold text-slate-800 mb-1">
-            Xem trước mờ — CHƯA gửi sự kiện nào
+          <p className="mb-1 font-semibold text-slate-800">
+            Xem trước mờ — CHƯA tạo thẻ sự kiện nào
           </p>
           <p className="leading-relaxed">
-            Bạn đang ở mức <strong>{LEVEL_COPY[alert.level].shortLabel}</strong> nhưng một hoặc cả hai phía chưa bật opt-in, nên hệ thống không sinh thẻ gia đình. Bật đủ hai công tắc trên để xem thẻ sự kiện mô phỏng.
+            Bạn đang ở mức <strong>{LEVEL_COPY[alert.level].shortLabel}</strong> nhưng một hoặc cả hai phía chưa bật opt-in, nên hệ thống không sinh thẻ gia đình.
           </p>
         </div>
       )}
 
-      {/* Simulated Family Event Cards */}
       {events.length > 0 ? (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-800 tabular-nums">
+            <p className="text-xs font-semibold tabular-nums text-slate-800">
               Thẻ sự kiện mô phỏng ({events.length})
             </p>
             <button
               type="button"
               onClick={onClearEvents}
-              className="text-xs font-medium text-slate-600 underline hover:text-slate-900 cursor-pointer"
+              className="cursor-pointer text-xs font-medium text-slate-600 underline hover:text-slate-900"
             >
               Xóa danh sách
             </button>
@@ -114,39 +128,36 @@ export function FamilyCard({
               <article
                 key={`${ev.occurredAt}-${ev.eventKind}`}
                 data-testid="family-event-card"
-                className={`rounded-xl p-3.5 border-2 ${
+                className={`rounded-xl border-2 p-3.5 ${
                   isDanger
-                    ? 'bg-[#fee2e2] border-[#991b1b] text-[#450a0a]'
-                    : 'bg-[#fff7ed] border-[#c2410c] text-[#431407]'
+                    ? 'border-[#991b1b] bg-[#fee2e2] text-[#450a0a]'
+                    : 'border-[#c2410c] bg-[#fff7ed] text-[#431407]'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-bold mb-1">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
                   <span>MÔ PHỎNG — CHƯA GỬI THẬT</span>
                   <span className="font-mono tabular-nums">{timeLabel}</span>
                 </div>
                 <p className="text-sm font-semibold leading-snug">
                   {LEVEL_COPY[ev.level].icon} {LEVEL_COPY[ev.level].shortLabel} · Dải khoảng cách: {ev.distanceBand}
-                  {ev.delayed && <span className="ml-1 text-xs font-medium">(gửi bù trễ)</span>}
+                  {ev.delayed && <span className="ml-1 text-xs font-medium">(thẻ mô phỏng tạo trễ)</span>}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed">
                   Vùng: <strong>{ev.zoneName}</strong>. {ev.nextActionForFamily}
-                </p>
-                <p className="mt-1.5 text-[11px] opacity-85">
-                  Không chứa tọa độ · không tuyến đường · không tốc độ · không theo dõi liên tục.
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {!ev.acknowledged ? (
                     <button
                       type="button"
                       onClick={() => onAcknowledgeEvent(ev.occurredAt)}
-                      className="min-h-[38px] px-3 py-1 rounded-md bg-white border border-slate-400 text-xs font-semibold text-slate-900 hover:bg-slate-50 inline-flex items-center gap-1 cursor-pointer"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-slate-400 bg-white px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
                     >
-                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Đã hiểu (mô phỏng xác nhận)
                     </button>
                   ) : (
-                    <span className="text-xs font-semibold inline-flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Đã xác nhận — không nhắc lặp cùng mức
                     </span>
                   )}
@@ -156,7 +167,7 @@ export function FamilyCard({
                       onToggleStudentOptIn(false);
                       onToggleFamilyOptIn(false);
                     }}
-                    className="min-h-[38px] px-3 py-1 rounded-md border border-slate-500 text-xs font-medium hover:bg-white/60 cursor-pointer"
+                    className="min-h-[44px] cursor-pointer rounded-md border border-slate-500 px-3 py-1 text-xs font-medium hover:bg-white/60"
                   >
                     Tắt chia sẻ sự kiện
                   </button>
@@ -166,12 +177,12 @@ export function FamilyCard({
           })}
         </div>
       ) : (
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Chưa có thẻ sự kiện nào. Khi học sinh đi vào <strong>1–2 km và hướng tới</strong> vùng mô phỏng (với opt-in đã bật), thẻ sự kiện sẽ hiện ở đây. Đi xa, đi ngang hoặc đứng yên sẽ không tạo thẻ.
+        <p className="text-xs leading-relaxed text-slate-600">
+          Chưa có thẻ sự kiện nào. Khi học sinh đi vào <strong>1–2 km và hướng tới</strong> vùng mô phỏng (với opt-in đã bật), thẻ sự kiện sẽ hiện ở đây.
         </p>
       )}
 
-      <p className="text-[11px] text-slate-600 pt-2 border-t border-slate-200 leading-snug">
+      <p className="border-t border-slate-200 pt-2 text-[11px] leading-snug text-slate-600">
         Chống lặp đề xuất: Cảnh báo 15 phút (không nhắc định kỳ) · Mạnh 10 phút · Dừng lại 5 phút · Leo mức bỏ qua cooldown.
       </p>
     </section>

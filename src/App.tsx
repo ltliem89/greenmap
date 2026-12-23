@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, Send, Volume2, VolumeX } from 'lucide-react';
-import { AlertPanel } from './components/AlertPanel';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  ExternalLink,
+  Gamepad2,
+  Send,
+  Smartphone,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { AlertPanel, buildReasonStrip } from './components/AlertPanel';
 import { AssignmentModal } from './components/AssignmentModal';
 import { FamilyCard } from './components/FamilyCard';
 import { GpsConsentModal } from './components/GpsConsentModal';
@@ -16,6 +27,7 @@ import { SafetyBanner } from './components/SafetyBanner';
 import { SimulationControls } from './components/SimulationControls';
 import { SlipSensorCard } from './components/SlipSensorCard';
 import { StudentMarker } from './components/StudentMarker';
+import { ThreeGhostDemo } from './components/ThreeGhostDemo';
 import {
   getProvinceAssignments,
   getProvinceSafeLandmarks,
@@ -27,7 +39,14 @@ import { useDeviceSensors } from './hooks/useDeviceSensors';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useRainMonitor } from './hooks/useRainMonitor';
 import { useSimulation } from './hooks/useSimulation';
-import { playWarningChime } from './lib/audioAlert';
+import { LEVEL_COPY, LEVEL_RANK } from './lib/alertEngine';
+import {
+  isVibrationSupported,
+  playWarningChime,
+  stopVibration,
+  triggerAlertVibration,
+} from './lib/audioAlert';
+import { formatDistanceVi } from './lib/geo';
 import { computeSlipRisk } from './lib/weatherAndRisk';
 import type {
   AssignmentProgress,
@@ -37,12 +56,25 @@ import type {
 } from './types';
 
 const PROGRESS_STORAGE_KEY = 'greenmap_assignment_progress_v1';
+type SheetDetent = 'collapsed' | 'half' | 'full';
 
 function loadAssignmentProgress(): Record<string, AssignmentProgress> {
   if (typeof window === 'undefined') return {};
   try {
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, AssignmentProgress>) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, AssignmentProgress>;
+    // One-time migration: sentAtMs -> markedAtMs
+    const migrated: Record<string, AssignmentProgress> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!v || typeof v !== 'object') continue;
+      migrated[k] = {
+        ...v,
+        markedAtMs: v.markedAtMs ?? v.sentAtMs,
+        sentAtMs: undefined,
+      };
+    }
+    return migrated;
   } catch {
     return {};
   }
@@ -58,11 +90,29 @@ export default function App() {
   const [assignmentProgress, setAssignmentProgress] = useState<Record<string, AssignmentProgress>>(
     () => loadAssignmentProgress()
   );
-  const [muted, setMuted] = useState(false);
+  // Audio OFF by default (LỆNH 10); vibration ON where supported
+  const [muted, setMuted] = useState(true);
+  const [vibrationEnabled, setVibrationEnabled] = useState(true);
+  const vibrationSupported = useMemo(() => isVibrationSupported(), []);
+  // Privacy gate: weather near-me opt-in is OFF by default and locked during real GPS
+  const [rainNearMeOptIn, setRainNearMeOptIn] = useState(false);
   const [sentToast, setSentToast] = useState<string | null>(null);
+  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('collapsed');
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const selectedProvince = selectedProvinceId ? PROVINCE_BY_ID[selectedProvinceId] : null;
-  const accent = selectedProvince?.theme?.accent ?? '#1e6b3a';
+  const accent = selectedProvince?.theme?.accent ?? '#0f766e';
 
   const zoneBundle = useMemo(() => {
     if (!selectedProvinceId) {
@@ -113,17 +163,28 @@ export default function App() {
   const sim = useSimulation({ provinceId: selectedProvinceId, onSample: handleSample });
   const sensors = useDeviceSensors();
 
+  const isRealGpsActive = positionMode === 'gps';
+
+  // Fixed province center by default; coarse snapped student pos only when opt-in ON and NOT real GPS
   const rainCenter = useMemo(() => {
-    if (currentFix?.pos) return currentFix.pos;
+    if (rainNearMeOptIn && !isRealGpsActive && currentFix?.pos) {
+      return currentFix.pos;
+    }
     if (selectedProvince?.center) {
       return { lat: selectedProvince.center[0], lng: selectedProvince.center[1] };
     }
     return null;
-  }, [currentFix?.pos?.lat, currentFix?.pos?.lng, selectedProvince?.center]);
+  }, [rainNearMeOptIn, isRealGpsActive, currentFix?.pos?.lat, currentFix?.pos?.lng, selectedProvince?.center]);
 
-  const { rainMode, setRainMode, rainState, refresh: refreshRain } = useRainMonitor(rainCenter);
+  const rainScopeLabel =
+    rainNearMeOptIn && !isRealGpsActive && currentFix?.pos
+      ? 'lưới ~5 km quanh điểm mô phỏng'
+      : selectedProvince
+        ? `tâm tỉnh ${selectedProvince.name} (lưới ~5 km)`
+        : 'tâm tỉnh';
 
-  // Determine nearest RiskZone metadata for recurring landslide / slippery factor
+  const { rainMode, setRainMode, rainState, refresh: refreshRain } = useRainMonitor(rainCenter, rainScopeLabel);
+
   const nearestRiskMeta = useMemo(() => {
     if (alert.zone) {
       return zoneBundle.all.find((z) => z.id === alert.zone!.id) ?? null;
@@ -160,28 +221,62 @@ export default function App() {
     }
   }, [assignmentProgress]);
 
-  // Procedural Web Audio warning chime on hazard/rain escalation (respects mute)
+  // Procedural Web Audio + Vibration on hazard escalation (with cooldowns)
   const prevAlertRef = useRef(alert.level);
-  const prevRainRef = useRef(rainState.level);
+  const lastStrongVibRef = useRef(0);
+  const lastDangerVibRef = useRef(0);
+
   useEffect(() => {
-    if (!muted && alert.level !== prevAlertRef.current) {
-      if (alert.level === 'DANGER_STOP' || alert.level === 'STRONG') {
+    const prev = prevAlertRef.current;
+    const cur = alert.level;
+    prevAlertRef.current = cur;
+
+    if (cur === prev) return;
+
+    const escalated = LEVEL_RANK[cur] > LEVEL_RANK[prev];
+    if (!escalated) {
+      stopVibration();
+      return;
+    }
+
+    const now = Date.now();
+    if (!muted) {
+      if (cur === 'DANGER_STOP' || cur === 'STRONG') {
         playWarningChime('danger');
-      } else if (alert.level === 'WARN') {
+      } else if (cur === 'WARN') {
         playWarningChime('caution');
       }
     }
-    prevAlertRef.current = alert.level;
-  }, [alert.level, muted]);
 
+    if (vibrationEnabled && vibrationSupported) {
+      if (cur === 'DANGER_STOP' && now - lastDangerVibRef.current >= 30_000) {
+        lastDangerVibRef.current = now;
+        triggerAlertVibration(cur, true);
+      } else if (cur === 'STRONG' && now - lastStrongVibRef.current >= 60_000) {
+        lastStrongVibRef.current = now;
+        triggerAlertVibration(cur, true);
+      } else if (cur === 'WARN') {
+        triggerAlertVibration(cur, true);
+      }
+    }
+  }, [alert.level, muted, vibrationEnabled, vibrationSupported]);
+
+  // Only chime rain on LIVE escalation (never on simulated or unavailable)
+  const prevRainRef = useRef(rainState.level);
   useEffect(() => {
-    if (!muted && rainState.level !== prevRainRef.current && rainState.level !== 'CLEAR') {
+    if (
+      !muted &&
+      rainState.source === 'live' &&
+      rainState.level !== prevRainRef.current &&
+      rainState.level !== 'CLEAR' &&
+      rainState.level !== 'UNKNOWN'
+    ) {
       playWarningChime('rain');
     }
     prevRainRef.current = rainState.level;
-  }, [rainState.level, muted]);
+  }, [rainState.level, rainState.source, muted]);
 
-  // Pause automated 2-min demo once it reaches STRONG so presenter can show away-hysteresis
+  // Pause automated 2-min demo once it reaches STRONG
   useEffect(() => {
     if (sim.demoAutoActive && alert.level === 'STRONG') {
       sim.pauseForDemoTarget();
@@ -192,30 +287,54 @@ export default function App() {
     gps.stop();
     sim.stop();
     sensors.stop();
+    stopVibration();
     resetAll();
     setPositionMode('none');
   }, [gps, sim, sensors, resetAll]);
 
-  // When student clicks into An Giang, Cần Thơ, or Lạng Sơn -> immediately prompt sensor & GPS consent!
+  // Stop vibration & tracking cleanly when hidden
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') {
+        stopVibration();
+      }
+    };
+    const onPageHide = () => {
+      stopVibration();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', onPageHide);
+      stopVibration();
+    };
+  }, []);
+
+  // Open province directly in OFF mode (NO auto-opening GPS consent modal!)
   const handleOpenProvince = useCallback(
     (id: OpenProvinceId) => {
       if (id !== selectedProvinceId) {
         stopAll();
         clearFamilyEvents();
+        setRainNearMeOptIn(false);
+        setSheetDetent('collapsed');
       }
       setSelectedProvinceId(id);
-      setGpsConsentOpen(true);
+      setGpsConsentOpen(false);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
     },
     [selectedProvinceId, stopAll, clearFamilyEvents]
   );
 
   const handleBackToPicker = useCallback(() => {
+    stopAll();
     setSelectedProvinceId(null);
     setGpsConsentOpen(false);
     setActiveAssignment(null);
+    setSheetDetent('collapsed');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
-  }, []);
+  }, [stopAll]);
 
   const handleStartSim = useCallback(() => {
     gps.stop();
@@ -242,6 +361,7 @@ export default function App() {
     sim.stop();
     resetAll();
     clearFamilyEvents();
+    setRainNearMeOptIn(false); // Lock off near-me rain when real GPS starts
     setPositionMode('gps');
     gps.start();
     void sensors.requestPermission();
@@ -268,24 +388,26 @@ export default function App() {
     }));
   }, []);
 
-  const handleSendToStudent = useCallback((assignmentId: string) => {
+  const handleMarkAssigned = useCallback((assignmentId: string) => {
     setAssignmentProgress((prev) => ({
       ...prev,
       [assignmentId]: {
         assignmentId,
         completed: prev[assignmentId]?.completed ?? false,
         score: prev[assignmentId]?.score ?? 0,
-        total: prev[assignmentId]?.total ?? 3,
-        sentAtMs: Date.now(),
+        total: prev[assignmentId]?.total ?? 4,
+        points: prev[assignmentId]?.points,
+        stars: prev[assignmentId]?.stars,
+        markedAtMs: Date.now(),
         completedAtMs: prev[assignmentId]?.completedAtMs,
         selectedAnswers: prev[assignmentId]?.selectedAnswers,
+        selectedWhyAnswers: prev[assignmentId]?.selectedWhyAnswers,
       },
     }));
-    setSentToast('Đã gửi bài tập tình huống địa phương tới học sinh!');
+    setSentToast('Đã đánh dấu giao bài trên máy này (mô phỏng) — chưa gửi tới học sinh.');
     window.setTimeout(() => setSentToast(null), 5000);
   }, []);
 
-  // Flag when the student is approaching a recurring landslide zone with an educational assignment
   const nearRecurringAssignment = useMemo(() => {
     if (!nearestRiskMeta?.isRecurring || !nearestRiskMeta.assignmentId) return null;
     const isNear =
@@ -301,8 +423,67 @@ export default function App() {
   const activeSessionProvinceName =
     positionMode !== 'none' && selectedProvince ? selectedProvince.name : null;
 
+  const cycleDetent = () => {
+    setSheetDetent((d) => (d === 'collapsed' ? 'half' : d === 'half' ? 'full' : 'collapsed'));
+  };
+
+  const renderAssignmentCards = (compact?: boolean) =>
+    provinceAssignments.map((assign) => {
+      const prog = assignmentProgress[assign.id];
+      return (
+        <section
+          key={assign.id}
+          aria-label="Game tình huống hình ảnh địa phương"
+          className={`rounded-2xl border-2 bg-[#fffdf7] shadow-sm ${compact ? 'p-4' : 'p-5'}`}
+          style={{ borderColor: accent }}
+        >
+          <div className={`flex flex-wrap items-start justify-between gap-3 ${compact ? 'flex-col' : ''}`}>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold" style={{ color: accent }}>
+                Mô phỏng học tập · {assign.badgeTitle}
+              </p>
+              <h2 className={`mt-1 font-extrabold text-[#4a2c14] ${compact ? 'text-base' : 'text-lg'}`}>
+                {assign.title}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#6b4423] sm:text-sm">
+                {assign.summary}
+              </p>
+              <p className="mt-1.5 text-xs text-[#6b4423]">
+                {prog?.completed
+                  ? `Đã chơi: ${prog.score}/${prog.total} màn đúng hành động · ${prog.points ?? prog.score * 100}/${prog.total * 100} điểm`
+                  : prog?.markedAtMs
+                    ? 'Đã đánh dấu giao bài trên máy này (mô phỏng) — chưa gửi tới học sinh.'
+                    : `Gồm ${assign.questions.length} màn chọn hình hai tầng & ${assign.recommendedBackupIds.length} điểm dự phòng MINH HỌA.`}
+              </p>
+            </div>
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
+              <button
+                type="button"
+                onClick={() => handleMarkAssigned(assign.id)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#0f766e] bg-white px-3.5 text-xs font-bold text-[#0f766e] hover:bg-teal-50 sm:text-sm"
+              >
+                <Send className="h-4 w-4" aria-hidden="true" />
+                Đánh dấu giao bài (mô phỏng)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAssignment(assign)}
+                style={{ backgroundColor: accent }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-bold text-white hover:brightness-95 sm:text-sm"
+              >
+                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                {prog?.completed ? 'Chơi lại tình huống' : 'Chơi tình huống'}
+              </button>
+            </div>
+          </div>
+        </section>
+      );
+    });
+
+  const levelMeta = LEVEL_COPY[alert.level];
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#fffaf0] text-[#4a2c14]">
+    <div className="flex min-h-screen flex-col bg-[#fffaf0] text-[#4a2c14]">
       <SafetyBanner />
 
       {!selectedProvince ? (
@@ -312,101 +493,258 @@ export default function App() {
           onStopActiveSession={stopAll}
           assignmentProgress={assignmentProgress}
         />
-      ) : (
-        <main className="w-full max-w-[1380px] mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4">
-          {/* Compact province header matching GreenMap identity */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#e3d3b8]">
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 min-w-0">
+      ) : isDesktop ? (
+          /* ========== DESKTOP LAYOUT (>=1024px) ========== */
+          <main className="mx-auto w-full max-w-[1380px] space-y-4 px-6 py-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3d3b8] pb-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleBackToPicker}
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#0f766e] bg-[#fffdf7] px-3.5 text-sm font-bold text-[#0f766e] hover:bg-teal-50"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Bản đồ Việt Nam
+                </button>
+                <GreenMapLogo compact />
+                <div className="min-w-0">
+                  <h1 className="truncate text-xl font-extrabold leading-snug" style={{ color: accent }}>
+                    {selectedProvince.name} — Mô phỏng sạt lở, mưa &amp; game tình huống
+                  </h1>
+                  <p className="text-xs leading-snug text-[#6b4423]">{selectedProvince.localNote}</p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? 'Bật âm thanh cảnh báo' : 'Tắt âm thanh cảnh báo'}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white"
+                >
+                  {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                  {muted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật'}
+                </button>
+                <button
+                  type="button"
+                  disabled={!vibrationSupported}
+                  onClick={() => setVibrationEnabled((v) => !v)}
+                  title={vibrationSupported ? 'Bật/tắt rung cảnh báo trên điện thoại hỗ trợ' : 'Thiết bị này không hỗ trợ rung trình duyệt'}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Smartphone className="h-4 w-4" aria-hidden="true" />
+                  {vibrationSupported ? (vibrationEnabled ? 'Rung: Bật' : 'Rung: Tắt') : 'Rung: Không hỗ trợ'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRequestGps}
+                  style={{ backgroundColor: accent }}
+                  className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-xs font-bold text-white hover:brightness-95"
+                >
+                  Cảm biến &amp; GPS
+                </button>
+              </div>
+            </div>
+
+            {sentToast && (
+              <div className="flex items-center gap-2 rounded-xl border border-[#0f766e] bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-950" role="status">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{sentToast}</span>
+              </div>
+            )}
+
+            <RainAlertBanner
+              rainState={rainState}
+              rainMode={rainMode}
+              rainNearMeOptIn={rainNearMeOptIn}
+              isRealGpsActive={isRealGpsActive}
+              onToggleNearMeOptIn={setRainNearMeOptIn}
+              onChangeRainMode={setRainMode}
+              onRefresh={refreshRain}
+            />
+
+            {nearRecurringAssignment && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-4 shadow-sm"
+                style={{ borderColor: accent, backgroundColor: selectedProvince.theme?.soft ?? '#fff4e8' }}
+                role="alert"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-sm font-extrabold text-[#4a2c14]">
+                    <Gamepad2 className="h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+                    <span>Gần vùng sạt lở mô phỏng định kỳ — mở game tình huống dự phòng!</span>
+                  </p>
+                  <p className="mt-0.5 text-sm text-[#6b4423]">
+                    {nearRecurringAssignment.title} · Xem các điểm dự phòng MINH HỌA trên bản đồ.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveAssignment(nearRecurringAssignment)}
+                  style={{ backgroundColor: accent }}
+                  className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white hover:brightness-95"
+                >
+                  Chơi tình huống ngay
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-12 items-start gap-5">
+              <div className="col-span-7 space-y-4 xl:col-span-8">
+                <MapErrorBoundary>
+                  <ProvinceMap
+                    province={selectedProvince}
+                    focusPos={currentFix?.pos ?? null}
+                    onMapClick={handleMapClick}
+                  >
+                    {(map) => (
+                      <>
+                        <RiskLayer
+                          map={map}
+                          province={selectedProvince}
+                          validActive={zoneBundle.validActive}
+                          invalidOrExpired={zoneBundle.invalidOrExpired}
+                          nearestZoneId={alert.zone?.id ?? null}
+                        />
+                        <SafeLandmarksLayer
+                          map={map}
+                          landmarks={safeLandmarks}
+                          nearbyRainPoints={rainState.nearbyPoints}
+                          rainLevel={rainState.level}
+                        />
+                        <StudentMarker
+                          map={map}
+                          pos={currentFix?.pos ?? null}
+                          accuracyM={currentFix?.accuracyM ?? null}
+                          headingDeg={currentFix?.headingDeg ?? null}
+                          source={currentFix?.source ?? null}
+                          nearestEdgePoint={alert.nearestEdgePoint}
+                          level={alert.level}
+                        />
+                      </>
+                    )}
+                  </ProvinceMap>
+                </MapErrorBoundary>
+
+                {renderAssignmentCards(false)}
+                <ThreeGhostDemo />
+                <RiskZoneList
+                  province={selectedProvince}
+                  validActive={zoneBundle.validActive}
+                  invalidOrExpired={zoneBundle.invalidOrExpired}
+                />
+              </div>
+
+              <div className="col-span-5 space-y-4 xl:col-span-4">
+                <AlertPanel alert={alert} positionMode={positionMode} />
+
+                <SlipSensorCard
+                  sensor={sensors.sensor}
+                  slipRisk={slipRisk}
+                  onRequestSensor={() => void sensors.requestPermission()}
+                  onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
+                  onChangeSimulatedSlope={sensors.setSimulatedSlope}
+                  onTriggerShake={sensors.triggerSimulatedShake}
+                />
+
+                <SimulationControls
+                  positionMode={positionMode}
+                  gpsState={gps.gpsState}
+                  gpsError={gps.errorMessage}
+                  simActive={sim.active}
+                  simPaused={sim.paused}
+                  simDirectionMode={sim.directionMode}
+                  simSpeedMps={sim.speedMps}
+                  simAccuracyM={sim.accuracyM}
+                  demoAutoActive={sim.demoAutoActive}
+                  onStartSim={handleStartSim}
+                  onStartDemo2Min={handleStartDemo2Min}
+                  onTogglePauseSim={sim.togglePause}
+                  onResetSim={sim.resetPosition}
+                  onStopAll={stopAll}
+                  onHeadToward={() => sim.headToward()}
+                  onHeadAway={() => sim.headAway()}
+                  onHeadLateral={() => sim.headLateral()}
+                  onTurnBy={sim.turnBy}
+                  onChangeSpeed={sim.changeSpeed}
+                  onChangeAccuracy={sim.changeAccuracy}
+                  onRequestGps={handleRequestGps}
+                />
+
+                <FamilyCard
+                  events={familyEvents}
+                  alert={alert}
+                  studentOptIn={studentOptIn}
+                  familyOptIn={familyOptIn}
+                  onToggleStudentOptIn={setStudentOptIn}
+                  onToggleFamilyOptIn={setFamilyOptIn}
+                  onAcknowledgeEvent={acknowledgeEvent}
+                  onClearEvents={clearFamilyEvents}
+                />
+              </div>
+            </div>
+
+            <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3d3b8] pt-3 text-xs text-[#6b4423]">
+              <span>
+                Bản đồ Việt Nam GreenMap — <strong>MÔ PHỎNG HỌC TẬP, KHÔNG PHẢI CẢNH BÁO THẬT</strong> · Hiệu quả CHƯA ĐO.
+              </span>
+              <span className="inline-flex flex-wrap items-center gap-3">
+                <a
+                  href="https://vndms.dmptc.gov.vn/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold underline hover:text-[#4a2c14]"
+                >
+                  VNDMS <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://nchmf.gov.vn/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold underline hover:text-[#4a2c14]"
+                >
+                  KTTV Quốc gia <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+                <span>Không lưu GPS · Tiến độ bài tập lưu cục bộ.</span>
+              </span>
+            </footer>
+          </main>
+        ) : (
+          /* ========== MOBILE APP-SHELL (<1024px) with 3-detent Bottom Sheet ========== */
+          <main className="mobile-app-shell relative flex w-full flex-1 flex-col">
+            {/* Compact floating header chip over full-screen map */}
+            <div className="pointer-events-none absolute inset-x-2 top-2 z-[850] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleBackToPicker}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#1e6b3a] bg-[#fffdf7] text-[#1e6b3a] text-sm font-bold hover:bg-[#eaf4ec] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="Quay về bản đồ Việt Nam"
+                className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-3 text-xs font-bold text-[#0f766e] shadow-md backdrop-blur-xs"
               >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                Bản đồ Việt Nam
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>{selectedProvince.name}</span>
               </button>
-              <div className="hidden md:block">
-                <GreenMapLogo compact />
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? 'Bật âm thanh cảnh báo' : 'Tắt âm thanh cảnh báo'}
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white/95 text-[#4a2c14] shadow-md"
+                >
+                  {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRequestGps}
+                  style={{ backgroundColor: accent }}
+                  className="min-h-[44px] cursor-pointer rounded-xl px-3 text-xs font-bold text-white shadow-md"
+                >
+                  GPS
+                </button>
               </div>
-              <div className="min-w-0 w-full sm:w-auto">
-                <h1 className="text-lg sm:text-xl font-extrabold leading-snug" style={{ color: accent }}>
-                  {selectedProvince.name} — An toàn sạt lở, mưa &amp; bài tập địa phương
-                </h1>
-                <p className="text-xs text-[#6b4423] leading-snug">
-                  {selectedProvince.localNote}
-                </p>
-              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setMuted((m) => !m)}
-                aria-label={muted ? 'Bật âm thanh cảnh báo' : 'Tắt âm thanh cảnh báo'}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] text-[#4a2c14] text-xs font-semibold hover:bg-white inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                {muted ? <VolumeX className="w-4 h-4" aria-hidden="true" /> : <Volume2 className="w-4 h-4" aria-hidden="true" />}
-                {muted ? 'Đang tắt âm' : 'Âm cảnh báo'}
-              </button>
-              <button
-                type="button"
-                onClick={handleRequestGps}
-                style={{ backgroundColor: accent }}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-white text-xs font-bold hover:brightness-95 whitespace-nowrap cursor-pointer"
-              >
-                Cảm biến &amp; GPS
-              </button>
-            </div>
-          </div>
-
-          {sentToast && (
-            <div
-              className="rounded-xl bg-[#eaf4ec] border border-[#1e6b3a] text-[#144727] px-4 py-2.5 text-sm font-semibold flex items-center gap-2"
-              role="status"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{sentToast}</span>
-            </div>
-          )}
-
-          {/* Weather & Rain alert banner (local + nearby ~14 km) */}
-          <RainAlertBanner
-            rainState={rainState}
-            rainMode={rainMode}
-            onChangeRainMode={setRainMode}
-            onRefresh={refreshRain}
-          />
-
-          {/* Automatic nudge when approaching a recurring landslide zone */}
-          {nearRecurringAssignment && (
-            <div
-              className="rounded-2xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm"
-              style={{ borderColor: accent, backgroundColor: selectedProvince.theme?.soft ?? '#fff4e8' }}
-              role="alert"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold text-[#4a2c14] flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
-                  <span>Em đang tiến gần vùng có sạt lở định kỳ — đã có bài tập dự phòng!</span>
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm text-[#6b4423]">
-                  {nearRecurringAssignment.title} · Gợi ý địa điểm trú an toàn lân cận ngay trên bản đồ.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveAssignment(nearRecurringAssignment)}
-                style={{ backgroundColor: accent }}
-                className="min-h-[42px] px-4 py-2 rounded-xl text-white text-sm font-bold hover:brightness-95 whitespace-nowrap cursor-pointer"
-              >
-                Mở bài tập ngay
-              </button>
-            </div>
-          )}
-
-          {/* Two-zone layout: Map + Safe Landmarks (left) | Alert + Sensor + Assignment + Controls (right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-            <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+            {/* Full-viewport interactive map */}
+            <div className="mobile-map-wrap flex-1">
               <MapErrorBoundary>
                 <ProvinceMap
                   province={selectedProvince}
@@ -426,6 +764,7 @@ export default function App() {
                         map={map}
                         landmarks={safeLandmarks}
                         nearbyRainPoints={rainState.nearbyPoints}
+                        rainLevel={rainState.level}
                       />
                       <StudentMarker
                         map={map}
@@ -440,173 +779,160 @@ export default function App() {
                   )}
                 </ProvinceMap>
               </MapErrorBoundary>
-
-              {/* Recurring Landslide Educational Assignment Card right below map on desktop */}
-              <div className="hidden lg:block space-y-4">
-                {provinceAssignments.map((assign) => {
-                  const prog = assignmentProgress[assign.id];
-                  return (
-                    <section
-                      key={assign.id}
-                      aria-label="Bài tập dự phòng vùng sạt lở định kỳ"
-                      className="rounded-2xl bg-[#fffdf7] border-2 p-5 shadow-sm"
-                      style={{ borderColor: accent }}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold" style={{ color: accent }}>
-                            Vùng sạt lở định kỳ · Bài tập giáo dục địa phương
-                          </p>
-                          <h2 className="mt-1 text-lg font-extrabold text-[#4a2c14]">
-                            {assign.title}
-                          </h2>
-                          <p className="mt-1 text-sm text-[#6b4423] leading-relaxed">
-                            {assign.summary}
-                          </p>
-                          <p className="mt-2 text-xs text-[#6b4423]">
-                            {prog?.completed
-                              ? `Hoàn thành: ${prog.score}/${prog.total} câu đúng`
-                              : prog?.sentAtMs
-                                ? 'Đã gửi cho học sinh — đang chờ hoàn thành'
-                                : `Gồm ${assign.questions.length} câu hỏi tình huống & ${assign.recommendedBackupIds.length} điểm dự phòng an toàn lân cận.`}
-                          </p>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleSendToStudent(assign.id)}
-                            className="min-h-[42px] px-4 py-2 rounded-xl border-2 border-[#1e6b3a] bg-white text-[#1e6b3a] text-sm font-bold hover:bg-[#eaf4ec] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <Send className="w-4 h-4" aria-hidden="true" />
-                            Gửi bài tập
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setActiveAssignment(assign)}
-                            style={{ backgroundColor: accent }}
-                            className="min-h-[42px] px-4 py-2 rounded-xl text-white text-sm font-bold hover:brightness-95 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <BookOpen className="w-4 h-4" aria-hidden="true" />
-                            {prog?.completed ? 'Xem lại bài tập' : 'Làm bài tập'}
-                          </button>
-                        </div>
-                      </div>
-                    </section>
-                  );
-                })}
-
-                <RiskZoneList
-                  province={selectedProvince}
-                  validActive={zoneBundle.validActive}
-                  invalidOrExpired={zoneBundle.invalidOrExpired}
-                />
-              </div>
             </div>
 
-            <div className="lg:col-span-5 xl:col-span-4 space-y-4">
-              <AlertPanel alert={alert} positionMode={positionMode} />
+            {/* 3-detent Bottom Sheet (collapsed <=25%, half 60%, full 88%) */}
+            <section
+              aria-label="Bảng điều khiển và bài tập"
+              data-testid="mobile-bottom-sheet"
+              data-detent={sheetDetent}
+              className={`bottom-sheet safe-bottom ${
+                sheetDetent === 'full'
+                  ? 'h-[86dvh]'
+                  : sheetDetent === 'half'
+                    ? 'h-[58dvh]'
+                    : 'h-[156px]'
+              }`}
+            >
+              {/* Handle + Collapsed summary strip */}
+              <button
+                type="button"
+                onClick={cycleDetent}
+                aria-expanded={sheetDetent !== 'collapsed'}
+                aria-label="Kéo mở rộng hoặc thu gọn bảng thông tin"
+                className="flex w-full shrink-0 cursor-pointer flex-col items-center gap-1 border-b border-slate-200 px-4 pb-2 pt-2 text-left"
+              >
+                <span className="h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900">
+                      {levelMeta.icon} {levelMeta.shortLabel} ·{' '}
+                      <span className="font-mono tabular-nums">
+                        {formatDistanceVi(alert.distanceM, alert.inside)}
+                      </span>
+                    </p>
+                    <p className="truncate text-[11px] font-medium text-slate-600">
+                      {buildReasonStrip(alert)}
+                    </p>
+                  </div>
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                    {sheetDetent === 'full' ? (
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </span>
+                </div>
+              </button>
 
-              <SlipSensorCard
-                sensor={sensors.sensor}
-                slipRisk={slipRisk}
-                onRequestSensor={() => void sensors.requestPermission()}
-                onChangeSimulatedSlope={sensors.setSimulatedSlope}
-                onTriggerShake={sensors.triggerSimulatedShake}
-              />
-
-              <SimulationControls
-                positionMode={positionMode}
-                gpsState={gps.gpsState}
-                gpsError={gps.errorMessage}
-                simActive={sim.active}
-                simPaused={sim.paused}
-                simDirectionMode={sim.directionMode}
-                simSpeedMps={sim.speedMps}
-                simAccuracyM={sim.accuracyM}
-                demoAutoActive={sim.demoAutoActive}
-                onStartSim={handleStartSim}
-                onStartDemo2Min={handleStartDemo2Min}
-                onTogglePauseSim={sim.togglePause}
-                onResetSim={sim.resetPosition}
-                onStopAll={stopAll}
-                onHeadToward={() => sim.headToward()}
-                onHeadAway={() => sim.headAway()}
-                onHeadLateral={() => sim.headLateral()}
-                onTurnBy={sim.turnBy}
-                onChangeSpeed={sim.changeSpeed}
-                onChangeAccuracy={sim.changeAccuracy}
-                onRequestGps={handleRequestGps}
-              />
-
-              <FamilyCard
-                events={familyEvents}
-                alert={alert}
-                studentOptIn={studentOptIn}
-                familyOptIn={familyOptIn}
-                onToggleStudentOptIn={setStudentOptIn}
-                onToggleFamilyOptIn={setFamilyOptIn}
-                onAcknowledgeEvent={acknowledgeEvent}
-                onClearEvents={clearFamilyEvents}
-              />
-
-              {/* Mobile puts Assignments & RiskZoneList below controls */}
-              <div className="lg:hidden space-y-4">
-                {provinceAssignments.map((assign) => {
-                  const prog = assignmentProgress[assign.id];
-                  return (
-                    <section
-                      key={assign.id}
-                      aria-label="Bài tập dự phòng vùng sạt lở định kỳ"
-                      className="rounded-2xl bg-[#fffdf7] border-2 p-4 shadow-sm"
-                      style={{ borderColor: accent }}
+              {/* Quick actions always reachable in collapsed detent */}
+              {sheetDetent === 'collapsed' ? (
+                <div className="flex items-center gap-2 px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={handleStartSim}
+                    className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-900 px-3 text-xs font-bold text-white"
+                  >
+                    Mô phỏng
+                  </button>
+                  {provinceAssignments[0] && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveAssignment(provinceAssignments[0])}
+                      style={{ backgroundColor: accent }}
+                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-white"
                     >
-                      <p className="text-xs font-bold" style={{ color: accent }}>
-                        Vùng sạt lở định kỳ · Bài tập dự phòng
-                      </p>
-                      <h2 className="mt-1 text-base font-extrabold text-[#4a2c14]">
-                        {assign.title}
-                      </h2>
-                      <p className="mt-1 text-xs text-[#6b4423] leading-relaxed">
-                        {prog?.completed
-                          ? `Hoàn thành: ${prog.score}/${prog.total} câu đúng`
-                          : `${assign.questions.length} câu hỏi & ${assign.recommendedBackupIds.length} điểm trú an toàn lân cận.`}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSendToStudent(assign.id)}
-                          className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border-2 border-[#1e6b3a] bg-white text-[#1e6b3a] text-xs font-bold cursor-pointer"
-                        >
-                          Gửi bài tập
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveAssignment(assign)}
-                          style={{ backgroundColor: accent }}
-                          className="flex-1 min-h-[42px] px-3 py-2 rounded-xl text-white text-xs font-bold cursor-pointer"
-                        >
-                          {prog?.completed ? 'Xem lại' : 'Làm bài tập'}
-                        </button>
-                      </div>
-                    </section>
-                  );
-                })}
-                <RiskZoneList
-                  province={selectedProvince}
-                  validActive={zoneBundle.validActive}
-                  invalidOrExpired={zoneBundle.invalidOrExpired}
-                />
-              </div>
-            </div>
-          </div>
+                      <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                      Chơi tình huống
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+                  {sentToast && (
+                    <div className="flex items-center gap-2 rounded-xl border border-[#0f766e] bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-950" role="status">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{sentToast}</span>
+                    </div>
+                  )}
 
-          <footer className="pt-3 mt-4 border-t border-[#e3d3b8] text-xs text-[#6b4423] flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Bản đồ Việt Nam GreenMap — Ứng dụng học tập &amp; thực hành phòng tránh thiên tai, <strong>không phải cảnh báo chính thức</strong>.
-            </span>
-            <span>Không lưu vị trí GPS · Tiến độ bài tập lưu cục bộ trên trình duyệt này.</span>
-          </footer>
-        </main>
+                  <AlertPanel alert={alert} positionMode={positionMode} />
+
+                  <RainAlertBanner
+                    rainState={rainState}
+                    rainMode={rainMode}
+                    rainNearMeOptIn={rainNearMeOptIn}
+                    isRealGpsActive={isRealGpsActive}
+                    onToggleNearMeOptIn={setRainNearMeOptIn}
+                    onChangeRainMode={setRainMode}
+                    onRefresh={refreshRain}
+                  />
+
+                  {renderAssignmentCards(true)}
+
+                  <SlipSensorCard
+                    sensor={sensors.sensor}
+                    slipRisk={slipRisk}
+                    onRequestSensor={() => void sensors.requestPermission()}
+                    onToggleMotionOptIn={(checked) => void sensors.setMotionOptIn(checked)}
+                    onChangeSimulatedSlope={sensors.setSimulatedSlope}
+                    onTriggerShake={sensors.triggerSimulatedShake}
+                  />
+
+                  <SimulationControls
+                    positionMode={positionMode}
+                    gpsState={gps.gpsState}
+                    gpsError={gps.errorMessage}
+                    simActive={sim.active}
+                    simPaused={sim.paused}
+                    simDirectionMode={sim.directionMode}
+                    simSpeedMps={sim.speedMps}
+                    simAccuracyM={sim.accuracyM}
+                    demoAutoActive={sim.demoAutoActive}
+                    onStartSim={handleStartSim}
+                    onStartDemo2Min={handleStartDemo2Min}
+                    onTogglePauseSim={sim.togglePause}
+                    onResetSim={sim.resetPosition}
+                    onStopAll={stopAll}
+                    onHeadToward={() => sim.headToward()}
+                    onHeadAway={() => sim.headAway()}
+                    onHeadLateral={() => sim.headLateral()}
+                    onTurnBy={sim.turnBy}
+                    onChangeSpeed={sim.changeSpeed}
+                    onChangeAccuracy={sim.changeAccuracy}
+                    onRequestGps={handleRequestGps}
+                  />
+
+                  <ThreeGhostDemo />
+
+                  <FamilyCard
+                    events={familyEvents}
+                    alert={alert}
+                    studentOptIn={studentOptIn}
+                    familyOptIn={familyOptIn}
+                    onToggleStudentOptIn={setStudentOptIn}
+                    onToggleFamilyOptIn={setFamilyOptIn}
+                    onAcknowledgeEvent={acknowledgeEvent}
+                    onClearEvents={clearFamilyEvents}
+                  />
+
+                  <RiskZoneList
+                    province={selectedProvince}
+                    validActive={zoneBundle.validActive}
+                    invalidOrExpired={zoneBundle.invalidOrExpired}
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pb-4 pt-3 text-[11px] text-slate-600">
+                    <span>MÔ PHỎNG HỌC TẬP · Hiệu quả CHƯA ĐO</span>
+                    <span className="inline-flex gap-3">
+                      <a href="https://vndms.dmptc.gov.vn/" target="_blank" rel="noopener noreferrer" className="underline">VNDMS</a>
+                      <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener noreferrer" className="underline">KTTV</a>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </section>
+          </main>
       )}
 
       <GpsConsentModal
@@ -623,10 +949,12 @@ export default function App() {
         assignment={activeAssignment}
         landmarks={safeLandmarks}
         studentPos={currentFix?.pos ?? null}
-        provinceAccent={accent}
-        existingProgress={activeAssignment ? assignmentProgress[activeAssignment.id] : undefined}
-        onSaveProgress={handleSaveProgress}
-        onSendToStudent={handleSendToStudent}
+        isSimPosition={positionMode === 'simulation'}
+        progress={activeAssignment ? assignmentProgress[activeAssignment.id] ?? null : null}
+        muted={muted}
+        onToggleMute={() => setMuted((m) => !m)}
+        onMarkAssigned={handleMarkAssigned}
+        onComplete={handleSaveProgress}
         onClose={() => setActiveAssignment(null)}
       />
     </div>

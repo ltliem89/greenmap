@@ -74,9 +74,9 @@ export const LEVEL_COPY: Record<AlertLevel, { shortLabel: string; icon: string; 
   OFF: {
     shortLabel: 'Tắt',
     icon: '○',
-    title: 'Chưa bật bảo vệ chuyến đi',
+    title: 'Chưa bật phiên theo dõi mô phỏng',
     nextAction:
-      'Bấm “Bật bảo vệ chuyến đi” (GPS thật, tự nguyện) hoặc “Mô phỏng di chuyển” để demo. Vị trí không được đọc khi đang tắt.',
+      'Bấm “Bật phiên theo dõi mô phỏng (GPS)” hoặc “Mô phỏng di chuyển” để thử nghiệm. Vị trí không được đọc khi đang tắt.',
   },
   MONITOR: {
     shortLabel: 'Theo dõi',

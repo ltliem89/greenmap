@@ -1,303 +1,662 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, MapPin, Send, ShieldCheck, X, XCircle } from 'lucide-react';
-import { findNearestSafeLandmarks, scoreAssignment } from '../lib/weatherAndRisk';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCopy,
+  Heart,
+  Info,
+  MapPin,
+  RotateCcw,
+  Send,
+  Star,
+  Volume2,
+  VolumeX,
+  X,
+  XCircle,
+  ChevronRight,
+} from 'lucide-react';
+import type {
+  AssignmentProgress,
+  EducationalAssignment,
+  LatLng,
+  SafeLandmark,
+} from '../types';
+import { buildShuffledOrder, findNearestSafeLandmarks, scoreAssignment } from '../lib/weatherAndRisk';
 import { formatDistanceVi } from '../lib/geo';
-import type { AssignmentProgress, EducationalAssignment, LatLng, SafeLandmark } from '../types';
+import { playGameSound } from '../lib/audioAlert';
+import { ScenarioChoiceArt } from './ScenarioChoiceArt';
 
 interface AssignmentModalProps {
   open: boolean;
   assignment: EducationalAssignment | null;
   landmarks: SafeLandmark[];
   studentPos: LatLng | null;
-  provinceAccent?: string;
-  existingProgress?: AssignmentProgress;
-  onSaveProgress: (progress: AssignmentProgress) => void;
-  onSendToStudent: (assignmentId: string, shareText: string) => void;
+  isSimPosition: boolean;
+  progress: AssignmentProgress | null;
+  muted: boolean;
+  onToggleMute: () => void;
   onClose: () => void;
+  onMarkAssigned: (assignmentId: string) => void;
+  onComplete: (progress: AssignmentProgress) => void;
 }
 
-export function AssignmentModal({
+export const AssignmentModal: React.FC<AssignmentModalProps> = ({
   open,
   assignment,
   landmarks,
   studentPos,
-  provinceAccent = '#1e6b3a',
-  existingProgress,
-  onSaveProgress,
-  onSendToStudent,
+  isSimPosition,
+  progress,
+  muted,
+  onToggleMute,
   onClose,
-}: AssignmentModalProps) {
-  const [selected, setSelected] = useState<Array<number | null>>(() =>
-    assignment ? assignment.questions.map((_, i) => existingProgress?.selectedAnswers?.[i] ?? null) : []
-  );
-  const [submitted, setSubmitted] = useState(Boolean(existingProgress?.completed));
-  const [copiedNotice, setCopiedNotice] = useState<string | null>(null);
+  onMarkAssigned,
+  onComplete,
+}) => {
+  const [seed, setSeed] = useState(1);
+  const [stageIdx, setStageIdx] = useState(0);
+  const [selectedAction, setSelectedAction] = useState<Array<number | null>>([]);
+  const [selectedWhy, setSelectedWhy] = useState<Array<number | null>>([]);
+  const [checkedStages, setCheckedStages] = useState<boolean[]>([]);
+  const [showSummary, setShowSummary] = useState(false);
+  const [lives, setLives] = useState(3);
+  const [sceneImgError, setSceneImgError] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [markToast, setMarkToast] = useState<string | null>(null);
 
-  // Keep local state in sync when modal switches assignment
-  const key = assignment?.id ?? '';
-  const [lastKey, setLastKey] = useState(key);
-  if (key !== lastKey) {
-    setLastKey(key);
-    setSelected(
-      assignment ? assignment.questions.map((_, i) => existingProgress?.selectedAnswers?.[i] ?? null) : []
-    );
-    setSubmitted(Boolean(existingProgress?.completed));
-    setCopiedNotice(null);
-  }
+  useEffect(() => {
+    if (!open || !assignment) return;
+    const len = assignment.questions.length;
+    setStageIdx(0);
+    setSelectedAction(Array(len).fill(null));
+    setSelectedWhy(Array(len).fill(null));
+    setCheckedStages(Array(len).fill(false));
+    setShowSummary(false);
+    setLives(3);
+    setSceneImgError(false);
+    setCopyStatus(null);
+    setMarkToast(null);
+  }, [open, assignment?.id, seed]);
 
-  const backupLandmarks = useMemo(() => {
+  useEffect(() => {
+    setSceneImgError(false);
+  }, [stageIdx]);
+
+  const currentQuestion = assignment?.questions[stageIdx] ?? null;
+
+  const optionOrder = useMemo(() => {
+    if (!currentQuestion) return [];
+    return buildShuffledOrder(currentQuestion.visualOptions.length, seed * 31 + stageIdx * 7 + 3);
+  }, [currentQuestion?.id, seed, stageIdx]);
+
+  const whyOrder = useMemo(() => {
+    if (!currentQuestion) return [];
+    return buildShuffledOrder(currentQuestion.whyOptions.length, seed * 17 + stageIdx * 11 + 5);
+  }, [currentQuestion?.id, seed, stageIdx]);
+
+  const rankedLandmarks = useMemo(() => {
     if (!assignment) return [];
-    const subset = landmarks.filter((lm) => assignment.recommendedBackupIds.includes(lm.id));
-    if (studentPos) return findNearestSafeLandmarks(studentPos, subset);
-    return subset.map((lm) => ({ landmark: lm, distanceM: Infinity, bearingDeg: null, compassText: '—' }));
-  }, [assignment, landmarks, studentPos]);
+    const recommended = landmarks.filter((lm) => assignment.recommendedBackupIds.includes(lm.id));
+    const pool = recommended.length > 0 ? recommended : landmarks;
+    if (!studentPos || !isSimPosition) {
+      return pool.map((landmark) => ({ landmark, distanceM: null as number | null, compassText: '' }));
+    }
+    return findNearestSafeLandmarks(studentPos, pool).map((r) => ({
+      landmark: r.landmark,
+      distanceM: r.distanceM,
+      compassText: r.compassText,
+    }));
+  }, [assignment, landmarks, studentPos, isSimPosition]);
+
+  const liveResult = useMemo(() => {
+    if (!assignment) {
+      return { score: 0, total: 0, points: 0, maxPoints: 0, stars: 0, passed: false, allAnswered: false, whyCorrectCount: 0 };
+    }
+    return scoreAssignment(assignment.questions, selectedAction, selectedWhy);
+  }, [assignment, selectedAction, selectedWhy]);
 
   if (!open || !assignment) return null;
 
-  const result = scoreAssignment(assignment.questions, selected);
+  const stageAction = selectedAction[stageIdx] ?? null;
+  const stageWhy = selectedWhy[stageIdx] ?? null;
+  const stageChecked = checkedStages[stageIdx] ?? false;
 
-  const handleSelectOption = (qIdx: number, optIdx: number) => {
-    if (submitted) return;
-    setSelected((prev) => {
+  const handleSelectAction = (origIdx: number) => {
+    if (stageChecked) return;
+    setSelectedAction((prev) => {
       const next = [...prev];
-      next[qIdx] = optIdx;
+      next[stageIdx] = origIdx;
       return next;
     });
   };
 
-  const handleSubmit = () => {
-    if (!result.allAnswered) return;
-    setSubmitted(true);
-    onSaveProgress({
-      assignmentId: assignment.id,
-      completed: true,
-      score: result.score,
-      total: result.total,
-      sentAtMs: existingProgress?.sentAtMs,
-      completedAtMs: Date.now(),
-      selectedAnswers: selected.map((v) => v ?? -1),
+  const handleSelectWhy = (origIdx: number) => {
+    if (stageChecked) return;
+    setSelectedWhy((prev) => {
+      const next = [...prev];
+      next[stageIdx] = origIdx;
+      return next;
     });
   };
 
-  const handleRetry = () => {
-    setSelected(assignment.questions.map(() => null));
-    setSubmitted(false);
-  };
-
-  const handleSendClick = async () => {
-    const landmarkNames = backupLandmarks.map((b) => `- ${b.landmark.name}`).join('\n');
-    const shareText = `[GreenMap Bài tập dự phòng sạt lở định kỳ]\n${assignment.title}\nBối cảnh: ${assignment.contextLocation}\nĐịa điểm dự phòng lân cận:\n${landmarkNames}\nEm hãy mở ứng dụng GreenMap để trả lời ${assignment.questions.length} câu hỏi tình huống và lập phương án an toàn.`;
-    onSendToStudent(assignment.id, shareText);
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopiedNotice('Đã gửi vào danh sách bài tập của học sinh & sao chép nội dung để gửi Zalo/nhóm lớp.');
-    } catch {
-      setCopiedNotice('Đã gửi bài tập vào thông báo học sinh trên ứng dụng.');
+  const handleCheckStage = () => {
+    if (!currentQuestion || stageAction === null || stageWhy === null || stageChecked) return;
+    const actionOk = stageAction === currentQuestion.correctIndex;
+    const whyOk = stageWhy === currentQuestion.correctWhyIndex;
+    setCheckedStages((prev) => {
+      const next = [...prev];
+      next[stageIdx] = true;
+      return next;
+    });
+    if (actionOk && whyOk) {
+      if (!muted) playGameSound('correct');
+    } else if (actionOk) {
+      if (!muted) playGameSound('correct');
+    } else {
+      if (!muted) playGameSound('wrong');
+      setLives((l) => Math.max(0, l - 1));
     }
   };
 
+  const handleAdvance = () => {
+    if (stageIdx < assignment.questions.length - 1) {
+      setStageIdx((i) => i + 1);
+    } else {
+      const finalScore = scoreAssignment(assignment.questions, selectedAction, selectedWhy);
+      if (!muted) playGameSound('win');
+      setShowSummary(true);
+      onComplete({
+        assignmentId: assignment.id,
+        completed: true,
+        score: finalScore.score,
+        total: finalScore.total,
+        points: finalScore.points,
+        stars: finalScore.stars,
+        markedAtMs: progress?.markedAtMs,
+        completedAtMs: Date.now(),
+        selectedAnswers: selectedAction.map((v) => v ?? -1),
+        selectedWhyAnswers: selectedWhy.map((v) => v ?? -1),
+      });
+    }
+  };
+
+  const handleReplay = () => {
+    setSeed((s) => s + 1);
+  };
+
+  const handleMarkLocal = () => {
+    onMarkAssigned(assignment.id);
+    setMarkToast('Đã đánh dấu giao bài trên máy này (mô phỏng) — chưa gửi tới học sinh.');
+  };
+
+  const handleCopyContent = async () => {
+    const lines = [
+      '[MÔ PHỎNG HỌC TẬP — chưa gửi tự động]',
+      assignment.title,
+      `Neo SGK: ${assignment.sgkAnchor}`,
+      `Bối cảnh: ${assignment.contextLocation}`,
+      '',
+      ...assignment.questions.map((q, i) =>
+        [
+          `Câu ${i + 1} (${q.conceptLabel}): ${q.prompt}`,
+          ...q.visualOptions.map((o, j) => `  - ${String.fromCharCode(65 + j)}. ${o.label} (${o.costTag})`),
+          `  Vì sao: ${q.whyPrompt}`,
+          '',
+        ].join('\n')
+      ),
+      'Lưu ý: Điểm dự phòng trong ứng dụng là MINH HỌA — chưa kiểm chứng. Hỏi thầy cô/chính quyền địa phương điểm trú thật.',
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopyStatus({ kind: 'ok', text: 'Đã sao chép nội dung bài tập vào bộ nhớ tạm.' });
+    } catch {
+      setCopyStatus({ kind: 'err', text: 'Không sao chép tự động được trên trình duyệt này. Vui lòng thử lại hoặc chép tay.' });
+    }
+  };
+
+  const isActionCorrect = currentQuestion && stageChecked && stageAction === currentQuestion.correctIndex;
+  const isWhyCorrect = currentQuestion && stageChecked && stageWhy === currentQuestion.correctWhyIndex;
+  const markedTime = progress?.markedAtMs
+    ? new Date(progress.markedAtMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
   return (
     <div
-      className="fixed inset-0 z-[1300] bg-[#2b1a0c]/55 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/65 p-2 backdrop-blur-[2px] sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="assignment-modal-title"
+      aria-label={assignment.title}
     >
-      <div className="bg-[#fffdf7] border-2 rounded-2xl max-w-3xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden" style={{ borderColor: provinceAccent }}>
-        {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-[#efe3cc] flex items-start justify-between gap-3 shrink-0">
+      <div className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        {/* Top Game HUD */}
+        <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-900 px-3.5 py-2.5 text-white sm:px-5">
           <div className="min-w-0">
-            <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: provinceAccent }}>
-              <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Bài tập tình huống · Vùng sạt lở định kỳ</span>
+            <p className="truncate text-[11px] font-medium uppercase tracking-wider text-amber-300">
+              Mô phỏng học tập · {assignment.badgeTitle}
             </p>
-            <h2 id="assignment-modal-title" className="text-lg sm:text-xl font-extrabold text-[#4a2c14] mt-1 leading-snug">
-              {assignment.title}
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#6b4423] leading-relaxed">
-              {assignment.recurrenceSchedule} · {assignment.contextLocation}
-            </p>
+            <h2 className="truncate text-sm font-bold sm:text-base">{assignment.title}</h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng bài tập tình huống"
-            className="w-9 h-9 rounded-full hover:bg-[#f5ebd9] flex items-center justify-center text-[#6b4423] cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Lives */}
+            <div className="flex items-center gap-0.5 rounded-lg bg-white/10 px-2 py-1" title="Lượt giữ tim">
+              {[0, 1, 2].map((i) => (
+                <Heart
+                  key={i}
+                  className={`h-4 w-4 transition-transform ${
+                    i < lives ? 'fill-rose-400 text-rose-400' : 'text-slate-500'
+                  }`}
+                />
+              ))}
+            </div>
+
+            {/* Points */}
+            <div className="rounded-lg bg-amber-400/20 px-2.5 py-1 text-xs font-bold tabular-nums text-amber-200">
+              {liveResult.points}/{assignment.questions.length * 100} điểm
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+            >
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng trò chơi tình huống"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Stage dots */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-600 sm:px-5">
+          <div className="flex items-center gap-1.5">
+            {assignment.questions.map((q, idx) => {
+              const checked = checkedStages[idx];
+              const ok = checked && selectedAction[idx] === q.correctIndex;
+              const bothOk = ok && selectedWhy[idx] === q.correctWhyIndex;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => {
+                    if (showSummary || idx <= stageIdx || checkedStages[idx - 1]) {
+                      setShowSummary(false);
+                      setStageIdx(idx);
+                    }
+                  }}
+                  aria-label={`Tình huống ${idx + 1}: ${q.conceptLabel}`}
+                  className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition ${
+                    !showSummary && idx === stageIdx
+                      ? 'bg-slate-900 text-white'
+                      : bothOk
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : ok
+                      ? 'bg-amber-100 text-amber-800'
+                      : checked
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-slate-200/70 text-slate-600'
+                  }`}
+                >
+                  <span>{idx + 1}</span>
+                  <span className="hidden sm:inline">{q.conceptLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] font-medium text-slate-500">
+            {showSummary ? 'Tổng kết' : `Màn ${stageIdx + 1}/${assignment.questions.length}`}
+          </span>
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
-          {/* Real event context */}
-          <div className="rounded-xl bg-[#faf2e4] border border-[#e3d3b8] p-4 text-sm text-[#4a2c14] space-y-1.5">
-            <p className="font-bold">Bối cảnh thực tế địa phương:</p>
-            <p className="leading-relaxed text-[#6b4423]">{assignment.realEventNote}</p>
-          </div>
-
-          {/* Nearby local backup safe places */}
-          <div>
-            <h3 className="text-sm font-extrabold text-[#1e6b3a] flex items-center gap-1.5 mb-2.5">
-              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              Địa điểm dự phòng lân cận tại địa phương
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {backupLandmarks.map(({ landmark, distanceM, compassText }) => (
-                <div
-                  key={landmark.id}
-                  className="rounded-xl bg-[#f1f8f2] border border-[#c6e0cb] p-3 text-xs leading-snug"
-                >
-                  <p className="font-bold text-[#1e6b3a] flex items-start gap-1">
-                    <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>{landmark.name}</span>
-                  </p>
-                  {Number.isFinite(distanceM) && (
-                    <p className="mt-1 font-mono font-semibold text-[#1e4d2b] tabular-nums">
-                      Cách ~{formatDistanceVi(distanceM)} · hướng {compassText}
-                    </p>
-                  )}
-                  <p className="mt-1 text-[#3d5a43]">{landmark.roleNote}</p>
+        <div className="flex-1 overflow-y-auto px-3.5 py-3 sm:px-5 sm:py-4">
+          {!showSummary && currentQuestion ? (
+            <div className="space-y-4">
+              {/* Scene Illustration Header */}
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+                {!sceneImgError ? (
+                  <img
+                    src={currentQuestion.sceneImageUrl}
+                    alt={currentQuestion.sceneAlt}
+                    referrerPolicy="no-referrer"
+                    onError={() => setSceneImgError(true)}
+                    className="aspect-[16/9] max-h-56 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-[16/9] max-h-48 w-full items-center justify-center bg-slate-800 p-6 text-center text-sm text-slate-200">
+                    {currentQuestion.sceneAlt}
+                  </div>
+                )}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent px-4 pb-3 pt-10 text-white">
+                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                    <span className="rounded bg-amber-400 px-1.5 py-0.5 text-slate-950">
+                      {currentQuestion.sceneBadge}
+                    </span>
+                    <span className="text-slate-200">{currentQuestion.conceptLabel}</span>
+                  </div>
+                  <p className="text-sm font-semibold leading-snug sm:text-base">{currentQuestion.prompt}</p>
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
 
-          {/* Questions */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-extrabold text-[#4a2c14]">
-              Câu hỏi xử lý tình huống ({assignment.questions.length} câu)
-            </h3>
-            {assignment.questions.map((q, qIdx) => {
-              const userChoice = selected[qIdx];
-              const isCorrect = userChoice === q.correctIndex;
-              return (
-                <fieldset
-                  key={q.id}
-                  className="rounded-xl border border-[#e3d3b8] bg-white p-4 space-y-2.5"
-                >
-                  <legend className="text-sm font-bold text-[#4a2c14] leading-snug px-1">
-                    Câu {qIdx + 1}: {q.prompt}
-                  </legend>
-                  <div className="space-y-2">
-                    {q.options.map((opt, optIdx) => {
-                      const picked = userChoice === optIdx;
-                      let btnStyle = 'border-[#dfd0b6] bg-[#fffdf7] text-[#4a2c14] hover:bg-[#faf2e4]';
-                      if (submitted) {
-                        if (optIdx === q.correctIndex) {
-                          btnStyle = 'border-[#1e6b3a] bg-[#eaf4ec] text-[#144727] font-semibold';
-                        } else if (picked && optIdx !== q.correctIndex) {
-                          btnStyle = 'border-[#c40000] bg-[#fff1f1] text-[#7f1d1d]';
-                        } else {
-                          btnStyle = 'border-[#e8dfd0] bg-white text-[#7c6652] opacity-75';
-                        }
-                      } else if (picked) {
-                        btnStyle = 'border-[#1e6b3a] bg-[#eaf4ec] text-[#144727] font-semibold';
+              {/* Step A: Picture Choice Cards */}
+              <section>
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                    Bước 1 · Chọn hình hành động em muốn làm
+                  </h3>
+                  <span className="text-[11px] text-slate-500">Không phải mọi cách đều miễn phí rủi ro</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {optionOrder.map((origIdx, displayIdx) => {
+                    const opt = currentQuestion.visualOptions[origIdx];
+                    const isPicked = stageAction === origIdx;
+                    const isCorrectOpt = origIdx === currentQuestion.correctIndex;
+
+                    let cardStyle = 'border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50';
+                    let badgeNode: React.ReactNode = null;
+                    if (stageChecked) {
+                      if (isCorrectOpt) {
+                        cardStyle = 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200 card-pop';
+                        badgeNode = (
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            <CheckCircle2 className="h-3 w-3" /> Đúng
+                          </span>
+                        );
+                      } else if (isPicked && !isCorrectOpt) {
+                        cardStyle = 'border-rose-500 bg-rose-50 ring-2 ring-rose-200 card-shake';
+                        badgeNode = (
+                          <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            <XCircle className="h-3 w-3" /> Rủi ro
+                          </span>
+                        );
+                      } else {
+                        cardStyle = 'border-slate-200 bg-slate-50 opacity-65';
                       }
+                    } else if (isPicked) {
+                      cardStyle = 'border-teal-700 bg-teal-50/70 ring-2 ring-teal-200';
+                    }
 
+                    return (
+                      <button
+                        key={origIdx}
+                        type="button"
+                        disabled={stageChecked}
+                        onClick={() => handleSelectAction(origIdx)}
+                        className={`group flex flex-col overflow-hidden rounded-2xl border p-2 text-left transition focus-visible:outline-2 focus-visible:outline-teal-700 ${cardStyle}`}
+                      >
+                        <div className="relative">
+                          <ScenarioChoiceArt artKind={opt.artKind} imageUrl={opt.imageUrl} alt={opt.label} />
+                          <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-xs font-bold text-white">
+                            {String.fromCharCode(65 + displayIdx)}
+                          </span>
+                          {badgeNode && <div className="absolute right-2 top-2">{badgeNode}</div>}
+                        </div>
+                        <div className="mt-2 px-1 pb-0.5">
+                          <p className="text-sm font-bold leading-snug text-slate-900">{opt.label}</p>
+                          <p className="mt-0.5 text-[11px] font-medium text-slate-600">{opt.costTag}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Step B: Two-tier Why Prompt */}
+              {(stageAction !== null || stageChecked) && (
+                <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-700">
+                    Bước 2 · {currentQuestion.whyPrompt}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {whyOrder.map((origIdx) => {
+                      const text = currentQuestion.whyOptions[origIdx];
+                      const isPicked = stageWhy === origIdx;
+                      const isCorrect = origIdx === currentQuestion.correctWhyIndex;
+                      let cls = 'border-slate-200 bg-white text-slate-800 hover:border-slate-400';
+                      if (stageChecked) {
+                        if (isCorrect) cls = 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-950';
+                        else if (isPicked && !isCorrect) cls = 'border-rose-500 bg-rose-50 text-rose-900';
+                        else cls = 'border-slate-200 bg-white text-slate-500 opacity-70';
+                      } else if (isPicked) {
+                        cls = 'border-teal-700 bg-teal-50 font-semibold text-teal-950 ring-1 ring-teal-300';
+                      }
                       return (
                         <button
-                          key={optIdx}
+                          key={origIdx}
                           type="button"
-                          onClick={() => handleSelectOption(qIdx, optIdx)}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-lg border-2 text-sm leading-snug transition-colors cursor-pointer ${btnStyle}`}
+                          disabled={stageChecked}
+                          onClick={() => handleSelectWhy(origIdx)}
+                          className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs leading-snug transition sm:text-sm ${cls}`}
                         >
-                          <span className="font-bold mr-1.5">{String.fromCharCode(65 + optIdx)}. </span>
-                          {opt}
+                          {text}
                         </button>
                       );
                     })}
                   </div>
-                  {submitted && (
-                    <div
-                      className={`mt-2 rounded-lg p-3 text-xs leading-relaxed flex items-start gap-2 ${
-                        isCorrect
-                          ? 'bg-[#eaf4ec] text-[#144727]'
-                          : 'bg-[#fff4e8] text-[#7c2d12]'
-                      }`}
-                    >
-                      {isCorrect ? (
-                        <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <XCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        <strong>{isCorrect ? 'Chính xác! ' : 'Ghi nhớ: '}</strong>
-                        {q.explanation}
-                      </span>
-                    </div>
-                  )}
-                </fieldset>
-              );
-            })}
-          </div>
+                </section>
+              )}
 
-          {submitted && (
-            <div className="rounded-xl p-4 bg-[#eaf4ec] border border-[#1e6b3a] text-[#144727] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-base font-extrabold tabular-nums">
-                  Kết quả: {result.score}/{result.total} câu đúng
+              {/* Feedback Callout */}
+              {stageChecked && (
+                <div
+                  className={`rounded-2xl border p-3.5 text-sm ${
+                    isActionCorrect && isWhyCorrect
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                      : isActionCorrect
+                      ? 'border-amber-300 bg-amber-50 text-amber-950'
+                      : 'border-rose-300 bg-rose-50 text-rose-950'
+                  }`}
+                >
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold">
+                      {isActionCorrect && isWhyCorrect
+                        ? 'Chuẩn xác cả hành động lẫn lý do! (+100 điểm)'
+                        : isActionCorrect
+                        ? 'Đúng hành động nhưng lý do chưa trúng! (+50 điểm)'
+                        : 'Cẩn thận — lựa chọn này có rủi ro lớn! (0 điểm)'}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed sm:text-sm">{currentQuestion.explanation}</p>
+                  {!isActionCorrect && stageAction !== null && currentQuestion.wrongCostNotes[stageAction] && (
+                    <p className="mt-1.5 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-medium text-rose-900">
+                      Cái giá nếu chọn nhầm: {currentQuestion.wrongCostNotes[stageAction]}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Grounding & Local Context Strip */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
+                <p className="flex items-start gap-1.5">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  <span>
+                    <strong className="text-slate-800">Tình huống minh họa địa phương (không phải sự kiện đã kiểm chứng):</strong>{' '}
+                    {assignment.realEventNote}
+                  </span>
                 </p>
-                <p className="text-xs mt-0.5">
-                  {result.passed
-                    ? 'Em đã nắm vững phương án ứng phó và địa điểm dự phòng tại địa phương.'
-                    : 'Hãy xem lại phần giải thích và thử lại để nắm chắc cách tự bảo vệ.'}
+                <p className="mt-1 flex items-start gap-1.5 text-slate-600">
+                  <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  <span>Neo bài học: {assignment.sgkAnchor}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-white border border-[#1e6b3a] text-[#1e6b3a] text-sm font-semibold hover:bg-[#f4fbf5] cursor-pointer"
-              >
-                Làm lại
-              </button>
+            </div>
+          ) : (
+            /* Victory / Summary Screen */
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 to-teal-950 p-5 text-center text-white">
+                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/20 text-amber-300">
+                  <Award className="h-7 w-7" />
+                </div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Hoàn thành mô phỏng · {assignment.badgeTitle}
+                </p>
+                <div className="my-2 flex items-center justify-center gap-1.5">
+                  {[0, 1, 2].map((i) => (
+                    <Star
+                      key={i}
+                      className={`h-8 w-8 ${
+                        i < liveResult.stars ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="text-2xl font-bold tabular-nums">
+                  {liveResult.points}/{liveResult.maxPoints} điểm
+                </p>
+                <p className="mt-1 text-xs text-slate-200">
+                  Đúng hành động: {liveResult.score}/{liveResult.total} màn · Đúng cả lý do: {liveResult.whyCorrectCount}/{liveResult.total} màn
+                </p>
+              </div>
+
+              {/* Learning Objectives */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-700">
+                  Mục tiêu bài học & neo SGK
+                </h3>
+                <p className="mb-2 text-xs font-medium text-slate-700">{assignment.sgkAnchor}</p>
+                <ul className="space-y-1 text-xs text-slate-600">
+                  {assignment.learningObjectives.map((obj, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
+                      <span>{obj}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Illustrative Backup Landmarks */}
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-3.5">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800">
+                      Điểm dự phòng MINH HỌA — chưa kiểm chứng
+                    </h3>
+                    <p className="text-[11px] text-slate-600">
+                      Hỏi thầy cô/chính quyền địa phương điểm trú thật trước khi áp dụng.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {rankedLandmarks.map(({ landmark, distanceM, compassText }) => (
+                    <div key={landmark.id} className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                        <span className="truncate">{landmark.name}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-600">{landmark.roleNote}</p>
+                      {distanceM !== null && (
+                        <p className="mt-1.5 text-[11px] font-medium tabular-nums text-slate-700">
+                          Từ điểm mô phỏng: cách ~{formatDistanceVi(distanceM)} hướng {compassText} (minh họa)
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Teacher Local Mark & Clipboard */}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleMarkLocal}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <Send className="h-4 w-4" />
+                  Đánh dấu giao bài (mô phỏng)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyContent}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  <ClipboardCopy className="h-4 w-4" />
+                  Sao chép nội dung bài tập
+                </button>
+              </div>
+
+              {(markToast || markedTime) && (
+                <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
+                  {markToast ?? `Đã đánh dấu giao bài trên máy này lúc ${markedTime} (mô phỏng) — chưa gửi tới học sinh.`}
+                </p>
+              )}
+              {copyStatus && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-xs ${
+                    copyStatus.kind === 'ok' ? 'bg-teal-50 text-teal-900' : 'bg-rose-50 text-rose-900'
+                  }`}
+                >
+                  {copyStatus.text}
+                </p>
+              )}
             </div>
           )}
-
-          {copiedNotice && (
-            <p className="text-xs font-semibold text-[#1e6b3a] bg-[#eaf4ec] border border-[#b7d6be] rounded-lg px-3 py-2" role="status">
-              {copiedNotice}
-            </p>
-          )}
-
-          <p className="text-[11px] text-[#7c6652] italic">
-            {assignment.sourceNote} Địa điểm dự phòng trên bản đồ là vị trí minh họa mang tính giáo dục để học sinh thực hành lập kế hoạch cùng thầy cô và gia đình.
-          </p>
         </div>
 
-        {/* Footer actions */}
-        <div className="p-4 sm:p-5 border-t border-[#efe3cc] bg-[#faf5ea] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleSendClick}
-            className="min-h-[44px] px-4 py-2 rounded-xl border-2 border-[#1e6b3a] bg-white text-[#1e6b3a] text-sm font-bold hover:bg-[#eaf4ec] inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Send className="w-4 h-4" aria-hidden="true" />
-            Gửi bài tập cho học sinh
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#d6c2a1] bg-white text-[#4a2c14] text-sm font-semibold hover:bg-white/70 cursor-pointer"
-            >
-              Đóng
-            </button>
-            {!submitted && (
+        {/* Bottom Footer Actions */}
+        <footer className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-3.5 py-2.5 sm:px-5">
+          {!showSummary && currentQuestion ? (
+            <>
               <button
                 type="button"
-                disabled={!result.allAnswered}
-                onClick={handleSubmit}
-                style={{ backgroundColor: provinceAccent }}
-                className="min-h-[44px] px-5 py-2 rounded-xl text-white text-sm font-bold hover:brightness-95 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                onClick={onClose}
+                className="min-h-[44px] rounded-xl px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
               >
-                Nộp bài &amp; xem đáp án
+                Đóng
               </button>
-            )}
-          </div>
-        </div>
+
+              {!stageChecked ? (
+                <button
+                  type="button"
+                  disabled={stageAction === null || stageWhy === null}
+                  onClick={handleCheckStage}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                >
+                  Kiểm tra lựa chọn
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAdvance}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm hover:bg-slate-800"
+                >
+                  <span>
+                    {stageIdx < assignment.questions.length - 1
+                      ? 'Tình huống tiếp theo'
+                      : 'Xem tổng kết & Huy hiệu'}
+                  </span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleReplay}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Chơi lại (đổi vị trí thẻ)
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-xl bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800"
+              >
+                Xong
+              </button>
+            </>
+          )}
+        </footer>
       </div>
     </div>
   );
-}
+};
