@@ -13,7 +13,7 @@ export function SafetyBanner() {
           <AlertTriangle className="w-4 h-4 shrink-0 text-[#92400e]" aria-hidden="true" />
           <span>{ALERT_BANNER}</span>
         </div>
-        <p className="text-[11px] sm:text-xs font-medium text-[#78350f] leading-tight">
+        <p className="text-xs font-medium text-[#78350f] leading-tight">
           Vùng nguy cơ mẫu · Hiệu quả CHƯA ĐO · Bản tin chính quyền/nhà trường luôn thắng
         </p>
       </div>

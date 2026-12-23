@@ -8,8 +8,24 @@ interface RiskZoneListProps {
   invalidOrExpired: RiskZone[];
 }
 
+const PROVINCE_SCENE_ART: Record<string, { src: string; alt: string }> = {
+  'lang-son': {
+    src: '/src/assets/images/scene_lang_son_landslide_1797991026170.jpg',
+    alt: 'Minh họa sườn dốc vùng núi Lạng Sơn khi trời mưa',
+  },
+  'an-giang': {
+    src: '/src/assets/images/scene_an_giang_riverbank_1797991029260.jpg',
+    alt: 'Minh họa bờ sông phù sa vùng An Giang khi nước dâng',
+  },
+  'can-tho': {
+    src: '/src/assets/images/scene_can_tho_hightide_1797991026801.jpg',
+    alt: 'Minh họa đường ngập triều cục bộ tại Cần Thơ',
+  },
+};
+
 export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZoneListProps) {
   const all = [...validActive, ...invalidOrExpired];
+  const sceneArt = PROVINCE_SCENE_ART[province.id];
 
   return (
     <section
@@ -24,6 +40,20 @@ export function RiskZoneList({ province, validActive, invalidOrExpired }: RiskZo
           {all.length} vùng · luôn xem được kể cả khi mất mạng
         </span>
       </div>
+
+      {sceneArt && (
+        <figure className="mb-3.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+          <img
+            src={sceneArt.src}
+            alt={sceneArt.alt}
+            referrerPolicy="no-referrer"
+            className="h-36 w-full object-cover sm:h-44"
+          />
+          <figcaption className="px-3 py-1.5 text-[11px] font-medium text-slate-700">
+            Ảnh minh họa học tập — <strong>không phải</strong> hiện trường, công trình hay sự kiện thật tại {province.name}.
+          </figcaption>
+        </figure>
+      )}
 
       {all.length === 0 ? (
         <p className="text-sm text-slate-700 bg-slate-100 border border-dashed border-slate-400 rounded-lg p-3">

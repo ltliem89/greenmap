@@ -239,19 +239,19 @@ export function ProvinceMap({ province, focusPos, onMapClick, children }: Provin
         )}
       </div>
 
-      {/* Compact legend anchored bottom-left so it never touches attribution */}
-      <div className="pointer-events-none absolute bottom-2 left-2 z-[750] hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-slate-300 bg-white/95 px-2.5 py-1.5 text-[11px] text-slate-800 sm:flex">
+      {/* Compact legend visible on both mobile and desktop (sits cleanly above OSM attribution below 1024px) */}
+      <div className="pointer-events-none absolute bottom-[204px] left-2 z-[750] flex max-w-[215px] flex-col gap-1 rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1.5 text-[11px] leading-tight text-slate-800 shadow-sm lg:bottom-2 lg:max-w-none lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-1">
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="h-3 w-3 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#ef4444]/30" aria-hidden="true" />
-          Sạt lở / trơn trượt (MÔ PHỎNG)
+          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-dashed border-[#991b1b] bg-[#dc2626]/25" aria-hidden="true" />
+          Vùng mô phỏng (500m/1km/2km)
         </span>
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="h-3 w-3 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc]" aria-hidden="true" />
-          Điểm dự phòng MINH HỌA
+          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-dashed border-[#475569] bg-[#f8fafc]" aria-hidden="true" />
+          Tập kết MINH HỌA
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full border border-dashed border-[#0284c7] bg-[#38bdf8]/30" aria-hidden="true" />
-          Mưa theo mô hình
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-[#334155] bg-[#1d4ed8]" aria-hidden="true" />
+          Vị trí học sinh
         </span>
       </div>
 

@@ -1,5 +1,6 @@
 import { Check, Eye, EyeOff, Users } from 'lucide-react';
 import { LEVEL_COPY, LEVEL_RANK } from '../lib/alertEngine';
+import { FAMILY_CARD_STYLE } from '../lib/visualTokens';
 import type { AlertResult, FamilyEvent } from '../types';
 
 interface FamilyCardProps {
@@ -123,19 +124,25 @@ export function FamilyCard({
               minute: '2-digit',
               second: '2-digit',
             });
-            const isDanger = ev.level === 'DANGER_STOP';
+            const cardToken =
+              ev.level === 'DANGER_STOP'
+                ? FAMILY_CARD_STYLE.DANGER_STOP
+                : ev.level === 'STRONG'
+                  ? FAMILY_CARD_STYLE.STRONG
+                  : FAMILY_CARD_STYLE.WARN;
             return (
               <article
                 key={`${ev.occurredAt}-${ev.eventKind}`}
                 data-testid="family-event-card"
-                className={`rounded-xl border-2 p-3.5 ${
-                  isDanger
-                    ? 'border-[#991b1b] bg-[#fee2e2] text-[#450a0a]'
-                    : 'border-[#c2410c] bg-[#fff7ed] text-[#431407]'
-                }`}
+                style={{
+                  borderColor: cardToken.border,
+                  backgroundColor: cardToken.bg,
+                  color: cardToken.text,
+                }}
+                className="rounded-xl border-2 p-3.5"
               >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-                  <span>MÔ PHỎNG — CHƯA GỬI THẬT</span>
+                  <span>MÔ PHỎNG — CHƯA GỬI THẬT · {cardToken.badge}</span>
                   <span className="font-mono tabular-nums">{timeLabel}</span>
                 </div>
                 <p className="text-sm font-semibold leading-snug">

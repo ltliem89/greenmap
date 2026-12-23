@@ -60,14 +60,14 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
           </p>
         </div>
 
-        {/* Zoom controls */}
-        <div className="inline-flex items-center gap-1 shrink-0" role="group" aria-label="Phóng to thu nhỏ bản đồ">
+        {/* Zoom controls (44px touch targets) */}
+        <div className="inline-flex items-center gap-1.5 shrink-0" role="group" aria-label="Phóng to thu nhỏ bản đồ">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.3).toFixed(2))))}
             disabled={zoom <= 1}
             aria-label="Thu nhỏ bản đồ"
-            className="w-8 h-8 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] disabled:opacity-40 flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] disabled:opacity-40 flex items-center justify-center cursor-pointer"
           >
             <Minus className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -75,7 +75,7 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
             type="button"
             onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.3).toFixed(2))))}
             aria-label="Phóng to bản đồ"
-            className="w-8 h-8 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] flex items-center justify-center cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -84,9 +84,9 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
               type="button"
               onClick={() => setZoom(1)}
               aria-label="Đặt lại tỉ lệ bản đồ"
-              className="w-8 h-8 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-lg border border-[#d6c2a1] bg-white text-[#4a2c14] hover:bg-[#fff4e4] flex items-center justify-center cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -130,8 +130,8 @@ export function VietnamAtlasSvg({ onOpenProvince, onSelectLocked }: VietnamAtlas
                     key={prov.code}
                     d={prov.d}
                     data-code={prov.code}
-                    role="button"
-                    tabIndex={0}
+                    role={prov.isHero ? 'button' : undefined}
+                    tabIndex={prov.isHero ? 0 : -1}
                     aria-label={
                       prov.isHero
                         ? `${prov.name} — đang mở, bấm để vào bản đồ chi tiết và bật cảm biến/GPS`

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
@@ -17,6 +18,7 @@ import { FamilyCard } from './components/FamilyCard';
 import { GpsConsentModal } from './components/GpsConsentModal';
 import { GreenMapLogo } from './components/GreenMapLogo';
 import { MapErrorBoundary } from './components/MapErrorBoundary';
+import { PredictionGate, type LockedPrediction } from './components/PredictionGate';
 import { ProvinceMap } from './components/ProvinceMap';
 import { ProvincePicker } from './components/ProvincePicker';
 import { RainAlertBanner } from './components/RainAlertBanner';
@@ -27,6 +29,7 @@ import { SafetyBanner } from './components/SafetyBanner';
 import { SimulationControls } from './components/SimulationControls';
 import { SlipSensorCard } from './components/SlipSensorCard';
 import { StudentMarker } from './components/StudentMarker';
+import { TeacherGuideModal } from './components/TeacherGuideModal';
 import { ThreeGhostDemo } from './components/ThreeGhostDemo';
 import {
   getProvinceAssignments,
@@ -97,6 +100,8 @@ export default function App() {
   // Privacy gate: weather near-me opt-in is OFF by default and locked during real GPS
   const [rainNearMeOptIn, setRainNearMeOptIn] = useState(false);
   const [sentToast, setSentToast] = useState<string | null>(null);
+  const [teacherGuideOpen, setTeacherGuideOpen] = useState(false);
+  const [lockedPrediction, setLockedPrediction] = useState<LockedPrediction | null>(null);
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('collapsed');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
@@ -318,6 +323,7 @@ export default function App() {
         stopAll();
         clearFamilyEvents();
         setRainNearMeOptIn(false);
+        setLockedPrediction(null);
         setSheetDetent('collapsed');
       }
       setSelectedProvinceId(id);
@@ -408,17 +414,28 @@ export default function App() {
     window.setTimeout(() => setSentToast(null), 5000);
   }, []);
 
+  // One urgent voice (LỆNH 23): suppress competing assignment nudge once alert >= WARN
   const nearRecurringAssignment = useMemo(() => {
     if (!nearestRiskMeta?.isRecurring || !nearestRiskMeta.assignmentId) return null;
+    if (LEVEL_RANK[alert.level] >= LEVEL_RANK.WARN) return null;
     const isNear =
       alert.inside ||
-      alert.level === 'WARN' ||
-      alert.level === 'STRONG' ||
-      alert.level === 'DANGER_STOP' ||
+      alert.level === 'CAUTION_CLOSE' ||
       (alert.distanceM !== null && alert.distanceM <= 2000);
     if (!isNear) return null;
     return provinceAssignments.find((a) => a.id === nearestRiskMeta.assignmentId) ?? null;
   }, [nearestRiskMeta, alert.inside, alert.level, alert.distanceM, provinceAssignments]);
+
+  const predictionGateNode = (
+    <PredictionGate
+      alert={alert}
+      familyEventsCount={familyEvents.length}
+      bothOptIn={studentOptIn && familyOptIn}
+      prediction={lockedPrediction}
+      onLockPrediction={setLockedPrediction}
+      onResetPrediction={() => setLockedPrediction(null)}
+    />
+  );
 
   const activeSessionProvinceName =
     positionMode !== 'none' && selectedProvince ? selectedProvince.name : null;
@@ -489,6 +506,7 @@ export default function App() {
       {!selectedProvince ? (
         <ProvincePicker
           onOpenProvince={handleOpenProvince}
+          onOpenTeacherGuide={() => setTeacherGuideOpen(true)}
           activeSessionProvinceName={activeSessionProvinceName}
           onStopActiveSession={stopAll}
           assignmentProgress={assignmentProgress}
@@ -518,9 +536,17 @@ export default function App() {
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setTeacherGuideOpen(true)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f766e] bg-[#fffdf7] px-3 text-xs font-semibold text-[#0f766e] hover:bg-teal-50"
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  Góc giáo viên
+                </button>
+                <button
+                  type="button"
                   onClick={() => setMuted((m) => !m)}
                   aria-label={muted ? 'Bật âm thanh cảnh báo' : 'Tắt âm thanh cảnh báo'}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white"
                 >
                   {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
                   {muted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật'}
@@ -530,7 +556,7 @@ export default function App() {
                   disabled={!vibrationSupported}
                   onClick={() => setVibrationEnabled((v) => !v)}
                   title={vibrationSupported ? 'Bật/tắt rung cảnh báo trên điện thoại hỗ trợ' : 'Thiết bị này không hỗ trợ rung trình duyệt'}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c2a1] bg-[#fffdf7] px-3 text-xs font-semibold text-[#4a2c14] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Smartphone className="h-4 w-4" aria-hidden="true" />
                   {vibrationSupported ? (vibrationEnabled ? 'Rung: Bật' : 'Rung: Tắt') : 'Rung: Không hỗ trợ'}
@@ -539,7 +565,7 @@ export default function App() {
                   type="button"
                   onClick={handleRequestGps}
                   style={{ backgroundColor: accent }}
-                  className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-xs font-bold text-white hover:brightness-95"
+                  className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-xs font-bold text-white hover:brightness-95"
                 >
                   Cảm biến &amp; GPS
                 </button>
@@ -657,6 +683,7 @@ export default function App() {
                   simSpeedMps={sim.speedMps}
                   simAccuracyM={sim.accuracyM}
                   demoAutoActive={sim.demoAutoActive}
+                  predictionGate={predictionGateNode}
                   onStartSim={handleStartSim}
                   onStartDemo2Min={handleStartDemo2Min}
                   onTogglePauseSim={sim.togglePause}
@@ -889,6 +916,7 @@ export default function App() {
                     simSpeedMps={sim.speedMps}
                     simAccuracyM={sim.accuracyM}
                     demoAutoActive={sim.demoAutoActive}
+                    predictionGate={predictionGateNode}
                     onStartSim={handleStartSim}
                     onStartDemo2Min={handleStartDemo2Min}
                     onTogglePauseSim={sim.togglePause}
@@ -956,6 +984,10 @@ export default function App() {
         onMarkAssigned={handleMarkAssigned}
         onComplete={handleSaveProgress}
         onClose={() => setActiveAssignment(null)}
+      />
+      <TeacherGuideModal
+        open={teacherGuideOpen}
+        onClose={() => setTeacherGuideOpen(false)}
       />
     </div>
   );

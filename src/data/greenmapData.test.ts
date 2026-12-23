@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GREENMAP_DATASET,
+  LOCAL_ASSIGNMENTS,
   LOCKED_PROVINCES,
   OPEN_PROVINCES,
   getProvinceZones,
@@ -57,3 +58,38 @@ test('Simulation start point sits ~2.4 km from first zone edge for every open pr
     assert.ok(Math.abs(edge.distanceM - 2400) <= 25, `${p.id}: expected ~2400m, got ${edge.distanceM}`);
   }
 });
+
+test('All 12 gamified scenarios have balanced options, distributed answers, SGK anchors, and cost tags', () => {
+  assert.equal(LOCAL_ASSIGNMENTS.length, 3);
+  let totalQuestions = 0;
+  let longestCorrectCount = 0;
+  const posCounts = [0, 0, 0, 0];
+
+  for (const a of LOCAL_ASSIGNMENTS) {
+    assert.ok(a.sgkAnchor && a.sgkAnchor.length > 10, `${a.id}: missing sgkAnchor`);
+    assert.ok(a.learningObjectives && a.learningObjectives.length >= 2, `${a.id}: missing learningObjectives`);
+    assert.equal(a.questions.length, 4, `${a.id}: expected 4 stages`);
+
+    for (const q of a.questions) {
+      totalQuestions += 1;
+      assert.equal(q.visualOptions.length, 4, `${q.id}: expected 4 visual options`);
+      assert.equal(q.whyOptions.length, 4, `${q.id}: expected 4 why options`);
+      assert.ok(q.visualOptions.every((o) => o.costTag && o.costTag.length > 3), `${q.id}: every option needs costTag`);
+      assert.ok(q.sceneImageUrl && q.sceneImageUrl.startsWith('/src/assets/images/'), `${q.id}: missing scene illustration`);
+
+      const lens = q.visualOptions.map((o) => o.label.trim().length);
+      const maxLen = Math.max(...lens);
+      const minLen = Math.min(...lens);
+      assert.ok(maxLen / Math.max(1, minLen) <= 1.8, `${q.id}: option lengths skewed (${minLen}..${maxLen})`);
+      if (lens[q.correctIndex] === maxLen && lens.filter((l) => l === maxLen).length === 1) {
+        longestCorrectCount += 1;
+      }
+      posCounts[q.correctIndex] += 1;
+    }
+  }
+
+  assert.equal(totalQuestions, 12);
+  assert.ok(longestCorrectCount <= Math.ceil(totalQuestions * 0.35), `Too many longest-correct options: ${longestCorrectCount}/${totalQuestions}`);
+  assert.ok(posCounts.every((c) => c >= 1), `Answer positions unbalanced: ${posCounts.join(',')}`);
+});
+

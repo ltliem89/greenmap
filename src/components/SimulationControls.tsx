@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,6 +24,7 @@ interface SimulationControlsProps {
   simSpeedMps: number;
   simAccuracyM: number;
   demoAutoActive: boolean;
+  predictionGate?: ReactNode;
   onStartSim: () => void;
   onStartDemo2Min: () => void;
   onTogglePauseSim: () => void;
@@ -61,6 +62,7 @@ export function SimulationControls({
   simSpeedMps,
   simAccuracyM,
   demoAutoActive,
+  predictionGate,
   onStartSim,
   onStartDemo2Min,
   onTogglePauseSim,
@@ -115,6 +117,8 @@ export function SimulationControls({
 
       {activeTab === 'sim' ? (
         <div className="space-y-4">
+          {predictionGate}
+
           <div className="flex flex-wrap gap-2">
             {!simActive ? (
               <>
@@ -168,7 +172,7 @@ export function SimulationControls({
 
           {demoAutoActive && (
             <p className="text-xs font-medium text-[#7c2d12] bg-[#fff7ed] border border-[#ea580c] rounded-lg px-3 py-2">
-              Kịch bản demo 2 phút đang chạy: tiến từ 2,4 km qua mốc 2 km → 1 km → tự dừng ở mức Cảnh báo mạnh để bạn đổi hướng đi xa hoặc tắt.
+              Kịch bản demo đang chạy — hãy quan sát vòng khoảng cách, góc lệch và dự đoán đã khóa của em.
             </p>
           )}
 

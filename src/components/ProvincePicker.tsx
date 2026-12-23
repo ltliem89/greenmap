@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp, CloudRain, Lock, Navigation, Radar } from 'lucide-react';
 import {
   getProvinceAssignments,
@@ -11,6 +11,7 @@ import { VietnamAtlasSvg } from './VietnamAtlasSvg';
 
 interface ProvincePickerProps {
   onOpenProvince: (id: OpenProvinceId) => void;
+  onOpenTeacherGuide: () => void;
   activeSessionProvinceName?: string | null;
   onStopActiveSession?: () => void;
   assignmentProgress: Record<string, AssignmentProgress>;
@@ -18,12 +19,22 @@ interface ProvincePickerProps {
 
 export function ProvincePicker({
   onOpenProvince,
+  onOpenTeacherGuide,
   activeSessionProvinceName,
   onStopActiveSession,
   assignmentProgress,
 }: ProvincePickerProps) {
   const [lockedDialog, setLockedDialog] = useState<string | null>(null);
   const [showAllLocked, setShowAllLocked] = useState(false);
+
+  useEffect(() => {
+    if (!lockedDialog) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLockedDialog(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lockedDialog]);
 
   const handleOpen = (p: Province) => {
     if (p.status === 'open') {
@@ -39,15 +50,14 @@ export function ProvincePicker({
       <header className="mb-4 sm:mb-5 flex flex-col gap-2.5 border-b border-[#e8dbc4] pb-3.5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <GreenMapLogo />
-          <a
-            href="/assets/aistudio/B_n____Vi_t_Nam_GreenMap_0305f120.html"
-            target="_blank"
-            rel="noreferrer"
-            className="min-h-[40px] px-4 py-2 rounded-lg border border-[#1e6b3a] bg-[#fffdf7] text-[#1e6b3a] text-sm font-semibold hover:bg-[#eaf4ec] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+          <button
+            type="button"
+            onClick={onOpenTeacherGuide}
+            className="min-h-[44px] cursor-pointer px-4 py-2 rounded-lg border border-[#0f766e] bg-[#fffdf7] text-[#0f766e] text-sm font-semibold hover:bg-teal-50 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />
-            Xem GreenMap gốc
-          </a>
+            Góc giáo viên
+          </button>
         </div>
 
         <div className="max-w-[820px]">

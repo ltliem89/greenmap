@@ -1,60 +1,24 @@
-import { AlertOctagon, AlertTriangle, Compass, ExternalLink, HelpCircle, Navigation, Radio, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  Compass,
+  ExternalLink,
+  HelpCircle,
+  Navigation,
+  Radio,
+  ShieldAlert,
+  Volume2,
+} from 'lucide-react';
 import { LEVEL_COPY } from '../lib/alertEngine';
 import { formatDistanceVi, formatEtaVi, formatSpeedVi } from '../lib/geo';
+import { VISUAL_TOKENS } from '../lib/visualTokens';
 import type { AlertLevel, AlertResult, DirectionStatus, PositionMode } from '../types';
 
 interface AlertPanelProps {
   alert: AlertResult;
   positionMode: PositionMode;
 }
-
-const LEVEL_THEME: Record<
-  AlertLevel,
-  { container: string; titleText: string; actionBox: string; hatch: string }
-> = {
-  OFF: {
-    container: 'bg-slate-100 border-2 border-dashed border-slate-400 text-slate-900',
-    titleText: 'text-slate-800',
-    actionBox: 'bg-white border border-slate-300 text-slate-900',
-    hatch: '',
-  },
-  MONITOR: {
-    container: 'bg-[#fef9c3] border-2 border-dashed border-[#ca8a04] text-[#422006]',
-    titleText: 'text-[#713f12]',
-    actionBox: 'bg-white/90 border border-[#ca8a04] text-[#422006]',
-    hatch: '',
-  },
-  CAUTION_CLOSE: {
-    container: 'bg-[#fef3c7] border-2 border-dashed border-[#b45309] text-[#451a03]',
-    titleText: 'text-[#78350f]',
-    actionBox: 'bg-white/90 border border-[#b45309] text-[#451a03]',
-    hatch: '',
-  },
-  WARN: {
-    container: 'bg-[#ffedd5] border-2 border-dashed border-[#ea580c] text-[#431407]',
-    titleText: 'text-[#7c2d12]',
-    actionBox: 'bg-white/95 border border-[#c2410c] text-[#431407]',
-    hatch: 'hatch-warn',
-  },
-  STRONG: {
-    container: 'bg-[#fee2e2] border-2 border-solid border-[#dc2626] text-[#450a0a]',
-    titleText: 'text-[#7f1d1d]',
-    actionBox: 'bg-white/95 border border-[#dc2626] text-[#450a0a]',
-    hatch: 'hatch-strong',
-  },
-  DANGER_STOP: {
-    container: 'bg-[#fecaca] border-[4px] border-double border-[#991b1b] text-[#450a0a]',
-    titleText: 'text-[#450a0a]',
-    actionBox: 'bg-white border-2 border-[#991b1b] text-[#450a0a]',
-    hatch: 'hatch-danger',
-  },
-  UNKNOWN_GRAY: {
-    container: 'bg-slate-200 border-2 border-dotted border-slate-600 text-slate-900',
-    titleText: 'text-slate-900',
-    actionBox: 'bg-white border border-slate-500 text-slate-900',
-    hatch: '',
-  },
-};
 
 const DIRECTION_LABEL: Record<DirectionStatus, { arrow: string; text: string }> = {
   toward: { arrow: '↑', text: 'Đang hướng tới vùng' },
@@ -98,7 +62,8 @@ export function buildReasonStrip(alert: AlertResult): string {
 }
 
 export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
-  const theme = LEVEL_THEME[alert.level];
+  const [speaking, setSpeaking] = useState(false);
+  const token = VISUAL_TOKENS[alert.level];
   const meta = LEVEL_COPY[alert.level];
   const dirInfo = DIRECTION_LABEL[alert.directionStatus];
   const sourceBadge =
@@ -129,12 +94,32 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
           ? 'suy giảm'
           : 'không đủ tin cậy';
 
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const handleSpeakAction = () => {
+    if (!canSpeak) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(`${meta.shortLabel}. ${alert.nextAction}`);
+    utter.lang = 'vi-VN';
+    utter.rate = 0.96;
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utter);
+  };
+
   return (
     <section
       aria-label="Panel mức cảnh báo và lý do tính toán"
       data-testid="alert-panel"
       data-alert-level={alert.level}
-      className={`rounded-xl p-4 transition-colors sm:p-5 ${theme.container} ${theme.hatch}`}
+      style={{
+        backgroundColor: token.surfaceHex,
+        borderColor: token.strokeHex,
+        borderStyle: token.borderStyle,
+        borderWidth: `${token.borderWidthPx}px`,
+        color: token.textHex,
+      }}
+      className={`rounded-xl p-4 transition-colors sm:p-5 ${token.hatchClass}`}
     >
       <div aria-live="polite" className="sr-only">
         Mức cảnh báo hiện tại: {meta.shortLabel}. {alert.nextAction}
@@ -142,13 +127,16 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
 
       {/* Top row */}
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className={`flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl ${theme.titleText}`}>
+        <div
+          className="flex items-center gap-2 text-lg font-bold leading-tight sm:text-xl"
+          style={{ color: token.textHex }}
+        >
           <LevelIcon level={alert.level} />
           <span>
-            {meta.icon} {meta.shortLabel.toUpperCase()}
+            {token.glyph} {meta.shortLabel.toUpperCase()}
           </span>
         </div>
-        <span className="whitespace-nowrap text-xs font-semibold text-slate-800">
+        <span className="whitespace-nowrap text-xs font-semibold">
           {sourceBadge}
         </span>
       </div>
@@ -157,7 +145,7 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
         {alert.title}
         {alert.level === 'UNKNOWN_GRAY' && alert.retainedLevel !== 'MONITOR' && alert.retainedLevel !== 'OFF' && (
           <span className="mt-0.5 block text-xs font-semibold">
-            Mức gần nhất đang giữ: {LEVEL_COPY[alert.retainedLevel].shortLabel} (không tự hạ khi mất tín hiệu).
+            Mức gần nhất đang giữ: {LEVEL_COPY[alert.retainedLevel].shortLabel} (giữ nguyên việc cần làm phía dưới).
           </span>
         )}
       </p>
@@ -165,16 +153,36 @@ export function AlertPanel({ alert, positionMode }: AlertPanelProps) {
       {/* 1-Line Reason Strip (LỆNH 12) */}
       <p
         data-testid="alert-reason-strip"
-        className="mb-3 rounded-lg bg-black/5 px-2.5 py-1.5 font-mono text-[11px] font-semibold leading-snug tabular-nums text-slate-900"
+        className="mb-3 rounded-lg bg-black/5 px-2.5 py-1.5 font-mono text-[11px] font-semibold leading-snug tabular-nums"
       >
         Lý do: {buildReasonStrip(alert)}
       </p>
 
-      {/* Single prominent Next Action */}
-      <div className={`mb-3.5 rounded-lg p-3.5 ${theme.actionBox}`}>
-        <p className="mb-1 text-xs font-bold tracking-wide text-slate-700">
-          ▶ Một hành động tiếp theo
-        </p>
+      {/* Single prominent Next Action + optional Listen button (LỆNH 23 + 28) */}
+      <div
+        className="mb-3.5 rounded-lg border p-3.5"
+        style={{
+          backgroundColor: token.actionBgHex,
+          borderColor: token.strokeHex,
+          color: token.actionTextHex,
+        }}
+      >
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold tracking-wide">
+            ▶ Một hành động tiếp theo
+          </p>
+          {canSpeak && (
+            <button
+              type="button"
+              onClick={handleSpeakAction}
+              aria-label="Nghe đọc một hành động tiếp theo"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {speaking ? 'Đang đọc…' : 'Nghe hành động'}
+            </button>
+          )}
+        </div>
         <p className="text-base font-bold leading-snug sm:text-lg">
           {alert.nextAction}
         </p>

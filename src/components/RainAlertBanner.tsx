@@ -1,4 +1,4 @@
-import { CloudOff, CloudRain, CloudSun, RefreshCw, Sun } from 'lucide-react';
+import { Cloud, CloudOff, CloudRain, CloudSun, RefreshCw } from 'lucide-react';
 import { RAIN_LEVEL_COPY, formatHourMinVi } from '../lib/weatherAndRisk';
 import type { RainAlertState, RainMode } from '../types';
 
@@ -41,13 +41,13 @@ export function RainAlertBanner({
           ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1e3a8a]'
           : rainState.level === 'NEARBY_RAIN'
             ? 'bg-[#fef9c3] border-[#a16207] text-[#422006]'
-            : 'bg-white border-slate-300 text-slate-900';
+            : 'bg-slate-50 border-slate-300 text-slate-900';
 
   const Icon =
     isUnknown
       ? CloudOff
       : rainState.level === 'CLEAR'
-        ? Sun
+        ? Cloud
         : rainState.level === 'NEARBY_RAIN'
           ? CloudSun
           : CloudRain;

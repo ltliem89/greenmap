@@ -76,47 +76,49 @@ export const LEVEL_COPY: Record<AlertLevel, { shortLabel: string; icon: string; 
     icon: '○',
     title: 'Chưa bật phiên theo dõi mô phỏng',
     nextAction:
-      'Bấm “Bật phiên theo dõi mô phỏng (GPS)” hoặc “Mô phỏng di chuyển” để thử nghiệm. Vị trí không được đọc khi đang tắt.',
+      'Chọn “Chạy mô phỏng” hoặc “Bật phiên theo dõi mô phỏng (GPS)” để thử. Sau đó: quan sát vòng khoảng cách trên bản đồ.',
   },
   MONITOR: {
     shortLabel: 'Theo dõi',
     icon: '◐',
-    title: 'Theo dõi — chưa thấy hướng về vùng mô phỏng',
+    title: 'Theo dõi — em chưa đi về phía vùng mô phỏng',
     nextAction:
-      'Tiếp tục theo dõi bản tin chính thức; kiểm tra lại khi đổi hướng hoặc tới gần hơn. Đây không phải kết luận an toàn tuyệt đối.',
+      'Quan sát bản tin chính thức từ nhà trường hoặc địa phương. Sau đó: kiểm tra lại khi em đổi hướng đi (không có nghĩa là an toàn).',
   },
   CAUTION_CLOSE: {
     shortLabel: 'Chú ý gần',
     icon: '◒',
-    title: 'Chú ý gần — chưa đủ bằng chứng hướng tới',
+    title: 'Chú ý gần — em ở gần nhưng chưa rõ hướng tới',
     nextAction:
-      'Không tiến gần vùng mô phỏng hơn; kiểm tra hướng đi và bản tin chính thức của địa phương.',
+      'Giữ khoảng cách, không đi gần vùng mô phỏng hơn. Sau đó: nhìn lại hướng di chuyển và hỏi người lớn nếu trời mưa.',
   },
   WARN: {
     shortLabel: 'Cảnh báo',
     icon: '◆',
-    title: 'Cảnh báo — 1–2 km và đang hướng về phía vùng mô phỏng',
-    nextAction: 'Dừng tiến về phía vùng mô phỏng, đổi hướng ra xa và báo người thân/giáo viên.',
+    title: 'Cảnh báo — cách 1–2 km và đang hướng tới vùng mô phỏng',
+    nextAction:
+      'Rẽ khỏi hướng đi về phía vùng mô phỏng ngay bây giờ. Sau đó: gọi báo người thân hoặc giáo viên và theo dõi bản tin chính thức.',
   },
   STRONG: {
     shortLabel: 'Cảnh báo mạnh',
     icon: '▲',
-    title: 'Cảnh báo mạnh — rất gần vùng mô phỏng và đang tiến tới',
-    nextAction: 'Dừng lại, quay ra xa vùng mô phỏng ngay và liên hệ người thân/giáo viên.',
+    title: 'Cảnh báo mạnh — cách 500 m–1 km và đang tiến gần',
+    nextAction:
+      'Dừng lại ngay và quay ngược ra xa vùng mô phỏng. Sau đó: báo người thân hoặc giáo viên biết em đang ở đâu.',
   },
   DANGER_STOP: {
     shortLabel: 'Dừng lại',
     icon: '■',
-    title: 'Dừng lại — quá gần hoặc trong vùng nguy cơ mô phỏng',
+    title: 'Dừng lại — em đã rất gần hoặc ở trong vùng mô phỏng',
     nextAction:
-      'Dừng ở nơi an toàn gần nhất ngoài vùng, không đi tiếp vào vùng; liên hệ ngay người thân/giáo viên.',
+      'Dừng bước ngay, không đi tiếp vào vùng mô phỏng. Sau đó: lùi ra điểm tập kết minh họa gần nhất ngoài vùng và gọi người lớn ngay.',
   },
   UNKNOWN_GRAY: {
     shortLabel: 'Chưa đủ dữ liệu',
     icon: '?',
     title: 'Chưa đủ dữ liệu mới',
     nextAction:
-      'Không tiến gần vùng mô phỏng hơn; kiểm tra GPS và hỏi giáo viên/bản tin chính thức. Chưa đủ dữ liệu không có nghĩa là an toàn.',
+      'Đứng yên nơi khô ráo, không đi gần vùng mô phỏng hơn. Sau đó: kiểm tra tín hiệu GPS và hỏi giáo viên hoặc bản tin chính thức (chưa rõ không có nghĩa là an toàn).',
   },
 };
 
@@ -270,7 +272,7 @@ export class AlertEngine {
       retainedLevel: retained,
       title: held ? 'Chưa đủ dữ liệu mới — giữ mức gần nhất' : LEVEL_COPY.UNKNOWN_GRAY.title,
       nextAction: held
-        ? 'Giữ nguyên việc cần làm của mức gần nhất và liên hệ người thân/giáo viên.'
+        ? LEVEL_COPY[retained].nextAction
         : LEVEL_COPY.UNKNOWN_GRAY.nextAction,
       distanceM: null,
       inside: false,

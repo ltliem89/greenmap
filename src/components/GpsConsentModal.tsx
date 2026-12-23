@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Compass, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
 
 interface GpsConsentModalProps {
@@ -17,6 +18,15 @@ export function GpsConsentModal({
   onUseSimulation,
   onCancel,
 }: GpsConsentModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   return (
@@ -43,7 +53,7 @@ export function GpsConsentModal({
             type="button"
             onClick={onCancel}
             aria-label="Đóng hộp thoại xin quyền GPS và cảm biến"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6b4423] hover:bg-[#f5ebd9]"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6b4423] hover:bg-[#f5ebd9]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

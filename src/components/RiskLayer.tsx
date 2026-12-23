@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
 import { formatIsoDateVi, isZoneActive, RISK_TYPE_LABEL } from '../data/greenmapData';
+import { RING_TOKENS } from '../lib/visualTokens';
 import type { Province, RiskZone } from '../types';
 
 interface RiskLayerProps {
@@ -51,14 +52,14 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
           ? {
               color: '#991b1b',
               fillColor: '#dc2626',
-              fillOpacity: 0.28,
+              fillOpacity: 0.26,
               weight: 2.5,
               dashArray: '7 4',
             }
           : {
               color: '#92400e',
               fillColor: '#d97706',
-              fillOpacity: 0.24,
+              fillOpacity: 0.22,
               weight: 2,
               dashArray: '6 5',
             };
@@ -88,29 +89,31 @@ export function RiskLayer({ map, province, validActive, invalidOrExpired, neares
         )
         .addTo(group);
 
-      // Draw 1 km and 2 km reference rings around active primary circle zone (NOT labeled "safe")
+      // Draw 500 m, 1 km and 2 km reference rings around active primary circle zone (NOT labeled "safe")
       if (active && isPrimary && z.geometry.kind === 'circle') {
-        const rings: Array<{ extraM: number; label: string; color: string }> = [
-          { extraM: 1000, label: 'Mốc 1 km', color: '#dc2626' },
-          { extraM: 2000, label: 'Mốc 2 km', color: '#c2410c' },
-        ];
-        for (const r of rings) {
+        const rings = [RING_TOKENS.danger500M, RING_TOKENS.strong1000M, RING_TOKENS.warn2000M];
+        for (let i = 0; i < rings.length; i++) {
+          const r = rings[i];
           L.circle(z.geometry.center, {
             radius: z.geometry.radiusM + r.extraM,
             color: r.color,
-            weight: 1.5,
-            dashArray: '4 6',
+            weight: r.weight,
+            dashArray: r.dashArray,
             fill: false,
             interactive: false,
           }).addTo(group);
 
-          // North edge label for the ring
-          const labelLat = z.geometry.center[0] + (z.geometry.radiusM + r.extraM) / 111_320;
-          L.marker([labelLat, z.geometry.center[1]], {
+          // Distribute ring labels on distinct compass bearings (500m east, 1km west, 2km north)
+          const rM = z.geometry.radiusM + r.extraM;
+          const cosLat = Math.max(0.2, Math.cos((z.geometry.center[0] * Math.PI) / 180));
+          const bearingRad = i === 0 ? Math.PI / 2 : i === 1 ? (3 * Math.PI) / 2 : 0;
+          const labelLat = z.geometry.center[0] + (Math.cos(bearingRad) * rM) / 111_320;
+          const labelLng = z.geometry.center[1] + (Math.sin(bearingRad) * rM) / (111_320 * cosLat);
+          L.marker([labelLat, labelLng], {
             interactive: false,
             icon: L.divIcon({
               className: 'zone-label-icon',
-              html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:10px;line-height:1.25;font-weight:700;color:${r.color};background:rgba(255,255,255,0.95);border:1px solid ${r.color};border-radius:4px;padding:2px 6px;box-shadow:0 1px 2px rgba(15,23,42,0.12);">${r.label}</div>`,
+              html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:inline-block;width:max-content;white-space:nowrap;font-size:11px;line-height:1.2;font-weight:700;color:${r.color};background:rgba(255,255,255,0.96);border:1.5px solid ${r.color};border-radius:4px;padding:1px 6px;box-shadow:0 1px 2px rgba(15,23,42,0.14);">${r.label}</div>`,
               iconSize: [0, 0],
               iconAnchor: [0, 0],
             }),
