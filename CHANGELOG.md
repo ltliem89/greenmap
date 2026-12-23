@@ -7,6 +7,19 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > GreenMap là **mô phỏng học tập**, không phải hệ thống cảnh báo thật.
 > Hiệu quả học tập và vận hành thực tế: **CHƯA ĐO**.
 
+## [0.3.1] — 2026-12-23
+
+### Đã sửa
+
+- Rà soát khoa học 10 bài game theo kiểm định độc lập: ghi rõ tiểu vùng/bối cảnh địa giới hợp nhất cho Cần Thơ (trung tâm cũ ven sông Hậu/kênh đô thị, hạ lưu–ven biển phía Sóc Trăng cũ) và An Giang (ven biển phía Kiên Giang cũ, Tứ giác Long Xuyên, vùng núi/vùng cao phía An Giang cũ), không suy cơ chế một khu vực cho toàn tỉnh/thành phố.
+- Phân biệt lũ sông/suối–ngập úng–lũ quét; rét hại theo nhiệt độ trung bình ngày dưới 13°C, sương muối không phải muối; tách mặn kênh–đất–nước ngầm và hạn khí tượng–nông nghiệp–thủy văn; mốc 4g/l không phải ngưỡng an toàn chung; ngập triều+mưa không cộng tuyến tính độ sâu, phân loại mưa lớn không phải ngưỡng ngập.
+- Nhấn mạnh hành vi an toàn: dấu hiệu sạt lở chỉ để báo người lớn, không lại gần đo/dọn/băng vệt sạt; không đốt than phòng kín/uống rượu/lên xem băng; ủng không chống điện; ngừng bơm không làm mặt đất nâng lại; giải pháp cống/kè/cây đều có đánh đổi.
+- Thêm kiểm thử chặn cụm khẳng định an toàn tuyệt đối và kiểm tra dấu mốc tiểu vùng/khoa học từng bài.
+
+### Chưa đo
+
+- Hiệu quả học tập với học sinh thật, điện thoại thật và nguồn gốc từng bài: **CHƯA ĐO / CHƯA KIỂM CHỨNG**.
+
 ## [0.3.0] — 2026-12-23
 
 ### Thêm mới

@@ -3,6 +3,8 @@ import type { GameLesson, SourceRef } from './gameTypes';
 
 /**
  * Dữ liệu 10 bài game GreenMap (Lạng Sơn 3, Cần Thơ 3, An Giang 4).
+ * Mỗi bài ghi rõ bối cảnh tiểu vùng; không suy cơ chế của một khu vực
+ * cho toàn tỉnh/thành phố sau hợp nhất địa giới.
  * Mọi con số trong cơ chế đều là mức mô phỏng học tập dựng sẵn,
  * không phải số đo hay ngưỡng dùng ngoài đời.
  */
@@ -69,7 +71,7 @@ export const GAME_LESSONS: GameLesson[] = [
     },
     explain: {
       objectiveCauses: [
-        'Địa hình đồi núi dốc, thung lũng hẹp làm nước mưa tập trung nhanh xuống suối.',
+        'Bài này xét lũ sông/suối và ngập đoạn đường thấp ven suối, khác ngập úng do thoát nước chậm trong phố và khác lũ quét; địa hình dốc, thung lũng hẹp làm nước tập trung nhanh xuống suối.',
         'Mưa lớn kéo dài làm đất no nước, phần mưa sau chảy tràn nhiều hơn; mưa cực đoan có thể nặng hơn khi khí hậu biến đổi.',
         'Nước từ thượng nguồn cần thời gian mới dồn về, nên suối có thể dâng sau khi trời tại chỗ đã tạnh.',
       ],
@@ -97,7 +99,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Vẽ trước đường đi và điểm dừng trên nền cao cùng người lớn giúp em biết phải dừng ở đâu khi nước dâng, mà không cần tới gần dòng chảy.',
     },
     badgeTitle: 'Người canh nước thượng nguồn',
-    sources: [chuaKiemChung('Mưa lũ vùng núi Lạng Sơn làm nước suối dâng nhanh, ngập đường ven suối.')],
+    sources: [chuaKiemChung('Mưa ở thượng nguồn và đất đã ẩm có thể làm suối vùng núi Lạng Sơn dâng sau khi tại chỗ đã tạnh; không suy ra ngưỡng mưa hay mực nước an toàn.')],
   },
   {
     id: 'ls-sat-lo',
@@ -160,7 +162,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Thoát nước mặt kém khiến nước mưa dồn thẳng vào sườn.',
       ],
       safetyActions: [
-        'Lùi xa cả chân dốc lẫn đỉnh dốc đang nứt; không tụ tập xem hay chụp ảnh gần vết nứt.',
+        'Lùi xa cả chân dốc lẫn đỉnh dốc đang nứt; dấu hiệu chỉ để báo người lớn, không lại gần đo, dọn đất, chặn đường hay băng qua vệt sạt.',
         'Báo ngay thầy cô, người lớn hoặc chính quyền khi thấy vết nứt mới.',
         'Đi đường vòng theo hướng dẫn của người lớn, trồng và giữ cây trên dốc theo hướng dẫn kỹ thuật.',
       ],
@@ -178,7 +180,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Lùi xa và báo người lớn giúp cơ quan chức năng kiểm tra kịp thời, còn em không phải đứng trong vùng đất có thể trượt.',
     },
     badgeTitle: 'Thám tử sườn dốc',
-    sources: [chuaKiemChung('Sạt lở đất ở Lạng Sơn thường gắn với mưa lớn và sườn dốc bị cắt xẻ.')],
+    sources: [chuaKiemChung('Sạt lở sườn dốc ở Lạng Sơn là đa yếu tố: địa hình, đất đá phong hóa, cắt taluy và mưa kích hoạt; không có ngưỡng mưa chắc chắn cho một sườn cụ thể.')],
   },
   {
     id: 'ls-bang-gia',
@@ -213,7 +215,7 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'khong-ai', label: 'Không nhóm nào bị hại vì rét là chuyện thường, năm nào cũng có ở núi', icon: '⛰️' },
       ],
       correctOptionId: 'ca-ba-nhom',
-      why: 'Rét hại là đợt lạnh gây hại đồng thời cho người, cây trồng và vật nuôi; khác sương muối và băng giá là hiện tượng nước đóng băng trên bề mặt. Nguồn lực ít nên phải chia cho cả ba nhóm.',
+      why: 'Rét hại là đợt lạnh gây hại đồng thời cho người, cây trồng và vật nuôi; theo phân loại khí tượng, rét hại xét nhiệt độ trung bình ngày dưới 13°C, không phải chỉ nhiệt độ thấp nhất buổi sáng. Sương muối là tinh thể băng trắng trên bề mặt, không phải muối và không làm đất mặn; băng giá là băng bám trên bề mặt. Nguồn lực ít nên phải chia cho cả ba nhóm.',
     },
     mechanic: {
       kind: 'allocation',
@@ -245,7 +247,7 @@ export const GAME_LESSONS: GameLesson[] = [
       safetyActions: [
         'Mặc đủ ấm nhiều lớp, giữ khô, che đầu, tay và chân; ở nơi kín gió.',
         'Che phủ cây, đưa vật nuôi vào chuồng kín gió, bổ sung thức ăn và nước không đóng băng.',
-        'Nghe thông báo của nhà trường về việc đi học; đi chậm và tránh mặt đường đóng băng.',
+        'Nghe thông báo của nhà trường về việc đi học; đi chậm, tránh mặt đường đóng băng; không đốt than trong phòng kín, không uống rượu để ấm và không lên núi xem, chạm hay ăn băng.',
       ],
       simulationLimit:
         'Đây là mô phỏng học tập: mức lạnh và số phần nguồn lực đều dựng sẵn. Ngoài đời hãy nghe thông báo của nhà trường và cơ quan khí tượng thủy văn, không tự suy ra nhiệt độ thật từ trò chơi.',
@@ -278,7 +280,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Chỉ đúng 3 thứ ẩn dưới nước ngập có thể gây hại.',
     ],
     intro:
-      'Sáng nay nước sông đang lên theo triều, mưa lại đổ xuống khu phố ven kênh. Con hẻm quen thuộc bắt đầu ngập, trong khi trục đường lớn phía ngoài cao hơn.',
+      'Bối cảnh bài là khu trung tâm cũ ven sông Hậu và kênh đô thị của Cần Thơ, không đại diện toàn thành phố hợp nhất từ 01/7/2025. Sáng nay nước sông đang lên theo triều, mưa lại đổ xuống khu phố ven kênh; con hẻm quen thuộc bắt đầu ngập, trong khi trục đường lớn phía ngoài cao hơn.',
     watchFor: 'Hãy nhìn kỹ mép bờ kênh, miệng cống và những vật đứng trong vùng nước ngập.',
     hotspots: [
       { id: 'nuoc-tran-bo-kenh', x: 20, y: 58, label: 'Nước kênh dâng sát mép bờ, bắt đầu tràn', isSignal: true, explain: 'Triều làm nước sông, kênh dâng cao; khi tràn bờ, phố trũng ngập dù mưa không lớn.' },
@@ -325,7 +327,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'San lấp kênh rạch thoát nước làm giảm chỗ chứa và đường thoát của nước.',
       ],
       safetyActions: [
-        'Đi trục đường cao, tránh xa cột điện, tủ điện trong vùng ngập.',
+        'Đi trục đường cao, tránh xa cột điện, tủ điện trong vùng ngập; ủng đi mưa không chống được điện.',
         'Không lội hoặc chạy xe qua nước ngập chưa rõ độ sâu; chờ nơi khô ráo và gọi người lớn.',
         'Rửa sạch chân tay sau khi tiếp xúc nước ngập; không xả rác xuống cống.',
       ],
@@ -343,7 +345,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Cống và rãnh thông thoáng giúp nước thoát nhanh hơn. Việc dọn rác làm cùng người lớn, tránh xa thiết bị điện.',
     },
     badgeTitle: 'Người canh triều qua phố',
-    sources: [chuaKiemChung('Ngập đô thị Cần Thơ gắn với triều cường, mưa lớn và thoát nước chậm.')],
+    sources: [chuaKiemChung('Ngập ở khu trung tâm cũ ven sông Hậu/kênh đô thị Cần Thơ gắn với tổ hợp mưa, triều và thoát nước chậm; không suy cho toàn thành phố hợp nhất.')],
   },
   {
     id: 'ct-sat-bo-song',
@@ -360,7 +362,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Phân biệt việc học sinh làm được với việc của cơ quan chuyên môn.',
     ],
     intro:
-      'Đoạn đường ven sông vừa xuất hiện vài thay đổi sau mùa nước lên. Em quan sát từ phía trong đê cùng thầy cô, không ai đứng sát mép bờ.',
+      'Bối cảnh bài là một đoạn đường ven sông/kênh ở khu trung tâm cũ của Cần Thơ, không đại diện toàn thành phố hợp nhất từ 01/7/2025. Đoạn đường vừa xuất hiện vài thay đổi sau mùa nước lên; em quan sát từ phía trong đê cùng thầy cô, không ai đứng sát mép bờ.',
     watchFor: 'Hãy nhìn kỹ mặt đường, hàng cây và chân bờ phía sông.',
     hotspots: [
       { id: 'nut-song-song', x: 30, y: 64, label: 'Vết nứt chạy song song mép nước', isSignal: true, explain: 'Vết nứt song song mép bờ cho thấy khối đất ngoài cùng đang tách dần khỏi bờ.' },
@@ -405,7 +407,7 @@ export const GAME_LESSONS: GameLesson[] = [
       subjectiveCauses: [
         'Xây dựng và chất tải sát mép bờ làm tăng sức ép lên khối đất ven sông.',
         'Chặt cây giữ bờ và để nước mặt đổ thẳng xuống chân bờ làm xói nhanh hơn.',
-        'Kè và đê thiếu bảo trì khiến chỗ yếu nhỏ thành hư hại lớn.',
+        'Kè và đê thiếu bảo trì khiến chỗ yếu nhỏ thành hư hại lớn; thiếu bùn cát bồi, khai thác cát quá mức, sóng tàu và tải, thoát nước sát mép bờ cũng có thể góp phần, không gán một nguyên nhân duy nhất.',
       ],
       safetyActions: [
         'Rời xa mép bờ đang nứt, không tụ tập hay chụp ảnh sát mép nước.',
@@ -426,7 +428,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Báo tin sớm giúp cơ quan chức năng rào chắn và kiểm tra nền bờ. Học sinh không đứng trên vết nứt và không tự xử lý bờ bao.',
     },
     badgeTitle: 'Kỹ sư bờ sông nhí',
-    sources: [chuaKiemChung('Sạt lở bờ sông ở Cần Thơ gắn với đất phù sa, dòng chảy và triều lên xuống.')],
+    sources: [chuaKiemChung('Sạt lở bờ sông/kênh ở khu trung tâm cũ Cần Thơ là đa yếu tố; không gán số liệu toàn đồng bằng hay một nguyên nhân duy nhất cho một đoạn bờ.')],
   },
   {
     id: 'ct-xam-nhap-man',
@@ -443,7 +445,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Nêu đánh đổi khi đóng cống quá lâu.',
     ],
     intro:
-      'Mùa khô, nước kênh ngoài cống bắt đầu mặn dần theo triều. Bên trong cống là ruộng lúa và bể trữ nước sinh hoạt của xóm.',
+      'Bối cảnh bài là vùng hạ lưu, ven biển phía Sóc Trăng cũ trong thành phố Cần Thơ hợp nhất, nơi rủi ro mặn khác khu thượng nguồn sông Hậu. Mùa khô, nước kênh ngoài cống bắt đầu mặn dần theo triều; bên trong cống là ruộng lúa và bể trữ nước sinh hoạt của xóm.',
     watchFor: 'Hãy nhìn kỹ lá lúa, mực nước trong bể trữ và dòng nước qua cửa cống.',
     hotspots: [
       { id: 'la-lua-chay-mep', x: 26, y: 66, label: 'Lá lúa cháy mép dù ruộng đủ nước', isSignal: true, explain: 'Lúa cháy mép lá có thể do nước tưới bị mặn: ruộng đủ nước nhưng nước không còn ngọt.' },
@@ -482,6 +484,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Mùa khô ít mưa, nước ngọt từ thượng nguồn về ít, triều đẩy mặn vào sâu hơn.',
         'Địa hình thấp và mạng sông kênh nối ra biển tạo đường cho nước mặn đi vào.',
         'Nước biển dâng theo thời gian có thể làm mặn lấn sâu và dài hơn.',
+        'Cần tách mặn trong kênh, mặn giữ trong đất/rễ và mặn nước ngầm vì chúng thay đổi với tốc độ khác nhau.',
       ],
       subjectiveCauses: [
         'Lấy nước ngọt quá mức và trữ nước mưa chưa đủ làm mùa khô thiếu nước hơn.',
@@ -494,7 +497,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Báo người lớn khi nước sinh hoạt có dấu hiệu mặn; không nếm nước kênh để thử.',
       ],
       simulationLimit:
-        'Đây là mô phỏng học tập: các mức mở cống và thời điểm lấy nước đều dựng sẵn, không phải lịch vận hành hay ngưỡng mặn thật. Ngoài đời hãy theo thông báo của cơ quan chuyên môn địa phương.',
+        'Đây là mô phỏng học tập: các mức mở cống và thời điểm lấy nước đều dựng sẵn, không phải lịch vận hành thật. Mốc 4g/l chỉ là mốc theo dõi trong một số bối cảnh, không phải ngưỡng an toàn chung cho uống hay tưới; đóng cống giữ ngọt nhưng cũng cản tiêu nước, trao đổi và thủy sản. Ngoài đời hãy theo thông báo của cơ quan chuyên môn địa phương.',
     },
     actionMission: {
       prompt: 'Ở nhà, việc nào em làm được cùng người lớn trong mùa khô?',
@@ -507,7 +510,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Trữ nước có nắp đậy và sửa rò rỉ giúp gia đình có thêm nước ngọt dự phòng. Kiểm tra độ mặn và vận hành cống là việc của người lớn và cơ quan chuyên môn.',
     },
     badgeTitle: 'Người giữ cổng nước ngọt',
-    sources: [chuaKiemChung('Xâm nhập mặn ở Cần Thơ tăng trong mùa khô khi nước ngọt thượng nguồn yếu và triều đẩy vào.')],
+    sources: [chuaKiemChung('Xâm nhập mặn ở hạ lưu/ven biển phía Sóc Trăng cũ tăng trong mùa khô khi nước ngọt yếu và triều đẩy vào; không tô mặn cho toàn thành phố Cần Thơ hợp nhất.')],
   },
   {
     id: 'ag-sat-bo-bien',
@@ -524,7 +527,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Giải thích cây là lá chắn giảm sóng, không phải tường chắn xóa hết rủi ro.',
     ],
     intro:
-      'Đoạn bờ này có một phía là sông, một phía hướng ra biển. Sóng và dòng chảy đang bào mòn chân bờ, trong khi đê phía trong bảo vệ ruộng và nhà dân.',
+      'Bối cảnh bài gồm đoạn ven sông/kênh và đoạn ven biển phía Kiên Giang cũ của An Giang hợp nhất; không phải toàn tỉnh đều có bờ biển hay cùng một cơ chế. Sóng và dòng chảy đang bào mòn chân bờ, trong khi đê phía trong bảo vệ ruộng và nhà dân.',
     watchFor: 'Hãy nhìn kỹ hướng sóng, chân bờ và khoảng trống trong hàng cây ven bờ.',
     hotspots: [
       { id: 'ham-ech-bo-song', x: 22, y: 66, label: 'Chân bờ sông bị khoét thành hàm ếch', isSignal: true, explain: 'Dòng chảy sông khoét chân bờ; phần đất phía trên mất chỗ đỡ và dễ sụp từng mảng.' },
@@ -565,7 +568,7 @@ export const GAME_LESSONS: GameLesson[] = [
     explain: {
       objectiveCauses: [
         'Đất phù sa và đất mềm ven biển dễ bị dòng chảy, sóng và triều cuốn mất dần.',
-        'Phù sa bồi đắp giảm có thể làm bờ thiếu trầm tích để bù phần đã xói.',
+        'Phù sa bồi đắp giảm có thể làm bờ thiếu trầm tích để bù phần đã xói; phía biển còn có sóng theo mùa, dòng ven bờ và triều đưa trầm tích đi nơi khác.',
         'Nước biển dâng theo thời gian làm sóng đánh cao và sâu hơn vào bờ.',
       ],
       subjectiveCauses: [
@@ -592,7 +595,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Trồng đúng vị trí được chỉ định giúp cây sống và che bờ, còn em tránh xa mép bờ đang nứt.',
     },
     badgeTitle: 'Người trồng lá chắn xanh',
-    sources: [chuaKiemChung('An Giang có cả sạt lở bờ sông và xói lở bờ biển; rừng ngập mặn giúp giảm sóng và giữ bờ.')],
+    sources: [chuaKiemChung('An Giang hợp nhất có sạt lở ven sông/kênh và xói lở ven biển phía Kiên Giang cũ; rừng ngập mặn giúp giảm sóng, không bảo đảm hết xói lở.')],
   },
   {
     id: 'ag-sut-lun',
@@ -609,7 +612,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Nhận diện dấu hiệu nứt, lún cần báo người lớn.',
     ],
     intro:
-      'Khu dân cư ven kênh trông vẫn yên bình, nhưng vài vết nứt mới xuất hiện trên tường và mặt đê. Thay đổi diễn ra chậm, khó thấy trong một ngày.',
+      'Bối cảnh bài là một số khu nền yếu ven biển phía Kiên Giang cũ và ven sông/kênh của An Giang, không phải toàn tỉnh cùng lún một cách. Khu dân cư trông vẫn yên bình, nhưng vài vết nứt mới xuất hiện trên tường và mặt đê; thay đổi diễn ra chậm, khó thấy trong một ngày. Bài phân biệt lún khu vực chậm với sụt cục bộ và sạt bờ.',
     watchFor: 'Hãy nhìn kỹ tường nhà, mặt đường và mực nước so với nền nhà.',
     hotspots: [
       { id: 'nut-tuong', x: 28, y: 40, label: 'Vết nứt mới chạy trên tường nhà', isSignal: true, explain: 'Vết nứt mới có thể do nền lún không đều; cần người lớn và cơ quan chuyên môn kiểm tra, chưa kết luận ngay nguyên nhân.' },
@@ -627,7 +630,7 @@ export const GAME_LESSONS: GameLesson[] = [
         { id: 'khong-doi', label: 'Không đổi vì nước ngầm ở sâu dưới đất, không liên quan mặt đất', icon: '➖' },
       ],
       correctOptionId: 'ha-dan',
-      why: 'Rút nước ngầm làm các lớp đất sét nén chặt lại, mặt đất hạ dần. Quá trình chậm nhưng tích lũy qua nhiều năm.',
+      why: 'Rút nước ngầm kéo dài làm áp lực nước trong lỗ rỗng giảm, các lớp đất sét nén chặt lại và mặt đất hạ dần. Quá trình chậm nhưng tích lũy qua nhiều năm; giảm hoặc ngừng bơm giúp chậm hạ thêm, không làm mặt đất nâng lại như cũ.',
     },
     mechanic: {
       kind: 'balance',
@@ -673,7 +676,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Dùng nước tiết kiệm và trữ nước mưa giảm nhu cầu bơm nước ngầm. Nâng nền riêng một nhà có thể đẩy nước sang nhà bên cạnh.',
     },
     badgeTitle: 'Người canh mặt đất',
-    sources: [chuaKiemChung('Sụt lún ở đồng bằng phù sa gắn với nén trầm tích và bơm nước ngầm quá mức.')],
+    sources: [chuaKiemChung('Một số khu nền yếu ven biển phía Kiên Giang cũ/ven sông-kênh có bằng chứng lún liên quan nén trầm tích và bơm nước ngầm; không gán tốc độ lún toàn đồng bằng cho từng nhà hay toàn tỉnh.')],
   },
   {
     id: 'ag-han-man',
@@ -690,7 +693,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Chọn cách trữ và tiết kiệm nước đúng cách cùng người lớn.',
     ],
     intro:
-      'Mùa khô đã vào giữa chặng. Chum và bể trữ nước ngọt của xóm còn một lượng giới hạn, trong khi ruộng lúa và ao tôm đều đang cần nước.',
+      'Bối cảnh bài là xóm ven kênh, cửa sông phía Kiên Giang cũ của An Giang, nơi nhiều nước nhưng nước có thể mặn; vùng núi/vùng cao phía An Giang cũ lại thiếu mưa, trữ nước và hạ tầng theo cách khác. Mùa khô đã vào giữa chặng, chum và bể trữ nước ngọt còn một lượng giới hạn, trong khi ruộng lúa và ao tôm đều đang cần nước.',
     watchFor: 'Hãy nhìn kỹ mực nước trong chum, lá lúa và mặt đất quanh kênh.',
     hotspots: [
       { id: 'chum-can', x: 24, y: 62, label: 'Chum trữ nước ngọt cạn dần', isSignal: true, explain: 'Chum cạn cho thấy lượng nước ngọt dự phòng cho sinh hoạt đang ít đi từng ngày.' },
@@ -731,6 +734,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Mùa khô ít mưa, nước thượng nguồn về ít, nắng nóng làm bốc hơi mạnh.',
         'Triều đẩy nước mặn vào kênh khi nước ngọt yếu, làm nước dùng được giảm thêm.',
         'Khí hậu biến đổi có thể làm mùa khô nóng và thất thường hơn.',
+        'Cần tách hạn khí tượng (ít mưa), hạn nông nghiệp (đất/cây thiếu ẩm), hạn thủy văn (sông/kênh thấp) và thiếu nước do chất lượng mặn, hạ tầng hay phân bổ.',
       ],
       subjectiveCauses: [
         'Trữ nước mưa, nước ngọt chưa đủ và dùng nước lãng phí làm thiếu hụt nặng thêm.',
@@ -738,7 +742,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Lấy nước không theo thông báo độ mặn có thể đưa nước mặn vào ruộng, ao.',
       ],
       safetyActions: [
-        'Ưu tiên nước uống đã xử lý; không uống nước kênh chưa xử lý.',
+        'Ưu tiên nước uống đã xử lý; không uống nước kênh chưa xử lý và không dùng một ngưỡng mặn chung để kết luận nước an toàn cho uống hay tưới.',
         'Tiết kiệm nước, sửa rò rỉ, trữ nước mưa có nắp đậy cùng người lớn.',
         'Lấy nước theo thông báo độ mặn của địa phương; chọn thời vụ theo hướng dẫn khuyến nông.',
       ],
@@ -756,7 +760,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Sửa rò rỉ và đậy kín bể trữ giữ nước sạch, tránh muỗi và bụi bẩn. Nước kênh trông trong vẫn có thể mặn hoặc bẩn.',
     },
     badgeTitle: 'Người giữ chum nước ngọt',
-    sources: [chuaKiemChung('Hạn mặn mùa khô ở An Giang làm thiếu nước ngọt cho sinh hoạt, lúa và nuôi trồng thủy sản.')],
+    sources: [chuaKiemChung('Hạn, mặn và thiếu nước ngọt mùa khô khác nhau giữa vùng núi/vùng cao phía An Giang cũ và ven biển/cửa sông phía Kiên Giang cũ; đóng cống/trữ nước có đánh đổi.')],
   },
   {
     id: 'ag-ngap-trieu-mua',
@@ -773,7 +777,7 @@ export const GAME_LESSONS: GameLesson[] = [
       'Nhận diện nguy cơ ẩn khi ngập: điện, hố ga, bờ bao nứt, nước bẩn.',
     ],
     intro:
-      'Chiều nay triều đang lên cao đúng lúc mưa lớn đổ xuống khu dân cư ven sông. Nước trong đồng và nước ngoài sông cùng dâng, gặp nhau ở cửa cống.',
+      'Bối cảnh bài là khu dân cư ven sông/kênh thuộc Tứ giác Long Xuyên của An Giang; đầu nguồn Tiền–Hậu và hạ lưu, ven biển phía Kiên Giang cũ có cơ chế khác. Chiều nay triều đang lên cao đúng lúc mưa lớn đổ xuống; nước trong đồng và nước ngoài sông cùng dâng, gặp nhau ở cửa cống.',
     watchFor: 'Hãy nhìn kỹ mực nước hai phía bờ bao, cửa cống và mặt đường trong khu dân cư.',
     hotspots: [
       { id: 'nuoc-sat-meo-bo-bao', x: 22, y: 56, label: 'Nước sông cao sát mép bờ bao', isSignal: true, explain: 'Triều cao làm nước sông dâng sát mép bờ bao, đường thoát nước mưa bị chặn.' },
@@ -812,6 +816,7 @@ export const GAME_LESSONS: GameLesson[] = [
         'Triều cường theo chu kỳ gặp mưa cực đoan làm nước mưa không thoát ra sông kịp.',
         'Địa hình thấp, trũng và mặt đất hạ dần làm vùng ngập sâu và lâu hơn.',
         'Nước biển dâng theo thời gian có thể làm tổ hợp triều và mưa nặng hơn.',
+        'Mưa trùng đỉnh triều làm thoát chậm, nhưng độ sâu không cộng tuyến tính đơn giản; phân loại mưa lớn theo lượng mưa không phải ngưỡng ngập, và lũ mùa vụ có kiểm soát khác ngập đô thị gây hại.',
       ],
       subjectiveCauses: [
         'Cống, bơm vận hành không kịp tổ hợp triều và mưa khiến ngập kéo dài.',
@@ -837,7 +842,7 @@ export const GAME_LESSONS: GameLesson[] = [
       why: 'Rãnh và miệng cống thông thoáng giúp nước mưa thoát nhanh hơn. Vận hành cống, bơm và kiểm tra bờ bao là việc của người lớn và cơ quan chức năng.',
     },
     badgeTitle: 'Người điều tiết hai nguồn nước',
-    sources: [chuaKiemChung('Ngập úng ở An Giang nặng hơn khi triều cường gặp mưa lớn, nước trong đồng không thoát ra sông được.')],
+    sources: [chuaKiemChung('Ở tiểu vùng ven sông/kênh Tứ giác Long Xuyên, ngập nặng hơn khi triều cao gặp mưa lớn và nước trong đồng thoát chậm; không suy cơ chế này cho toàn tỉnh An Giang.')],
   },
 ];
 

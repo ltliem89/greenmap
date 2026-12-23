@@ -6,7 +6,7 @@ import type { GameLesson } from './gameTypes';
 // Kiểm dữ liệu 10 bài theo hợp đồng: phân bổ 3/3/4 theo tỉnh, cấu trúc đủ,
 // không chữ cấm khẳng định tuyệt đối/cảnh báo thật (P0-02).
 
-const FORBIDDEN = ['an toàn tuyệt đối', 'cảnh báo thật'];
+const FORBIDDEN = ['an toàn tuyệt đối', 'cảnh báo thật', 'đường an toàn', 'vùng an toàn', 'đã báo thật', 'sơ tán theo game'];
 
 function byProvince(provinceId: string): GameLesson[] {
   const source = lessonsByProvince as unknown;
@@ -151,5 +151,30 @@ test('no forbidden absolute-safety / real-warning copy in lesson data (P0-02)', 
     for (const phrase of FORBIDDEN) {
       assert.ok(!json.includes(phrase), `${lesson.id}: forbidden copy "${phrase}"`);
     }
+  }
+});
+
+test('subregion context and science distinctions from independent review (0.3.1)', () => {
+  const required: Record<string, string[]> = {
+    'ls-mua-lu': ['lũ quét', 'ngập úng'],
+    'ls-sat-lo': ['không lại gần đo', 'đa yếu tố'],
+    'ls-bang-gia': ['trung bình ngày dưới 13°C', 'không phải muối', 'than trong phòng kín'],
+    'ct-ngap-do-thi': ['trung tâm cũ', '01/7/2025', 'không chống được điện'],
+    'ct-sat-bo-song': ['trung tâm cũ', '01/7/2025', 'không gán một nguyên nhân duy nhất'],
+    'ct-xam-nhap-man': ['Sóc Trăng cũ', 'mặn trong kênh', 'không phải ngưỡng an toàn chung'],
+    'ag-sat-bo-bien': ['Kiên Giang cũ', 'không phải toàn tỉnh'],
+    'ag-sut-lun': ['Kiên Giang cũ', 'không làm mặt đất nâng lại'],
+    'ag-han-man': ['Kiên Giang cũ', 'hạn khí tượng', 'hạn thủy văn'],
+    'ag-ngap-trieu-mua': ['Tứ giác Long Xuyên', 'không cộng tuyến tính', 'không phải ngưỡng ngập'],
+  };
+  for (const lesson of GAME_LESSONS) {
+    const json = JSON.stringify(lesson);
+    for (const marker of required[lesson.id] ?? []) {
+      assert.ok(json.includes(marker), `${lesson.id}: missing context marker "${marker}"`);
+    }
+    assert.ok(
+      lesson.sources.every((source) => source.verified === false),
+      `${lesson.id}: sources stay unverified until original links are checked`
+    );
   }
 });

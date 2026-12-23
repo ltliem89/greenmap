@@ -1,7 +1,7 @@
 {
   "name": "greenmap",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "GreenMap — mô phỏng học tập phòng tránh sạt lở & trơn trượt cho học sinh THCS (Lạng Sơn, An Giang, Cần Thơ). Mô phỏng học tập, không phải cảnh báo thật; hiệu quả CHƯA ĐO.",
   "type": "module",
   "packageManager": "bun@1.4.4",

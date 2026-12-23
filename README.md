@@ -27,7 +27,7 @@ Công cụ **MÔ PHỎNG HỌC TẬP** dành cho học sinh THCS luyện tập q
 
 ## Chạy thử & kiểm thử
 
-Phiên bản hiện tại: **0.3.0** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API; demo 3D minh họa được tải lười (lazy) khi mở và tắt được ở chế độ Tiết kiệm. Font chữ dùng font hệ thống, không tải font từ CDN.
+Phiên bản hiện tại: **0.3.1** (xem [CHANGELOG.md](CHANGELOG.md)). Dự án dùng **Bun** (`packageManager: bun@1.4.4`, khóa phụ thuộc ở `bun.lock`); Node `^20.19.0 || >=22.12.0` theo yêu cầu của Vite. Ứng dụng chạy hoàn toàn phía trình duyệt, không cần biến môi trường hay khóa API, không dùng Gemini API; demo 3D minh họa được tải lười (lazy) khi mở và tắt được ở chế độ Tiết kiệm. Font chữ dùng font hệ thống, không tải font từ CDN.
 
 ```bash
 bun install
