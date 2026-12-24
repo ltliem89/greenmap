@@ -14,6 +14,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > hành trên điện thoại thật hay nguồn đã kiểm chứng. Chữ "đã sửa" nghĩa
 > là đã sửa trong mã và qua kiểm thử tự động, chưa đo với học sinh thật.
 
+## [0.3.11] — 2026-12-24
+
+### Đã sửa (P0/P1 An Giang, Cần Thơ, nhãn điểm tự kiểm tra; chưa đo thật)
+
+- `ag-sat-bo-bien`: neo placement sau đê ra khỏi inset/nhãn ven sông, đặt trên đất trong đê biển; khoảng trống rừng và điểm trồng khớp trục.
+- `ag-sut-lun`: nhân vật và bệ lún đồng bộ với nền/sân; chỉ cột mốc cố định để so sánh.
+- `ag-han-man`: bỏ lấp lánh mặn, xe chở nước dời lên bờ khô ngoài ao.
+- Cần Thơ: cầu có mố/nền neo bờ, nhà mặn trên bờ cọc, dừa về bờ kênh, một tủ điện đúng tâm hotspot, lớp nước phủ chân vật đúng thứ tự, icon khớp thân vật.
+- Hub/kết quả: điểm, sao, huy hiệu ghi rõ chỉ tự kiểm tra/tự luyện, không xếp hạng, không phải điểm chính thức.
+
 ## [0.3.10] — 2026-12-24
 
 ### Đã sửa (rà soát khẩn 10 bài + mobile, chưa đo thật)

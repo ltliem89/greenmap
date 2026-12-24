@@ -240,8 +240,16 @@ export function DroughtDetails({ t: rawT }: { t: number }) {
       <RiceTuft x={140} y={440} s={0.85} t={t} yellow />
       <RiceTuft x={738} y={446} s={0.95} t={t} yellow />
       <path d="M8 428 Q180 412 330 424" fill="none" stroke="#a58e74" strokeWidth="9" strokeLinecap="round" />
-      {/* xe cho nuoc nho tren san kho an toan trai-gua (tam ~244/402) */}
-      <g transform="translate(244 428)">
+      {/* dai bo/duong dat kho tien canh phia phai ao tom: mat bo sang mau dat
+          kho, mep tren ~406-420, che phan vung sot kenh can duoi xe */}
+      <path d="M172 450 Q204 422 254 412 Q292 406 330 412 L340 420 L340 450 Z" fill="#e2d3ae" />
+      <path d="M186 438 Q216 420 254 412 Q292 406 330 412" fill="none" stroke="#b49a7e"
+        strokeWidth="3" strokeLinecap="round" />
+      <ellipse cx="292" cy="437" rx="54" ry="6" fill="#8b7355" opacity="0.3" />
+      {/* xe cho nuoc nho TREN bo kho phai ao, ngoai ao tom (ao cx150 rx94,
+          mep phai 244; bon xe x250-334, banh 268/318 tren dai bo kho tren,
+          voi huong ve phia chum): khong dung trong ao/kenh */}
+      <g transform="translate(292 428) scale(0.8)">
         <rect x="-52" y="-58" width="104" height="42" rx="20" fill="#7fb0cc" stroke="#5e8fb0" strokeWidth="3" />
         <path d="M-52 -38 H52" stroke="#5e8fb0" strokeWidth="4" opacity="0.7" />
         <ellipse cx="0" cy="-58" rx="17" ry="6" fill="#5e8fb0" />

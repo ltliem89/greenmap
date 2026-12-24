@@ -1,12 +1,15 @@
 import { ArrowLeft, Award, Clock, Map as MapIcon, Play } from 'lucide-react';
 import type { GameLesson } from '../gameTypes';
 import type { GameProgress } from '../progress';
+import { SELF_CHECK_SCORE_LABEL } from '../scoreLabel';
 import { SceneStage } from './SceneStage';
 import './game.css';
 
 /**
  * Hub bài học theo tỉnh: thẻ bài có cảnh mini, độ khó, thời lượng,
- * sao/huy hiệu đã đạt và nút Chơi. Nhãn MÔ PHỎNG HỌC TẬP + CHƯA ĐO luôn thấy.
+ * sao/huy hiệu đã đạt và nút Chơi. Nhãn MÔ PHỎNG HỌC TẬP + CHƯA ĐO luôn thấy,
+ * kèm nhãn điểm/sao/huy hiệu chỉ để tự kiểm tra, tự luyện (không xếp hạng,
+ * không phải điểm chính thức).
  */
 
 export interface LessonHubProps {
@@ -92,6 +95,7 @@ export function LessonHub({
           <span className="gm-game-sim-badge">MÔ PHỎNG HỌC TẬP</span>
           <span className="gm-game-sim-note">Hiệu quả học tập CHƯA ĐO</span>
         </div>
+        <p className="gm-game-score-label">{SELF_CHECK_SCORE_LABEL}</p>
         <div className="gm-game-hub-actions">
           <button
             type="button"
@@ -108,7 +112,7 @@ export function LessonHub({
       {lessons.length > 0 ? (
         <p className="gm-game-hub-summary">
           {lessons.length} bài học tại {provinceName} · Đã đạt {totalStars}/{maxStars} sao
-          (sao/huy hiệu tự ghi trên máy này trong mô phỏng, không phải điểm thật)
+          tự luyện (tự ghi trên máy này)
         </p>
       ) : null}
 

@@ -39,9 +39,6 @@ const scl = (x: number, y = x): CSSProperties => ({ transform: `scale(${x}, ${y}
 const RAIN = Array.from({ length: 40 }, (_, i) => ({
   x: (i * 197 + 23) % 800, y: (i * 89) % 120, d: -(i % 12) * 0.14, len: 16 + (i % 4) * 5,
 }));
-const SPARKS = Array.from({ length: 22 }, (_, i) => ({
-  x: (i * 211 + 47) % 760 + 20, y: 300 + ((i * 53) % 120), d: -(i % 9) * 0.34, s: 0.7 + (i % 3) * 0.35,
-}));
 const DUST = Array.from({ length: 16 }, (_, i) => ({
   x: (i * 239 + 60) % 760 + 20, y: 330 + ((i * 41) % 90), d: -(i % 8) * 0.7, r: 7 + (i % 4) * 4,
 }));
@@ -52,17 +49,6 @@ function Rain({ t, n = 40 }: { t: number; n?: number }) {
     <g className="gm-scene-rain" stroke="#64748b" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
       {RAIN.slice(0, count).map((p, i) => (
         <line key={i} x1={p.x} y1={p.y} x2={p.x - 6} y2={p.y + p.len} style={{ animationDelay: `${p.d}s` }} />
-      ))}
-    </g>
-  );
-}
-function Sparkles({ t, yShift = 0 }: { t: number; yShift?: number }) {
-  const count = Math.round(lerp(4, 22, t));
-  return (
-    <g className="gm-scene-sparkle" fill="#ffffff" aria-hidden="true" transform={`translate(0 ${yShift})`}>
-      {SPARKS.slice(0, count).map((p, i) => (
-        <path key={i} style={{ animationDelay: `${p.d}s` }}
-          d={`M${p.x} ${p.y - 7 * p.s} L${p.x + 2.4 * p.s} ${p.y - 2.4 * p.s} L${p.x + 7 * p.s} ${p.y} L${p.x + 2.4 * p.s} ${p.y + 2.4 * p.s} L${p.x} ${p.y + 7 * p.s} L${p.x - 2.4 * p.s} ${p.y + 2.4 * p.s} L${p.x - 7 * p.s} ${p.y} L${p.x - 2.4 * p.s} ${p.y - 2.4 * p.s} Z`} />
       ))}
     </g>
   );
@@ -370,14 +356,10 @@ function UrbanFlood({ t }: { t: number }): ReactNode {
         <path className="gm-scene-grow" d="M-16 -8 Q0 -52 16 -8 Z" fill="#6489a6" opacity="0.9" />
       </g>
     </g>
-    {/* tủ điện thấp + tia lửa biểu tượng khi nước cao (người ở xa) */}
-    <g transform="translate(452 372)">
-      <rect x="-20" y="-64" width="40" height="64" rx="4" fill="#475569" />
-      <path d="M-20 -44 h40" stroke="#f59e0b" strokeWidth="5" />
-      <g className="gm-scene-anim" opacity={t > 0.62 ? 1 : 0}>
-        <path d="M4 -86 l-12 20 h10 l-8 18 20 -24 h-11 l9 -14 Z" fill="#f59e0b" />
-      </g>
-    </g>
+    {/* KHONG ve tu dien o nen: canh ngap chi MOT tu dien, ve o
+        UrbanFloodDetails dung tam hotspot 456/342 (57%/76%), kem tia
+        lua bieu tuong gan than tu khi nuoc cao. Ve them o day thanh
+        hai tu chong nhau lech tam. */}
     {/* xe máy chết máy khi ngập sâu */}
     <g transform="translate(150 392)">
       <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 7, Math.max(0, t - 0.5) * 2))}>
@@ -420,14 +402,14 @@ function RiverbankErosion({ t }: { t: number }): ReactNode {
     <path className="gm-scene-anim gm-scene-grow-r" style={scl(undercut, 1)}
       d="M486 330 L400 352 Q452 392 470 450 L470 372 Q430 350 486 330 Z" fill="#5e8fb0" opacity="0.95" />
     <rect x="0" y="232" width="448" height="20" fill="#4f6d5a" />
-    {/* nứt song song mép bờ + mảng sụp */}
-    <g transform="translate(372 252)"><Crack t={t} w={4.6} d="M0 0 l-14 24 l12 20 l-16 28" /></g>
+    {/* mang sup mep bo; vet nut song song mep nuoc ve o RiverbankDetails
+        tren mat duong dung tam hotspot 400/261 (ve o nen bi lop duong
+        cua details che + lech tam icon nut). Nha ong + cay nghieng cung
+        ve o details (nha san/cay nen trung vat, lech than icon). */}
     <g className="gm-scene-anim" style={tr(lerp(0, 46, Math.max(0, t - 0.45) / 0.55), lerp(0, 86, Math.max(0, t - 0.45) / 0.55))}>
       <path d="M398 252 L448 252 L486 330 L430 330 Z" fill="#b49a7e" stroke="#8b7355" strokeWidth="3" />
       <path d="M398 252 h50" stroke="#4f6d5a" strokeWidth="10" />
     </g>
-    <House x={150} y={234} s={1.05} lean={lerp(0, 3.4, t)} />
-    <Tree x={300} y={236} lean={lerp(0, 17, t)} />
     <path d="M20 292 h360" stroke="#8b7355" strokeWidth="4" strokeDasharray="18 14" opacity="0.6" />
     {/* phía trong bờ, cách vết nứt ~140 đơn vị, không đứng trên mảng sụp */}
     <RiverbankDetails t={t} />
@@ -483,12 +465,11 @@ function Salinity({ t }: { t: number }): ReactNode {
     <RiceField x={330} y={330} w={300} t={t} yellow />
     {/* nhan man + chu giai "phai do moi biet" ve o SalinityDetails lop tren
         cung (ve o day bi lop phu dat trung tinh cua details che mat) */}
-    <House x={706} y={318} s={0.9} roof="#0f766e" />
-    {/* chum nước ngọt cạn dần */}
-    <g transform="translate(636 392)">
-      <path d="M-24 -34 h48 l8 52 q-32 16 -64 0 Z" fill="#b45309" />
-      <ellipse className="gm-scene-anim" cx="0" cy={lerp(-24, 2, t)} rx="19" ry="6" fill="#93c5fd" />
-    </g>
+    {/* nha phai tren bo ruong co coc san (stilts) cam xuong mep bo */}
+    <House x={706} y={318} s={0.9} roof="#0f766e" stilts />
+    {/* KHONG ve chum o nen: chi mot chum/be tru ve o SalinityDetails
+        tren lop phu trung tinh, tam 640/392 khop icon jar; ve them o
+        day thanh hai chum chong nhau. */}
     {/* bờ ruộng cao (318) trên lớp nước mặn mặt ruộng (330) */}
     <SalinityDetails t={t} />
     <People x={548} y={318} t={t} variant={2} flip />
@@ -607,10 +588,17 @@ function Subsidence({ t }: { t: number }): ReactNode {
         </g>
       </g>
     </g>
-    {/* bệ bê tông cao cạnh cột mốc: KHÔNG lún theo khối đất, xa nhà nứt */}
-    <rect x="42" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    {/* bệ bê tông cạnh cột mốc: đặt trên nền/sân nên lún CÙNG khối đất
+        theo sink (chỉ cột mốc móng sâu mới cố định để so sánh); trước đây
+        bệ + nhân vật đứng yên nên lơ lửng trên sân khi mức lún cao */}
+    <g className="gm-scene-anim" style={tr(0, sink)}>
+      <rect x="42" y="296" width="128" height="16" rx="4" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    </g>
     <SubsidenceDetails t={t} />
-    <People x={118} y={298} t={t} variant={0} />
+    {/* nhân vật đứng trên bệ: chân (y=298) hạ cùng sink với bệ/nền/sân */}
+    <g className="gm-scene-anim" style={tr(0, sink)}>
+      <People x={118} y={298} t={t} variant={0} />
+    </g>
   </>);
 }
 
@@ -651,7 +639,9 @@ function DroughtSalinity({ t }: { t: number }): ReactNode {
     <House x={620} y={330} s={0.92} roof="#b45309" />
     <DroughtDetails t={t} />
     <People x={516} y={342} t={t} variant={1} flip />
-    <Dust t={t} /><Sparkles t={t * 0.8} yShift={26} />
+    {/* chi bui kho: man khong mau/khong lap lanh, khong hat trang lap lanh
+        (vet muoi lo mo tren bo ao o DroughtDetails la dau vet kho duy nhat) */}
+    <Dust t={t} />
   </>);
 }
 
@@ -726,16 +716,20 @@ export function displayPos(
   return { x, y };
 }
 
-/* Diem neo hien thi placement tren canh (toa do % goc trong gameData co
- * diem nam tren troi/bien: khoang-trong 48,44; sau-de 82,36). Canh neo
- * lai vao mat dat/bai boi dung boi canh cua tung vi tri; khong doi du lieu
- * co che/diem. Song manh 62,92 khop gameData: tren bai boi tien canh phia
- * bien cua de (496,414 px), khong tren than/chan de; nuoc sau o vung nuoc. */
+/* Diem neo hien thi placement tren canh, khop toa do gameData cua tung
+ * vi tri ag-sat-bo-bien. Sau-de 7,88 (56,396 px): san dat trong de bien
+ * trai khung inset ven song (inset x96-398,y306-450 + nhan 104,316),
+ * duoi chan nguoi quan sat (72,312), xa nha trong de 152,270 — neo cu
+ * 16,71 (128,320) roi thang vao inset/nhan ven song. Khoang-trong
+ * 70,74 (560,333): goc giua hai duoc 486/634, duoi tam khoang trong tan
+ * 560,270 dung 63px (truoc 560,360 lech 108px, ellipse tren mat nuoc).
+ * Song manh 62,92 tren bai boi tien canh phia bien cua de (496,414 px),
+ * khong tren than/chan de; nuoc sau o vung nuoc. */
 const PLACEMENT_ANCHORS: Record<string, { x: number; y: number }> = {
   'bai-boi-on-dinh-truoc-de': { x: 74, y: 87 },
   'khuc-quanh-bo-song': { x: 30, y: 78 },
-  'khoang-trong-hang-cay': { x: 70, y: 80 },
-  'sau-de': { x: 16, y: 71 },
+  'khoang-trong-hang-cay': { x: 70, y: 74 },
+  'sau-de': { x: 7, y: 88 },
   'nuoc-sau-xa-bo': { x: 90, y: 84 },
   'song-manh-bai-chua-on-dinh': { x: 62, y: 92 },
 };

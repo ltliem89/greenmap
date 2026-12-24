@@ -445,6 +445,60 @@ test('0.3.9 mục 1: ag-sat-bo-bien điểm sóng mạnh + tâm sóng trên bãi
   onSeaSideMudflat(drawn, 'ag-sat-bo-bien/song-manh-bai-chua-on-dinh placement vẽ');
 });
 
+test('P0/P1 ag-sat-bo-bien: sau-de ngoài inset/nhãn ven sông, khoảng trống không lệch ~100px', () => {
+  const coastal = byId('ag-sat-bo-bien');
+  assert.ok(coastal, 'ag-sat-bo-bien exists');
+  const placements = coastal.mechanic.placements ?? [];
+  const behindDike = placements.find((p) => p.id === 'sau-de');
+  const gapPlacement = placements.find((p) => p.id === 'khoang-trong-hang-cay');
+  const gapHotspot = coastal.hotspots.find((h) => h.id === 'khoang-trong-rung');
+  assert.ok(behindDike && gapPlacement && gapHotspot, 'sau-de/khoang-trong placement + hotspot exist');
+
+  // Neo vẽ (PLACEMENT_ANCHORS trong SceneStage) phải khớp tọa độ gameData,
+  // không còn hai hệ tọa độ lệch nhau như sau-de 82,36 vs neo 16,71 trước đây.
+  const sceneStage = readFileSync(new URL('./components/SceneStage.tsx', import.meta.url), 'utf8');
+  const anchorOf = (id: string) => {
+    const m = sceneStage.match(new RegExp(`'${id}': \\{ x: ([\\d.]+), y: ([\\d.]+) \\}`));
+    assert.ok(m, `SceneStage PLACEMENT_ANCHORS has ${id}`);
+    return { x: Number(m[1]), y: Number(m[2]) };
+  };
+  assert.deepEqual(anchorOf('sau-de'), { x: behindDike.x, y: behindDike.y },
+    'sau-de placement vẽ must match gameData');
+  assert.deepEqual(anchorOf('khoang-trong-hang-cay'), { x: gapPlacement.x, y: gapPlacement.y },
+    'khoang-trong-hang-cay placement vẽ must match gameData');
+
+  // P0 sau-de: hình học cảnh 800x450 — khung inset ven sông/kênh
+  // (96,306,302x144) + nhãn "Ven sông/kênh (so sánh)" (104,316,152x66)
+  // trong CoastalDetails; nhà trong đê tâm 152,270, mái x96-208/y178-270;
+  // người quan sát chân 72,312. Cụm cây sau-de vẽ scale 0.8: ellipse
+  // rx 24px, tán cao tới y-58px. Toàn bộ cụm phải nằm trên sân đất trong
+  // đê biển phía trái inset, không đè inset/nhãn/nhà/người (neo cũ
+  // 16%,71% = 128,320 rơi thẳng vào inset + nhãn).
+  const bx = behindDike.x * 8;
+  const by = behindDike.y * 4.5;
+  assert.ok(bx + 24 < 96, `sau-de at ${bx},${by}px: cụm cây (mép phải ${bx + 24}) must stay left of the river inset (x>=96)`);
+  assert.ok(by - 58 > 312, `sau-de at ${bx},${by}px: tán cây (đỉnh ${by - 58}) must stay below the observers' feet (y312) on the inner-dike yard`);
+  assert.ok(by + 8 <= 450 && bx - 24 >= 0, `sau-de at ${bx},${by}px: cụm cây must stay inside the scene`);
+  assert.ok(Math.hypot(bx - 152, by - 270) >= 120,
+    `sau-de at ${bx},${by}px must stay clear of the inner-dike house at 152,270`);
+
+  // P1 khoảng trống: hai đước vẽ ở 486,358 và 634,358 (CoastalDetails),
+  // tán quanh y244-300 nên tâm khoảng trống tán ~560,270; gốc trồng giữa
+  // hai thân ở dải rễ/thân y320-345. Tâm hotspot và điểm đặt phải cùng
+  // trục x giữa hai cây và lệch dọc <=72px (trước: 560,252 vs 560,360
+  // lệch 108px, ellipse đặt trên mặt nước dưới hàng cây).
+  const hx = gapHotspot.x * 8;
+  const hy = gapHotspot.y * 4.5;
+  const gx = gapPlacement.x * 8;
+  const gy = gapPlacement.y * 4.5;
+  assert.equal(gx, hx, 'khoang-trong placement and hotspot must share the gap axis x');
+  assert.ok(gx > 486 + 30 && gx < 634 - 30,
+    `khoang-trong placement x ${gx}px (ellipse rx30) must sit between the mangroves at 486/634`);
+  assert.ok(hy >= 255 && hy <= 285, `khoang-trong hotspot y ${hy}px must sit in the canopy-gap band 255-285`);
+  assert.ok(gy >= 320 && gy <= 345, `khoang-trong placement y ${gy}px must sit in the trunk/root band 320-345 between the mangroves`);
+  assert.ok(gy - hy <= 72, `khoang-trong placement/hotspot vertical offset ${gy - hy}px must stay <=72px (was 108px)`);
+});
+
 test('P0 đội Mỹ 0.3.7: mọi neo SGK trong greenmapData có nhãn CHƯA KIỂM CHỨNG bản in', async () => {
   const { LOCAL_ASSIGNMENTS } = await import('../data/greenmapData');
   const label = '(neo định hướng — CHƯA KIỂM CHỨNG bản in, không ghi số trang)';

@@ -3,6 +3,7 @@ import { ArrowLeft, Award, Check, ChevronRight, Lock, RotateCcw } from 'lucide-r
 import type { DecisionValue, GameLesson, GameResult, GameStage } from '../gameTypes';
 import { createGameState, reduceGame, selectStageView } from '../engine';
 import type { GameAction, GameState } from '../engine';
+import { SELF_CHECK_SCORE_LABEL } from '../scoreLabel';
 import { SceneStage } from './SceneStage';
 import { DecisionPanel } from './DecisionPanel';
 import './game.css';
@@ -738,13 +739,19 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
           >
             Kết quả lượt chơi
           </h2>
-          <p className="gm-game-result-score" aria-label={`Điểm của em: ${score} trên 100`}>
+          <p
+            className="gm-game-result-score"
+            aria-label={`Điểm tự kiểm tra của em: ${score} trên 100, không phải điểm chính thức`}
+          >
             <span aria-hidden="true">
               {score}
               <span className="gm-game-result-score-unit">/100 điểm</span>
             </span>
           </p>
-          <p className="gm-game-result-stars" aria-label={`Em đạt ${stars} trên 3 sao`}>
+          <p
+            className="gm-game-result-stars"
+            aria-label={`Em đạt ${stars} trên 3 sao tự luyện`}
+          >
             <span aria-hidden="true">
               <span className="gm-game-stars-earned">{'★'.repeat(stars)}</span>
               <span className="gm-game-stars-empty">{'☆'.repeat(3 - stars)}</span>
@@ -769,6 +776,7 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
               trong cảnh và chạm không quá 1 điểm không liên quan.
             </p>
           )}
+          <p className="gm-game-score-label">{SELF_CHECK_SCORE_LABEL}</p>
           {/* 0.3.2 (làn A P0): chỉ khẳng định "Điều em đã học" khi đạt
               chuẩn (>= 2 sao, hoặc quyết định an toàn + hành động đúng
               lần đầu). Chưa đạt: nêu điểm cần sửa theo thành phần yếu
@@ -794,7 +802,7 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
             </div>
           )}
           <p className="gm-game-hint">
-            Điểm, sao và huy hiệu tự ghi trên máy này cho lượt chơi mô phỏng; hiệu quả học tập CHƯA ĐO.
+            Kết quả tự ghi trên máy này cho lượt chơi mô phỏng; hiệu quả học tập CHƯA ĐO.
           </p>
           <div className="gm-game-actions">
             <button type="button" className="gm-game-btn" onClick={handleRestart}>

@@ -21,6 +21,16 @@ import type { CSSProperties } from 'react';
  *   đá, không làng quê); mặn = hạ lưu ven biển Sóc Trăng cũ (lúa
  *   vàng cháy mép, nước mặn không màu — che lưỡi tím của nền bằng
  *   lớp đất/nước trung tính + cột đo giọt nước không số).
+ * - Neo bờ/khớp vật: cầu có mố + nền đường dẫn neo vào bờ (không
+ *   lơ lửng trên nước), trụ cầu có bệ cọc; nhà mặn lên bờ kênh trên
+ *   cọc có giằng + cầu thang; dừa chỉ ở bờ kênh hai phía cống;
+ *   bài ngập chỉ một tủ điện tâm đúng hotspot; thân vật vẽ ngay
+ *   dưới icon pictogram tại tâm hotspot (quán/đèn/cây/nứt/xe đạp/
+ *   ghe/cá/mây), vật trùng ở nền SceneStage đã gỡ.
+ * - Lớp nước: chi tiết vùng trũng được phủ nước tiền cảnh theo t
+ *   (ngập), chân trụ/mố nhuộm nước (sạt bờ), chân cọc có vệt ướt
+ *   (mặn) — vật khô/nổi trên mặt nước (vỉa hè cao, ghe, phao) vẽ
+ *   trên lớp nước, vật ngập vẽ dưới lớp nước, không che sai lớp.
  */
 
 const clampT = (t: number): number =>
@@ -129,6 +139,15 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
       <path d="M26 301 l0 12 M42 298 l0 12 M58 295 l0 12 M74 292 l0 12" stroke="#6e828d" strokeWidth="3" />
       <rect x="30" y="316" width="40" height="54" rx="3" fill="#aebfc7" stroke="#7d8a96" strokeWidth="2.2" />
       <path d="M30 330 h40 M30 344 h40 M30 358 h40" stroke="#8fa3ad" strokeWidth="3" />
+      {/* quan ca phe dung tam hotspot 112/324 khop icon cafe (mai hien
+          dinh 112/294, mat tien 82-142 x 318-352, cua so + ly ca phe
+          tren than quan; ban ghe nho truoc quan) */}
+      <rect x="82" y="318" width="60" height="34" rx="3" fill="#f7efda" stroke="#a98c52" strokeWidth="2.2" />
+      <path d="M78 318 L112 294 L146 318 Z" fill="#5f8577" stroke="#46665a" strokeWidth="2.2" strokeLinejoin="round" />
+      <rect x="90" y="326" width="17" height="17" rx="2" fill="#bcd3de" stroke="#7d8a96" strokeWidth="1.8" />
+      <path d="M120 326 v11 a7 7 0 0 0 14 0 v-11 M120 330 h14" fill="none" stroke="#92400e" strokeWidth="3.2" />
+      <ellipse cx="112" cy="360" rx="24" ry="6" fill="#8b7355" />
+      <path d="M112 360 v12 M88 366 h14 M124 366 h14" stroke="#6d5640" strokeWidth="4.4" strokeLinecap="round" />
       {/* bao cát chắn cửa: hàng trên rõ dần khi triều cao */}
       <path d="M18 370 q10 -13 24 -5 q12 -10 24 -2 q12 -6 18 7 Z" fill="#c9b083" stroke="#a98c52" strokeWidth="2.4" />
       <path className="gm-scene-anim" opacity={lerp(0.3, 1, t)}
@@ -140,14 +159,16 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
       <rect x="196" y="322" width="38" height="48" rx="3" fill="#6e5a4a" stroke="#544334" strokeWidth="2.2" />
       <circle cx="227" cy="347" r="3" fill="#d9c08a" />
 
-      {/* cay bang via he la xanh tan tang (khop hotspot cay-bang 352,315;
-          khong tan phuong hoa cam sai mua mua/ngap) */}
-      <path d="M300 372 L297 316 M298 332 L276 310 M298 324 L322 304" fill="none" stroke="#5d4037" strokeWidth="7" strokeLinecap="round" />
+      {/* cay bang via he la xanh tan tang: than cay dung tam hotspot
+          cay-bang 352/315 khop icon tree (than x=352 qua tam, tan
+          tren tam); khong tan phuong hoa cam sai mua mua/ngap */}
+      <ellipse cx="352" cy="372" rx="26" ry="7" fill="#9fb0bc" />
+      <path d="M352 372 L350 316 M351 334 L330 312 M351 326 L374 306" fill="none" stroke="#5d4037" strokeWidth="7" strokeLinecap="round" />
       <g className="gm-scene-anim gm-scene-lean" style={rot(lerp(0, 3.6, t))}>
-        <ellipse cx="272" cy="300" rx="34" ry="13" fill="#4f7d5b" />
-        <ellipse cx="326" cy="292" rx="36" ry="14" fill="#5d8a66" />
-        <ellipse cx="299" cy="270" rx="38" ry="15" fill="#46685c" />
-        <ellipse cx="299" cy="248" rx="28" ry="12" fill="#527f5c" />
+        <ellipse cx="324" cy="300" rx="34" ry="13" fill="#4f7d5b" />
+        <ellipse cx="378" cy="292" rx="36" ry="14" fill="#5d8a66" />
+        <ellipse cx="351" cy="270" rx="38" ry="15" fill="#46685c" />
+        <ellipse cx="351" cy="248" rx="28" ry="12" fill="#527f5c" />
       </g>
 
       {/* hẻm trũng giữa hai dãy nhà ống: nền hẻm thấp, miệng hẻm đọng nước */}
@@ -158,6 +179,14 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
           nhóm nhân vật đứng trên đây, xa miệng hẻm/tủ điện */}
       <path d="M556 372 H706 L694 336 H566 Z" fill="#d7dee5" opacity="0.92" />
       <path d="M556 372 H706 M588 338 L584 370 M626 338 L624 370 M664 338 L666 370" fill="none" stroke="#9fb0bc" strokeWidth="3.2" />
+      {/* den duong tren via he cao: cot x=618 + tay den dau den 646/289
+          khop icon lamp tai tam hotspot 624/315 (icon cot lech -6, dau
+          den lech +22/-26 so tam); nhom nhan vat dung truoc cot dung
+          lop, dau den + cot tren vai van lo. Chan cot co de neo via he. */}
+      <circle cx="646" cy="289" r="19" fill="#fde68a" opacity="0.45" />
+      <path d="M618 368 V300 q0 -11 14 -11 h8" fill="none" stroke="#556270" strokeWidth="5.4" strokeLinecap="round" />
+      <circle cx="646" cy="289" r="10" fill="#fde68a" stroke="#a98c52" strokeWidth="2.6" />
+      <path d="M606 368 h24 l-4 6 h-16 Z" fill="#66727c" />
       {/* kênh đô thị/sông Hậu phía phải: mép kè chéo, lan can kè, mặt nước
           trong kênh (vẽ lại trên mặt đường nền để ghe/nước không nằm trên phố) */}
       <path d="M660 450 L770 300 H800 V450 Z" fill="#5e8fb0" />
@@ -175,11 +204,14 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
         <rect x="-24" y="-13" width="34" height="9" rx="4.5" fill="#3a4450" />
       </g>
 
-      {/* P0 tủ điện thật tại tâm hotspot 456/342 (57%/76%): cột bê tông +
-          xà + dây đấu xuống tủ, tủ thép 420–484 × 298–396, biển tam giác
-          cảnh báo điện treo trên cột (vật thật trong cảnh; vòng chạm mọi
-          hotspot vẫn giống hệt nhau). Chân tủ/pole ngập trong vũng nước
-          miệng hẻm ở mọi mức t; nhân vật ở x≈600–730, không đứng cạnh tủ. */}
+      {/* P0 CHI MOT tủ điện thật, tâm tủ đúng tâm hotspot 456/342
+          (57%/76%): tủ thép 424–488 × 293–391 (tâm 456/342), cột bê
+          tông + xà + dây đấu xuống tủ, biển tam giác cảnh báo điện
+          treo trên cột, tia lửa biểu tượng gắn góc tủ khi nước cao
+          (vật thật trong cảnh; vòng chạm mọi hotspot vẫn giống hệt
+          nhau; tủ trùng ở nền SceneStage đã gỡ). Chân tủ ngập trong
+          vũng nước miệng hẻm ở mọi mức t; nhân vật ở x≈600–730,
+          không đứng cạnh tủ. */}
       <path d="M434 402 V168 M404 188 H464 M412 210 H456" fill="none" stroke="#8a949c" strokeWidth="9" strokeLinecap="round" />
       <path d="M464 188 Q508 232 490 296 M404 188 Q382 224 394 262" fill="none" stroke="#3f4a56" strokeWidth="3" />
       <circle cx="410" cy="182" r="4.4" fill="#e8eef2" stroke="#66727c" strokeWidth="2" />
@@ -187,23 +219,43 @@ export function UrbanFloodDetails({ t: rawT }: { t: number }) {
       <path d="M434 240 H410" stroke="#66727c" strokeWidth="4" strokeLinecap="round" />
       <path d="M410 240 L391 272 H429 Z" fill="#f2c14e" stroke="#37434d" strokeWidth="3.4" strokeLinejoin="round" />
       <path d="M413 250 l-7 11 h6 l-4 8 10 -12 h-6 l4 -7 Z" fill="#37434d" />
-      <rect x="420" y="298" width="64" height="98" rx="5" fill="#5b6b76" stroke="#37434d" strokeWidth="3" />
-      <rect x="413" y="289" width="78" height="12" rx="4" fill="#47555f" stroke="#37434d" strokeWidth="2.4" />
-      <path d="M452 301 V393 M426 316 h20 M426 326 h20 M458 316 h20 M458 326 h20" fill="none" stroke="#37434d" strokeWidth="3" />
-      <circle cx="446" cy="348" r="3.6" fill="#d7dee5" />
-      <path d="M420 374 h64" stroke="#d9a441" strokeWidth="9" />
-      <path d="M428 379 l8 -10 M446 379 l8 -10 M464 379 l8 -10" stroke="#37434d" strokeWidth="4" />
+      <rect x="424" y="293" width="64" height="98" rx="5" fill="#5b6b76" stroke="#37434d" strokeWidth="3" />
+      <rect x="417" y="284" width="78" height="12" rx="4" fill="#47555f" stroke="#37434d" strokeWidth="2.4" />
+      <path d="M456 296 V388 M430 311 h20 M430 321 h20 M462 311 h20 M462 321 h20" fill="none" stroke="#37434d" strokeWidth="3" />
+      <circle cx="450" cy="343" r="3.6" fill="#d7dee5" />
+      <path d="M424 369 h64" stroke="#d9a441" strokeWidth="9" />
+      <path d="M432 374 l8 -10 M450 374 l8 -10 M468 374 l8 -10" stroke="#37434d" strokeWidth="4" />
+      <g className="gm-scene-anim" opacity={t > 0.62 ? 1 : 0}>
+        <path d="M492 276 l-10 16 h8 l-6 14 16 -19 h-9 l7 -11 Z" fill="#f59e0b" stroke="#92400e" strokeWidth="1.8" strokeLinejoin="round" />
+      </g>
       <g className="gm-scene-anim" style={tr(0, lerp(4, -12, t))}>
         <path d="M398 390 Q456 376 514 390 L508 424 Q456 436 404 424 Z" fill="#6489a6" opacity="0.9" />
         <path d="M416 398 q14 -6 28 0 t28 0 t28 0" fill="none" stroke="#e6f0f6" strokeWidth="3.6" strokeLinecap="round" />
       </g>
 
-      {/* cầu bê tông nhỏ xa qua kênh phải + lan can */}
+      {/* cầu bê tông nhỏ qua kênh phải: mo cau be tong hai dau + nen
+          duong dan neo vao bo ke (dau trai tren bo, dau phai bo xa
+          ngoai khung), cau khong lo lung tren mat kenh */}
+      <path d="M698 342 L740 322 L746 334 L706 356 Z" fill="#c9d2da" stroke="#94a3b8" strokeWidth="2.2" />
+      <path d="M724 330 L758 322 L764 356 L728 360 Z" fill="#93a1ab" stroke="#66727c" strokeWidth="2.4" />
+      <path d="M728 342 l34 -4 M742 326 l4 32" fill="none" stroke="#66727c" strokeWidth="2.4" />
+      <path d="M784 324 H800 V358 H788 Z" fill="#93a1ab" stroke="#66727c" strokeWidth="2.4" />
       <path d="M738 318 Q768 302 800 312 L800 326 Q768 315 738 330 Z" fill="#aebfc7" stroke="#7d8a96" strokeWidth="2.4" />
       <path d="M742 312 Q768 298 798 306 M752 308 v10 M770 304 v10 M788 306 v10"
         fill="none" stroke="#7d8a96" strokeWidth="3.4" strokeLinecap="round" />
       {/* ghe nhỏ đậu TRONG kênh phải-dưới (thân 729–787, mép kè tại y=420 là x≈683), dâng theo triều */}
       <Sampan x={758} y={420} s={0.55} t={t} />
+
+      {/* LOP NUOC TIEN CANH vung trung (x<=562): mat nuoc ngap dung
+          muc nen SceneStage (428-74t) phu len chan vat vung trung ve
+          o lop details (bao cat, cua quan, goc cay, banh xe, chan tu
+          dien) de vat ngap nam DUOI mat nuoc dung lop; via he cao +
+          den duong (x>=556), kenh/ghe/cau phai khong bi phu (kho/noi
+          tren mat nuoc). Icon hotspot ve sau lop nay van ro. */}
+      <path d={`M0 ${428 - 74 * t} q28 -7 56 0 t56 0 t56 0 t56 0 t56 0 t56 0 t56 0 t56 0 t56 0 t56 0 L562 ${428 - 74 * t} L540 450 H0 Z`}
+        fill="#5e8fb0" opacity={lerp(0.32, 0.6, t)} />
+      <path d={`M24 ${436 - 74 * t} q16 -6 32 0 t32 0 M300 ${442 - 74 * t} q16 -6 32 0 t32 0`}
+        fill="none" stroke="#e6f0f6" strokeWidth="3.4" strokeLinecap="round" opacity="0.8" />
     </g>
   );
 }
@@ -235,6 +287,14 @@ export function RiverbankDetails({ t: rawT }: { t: number }) {
       {/* miệng cống thoát nước mặt đường, phía trong, xa vết nứt */}
       <rect x="302" y="258" width="42" height="13" rx="3" fill="#2f3a45" />
       <path d="M312 258 v13 M323 258 v13 M334 258 v13" stroke="#9fb0bc" strokeWidth="3.4" />
+
+      {/* xe dap tren duong phia trong de, than xe dung tam hotspot
+          xe-dap-qua 64/243 khop icon bicycle (banh 40/92 cham mat
+          duong y=275, khung qua tam) */}
+      <circle cx="40" cy="260" r="15" fill="none" stroke="#2b3440" strokeWidth="4.4" />
+      <circle cx="92" cy="260" r="15" fill="none" stroke="#2b3440" strokeWidth="4.4" />
+      <path d="M40 260 L60 234 H82 L92 260 M60 234 L68 260 M82 234 l5 -12 M52 230 h16"
+        fill="none" stroke="#b44c00" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
 
       {/* cây phượng hố trồng vỉa hè tại vùng hoa-phuong 144/189 */}
       <path d="M144 216 L142 190" stroke="#5d4037" strokeWidth="6" strokeLinecap="round" />
@@ -271,13 +331,43 @@ export function RiverbankDetails({ t: rawT }: { t: number }) {
       <path d="M408 306 l44 8 M410 326 l46 6 M404 420 h62 M402 438 h66 M428 300 l-4 38 M446 394 l2 54"
         fill="none" stroke="#66727c" strokeWidth="2.6" />
 
-      {/* cầu đô thị xa qua sông + trụ cầu, nền phải; phao neo gần ghe đậu */}
-      <path d="M556 214 H800 M556 198 H800 M584 198 v16 M640 198 v16 M696 198 v16 M752 198 v16"
-        fill="none" stroke="#7d8a96" strokeWidth="5" strokeLinecap="round" />
-      <path d="M612 214 v52 M724 214 v52" stroke="#8fa3ad" strokeWidth="12" />
+      {/* cau do thi qua song: mat cau noi thang ve bo trong de, MO CAU
+          be tong + tuong canh neo vao bo (x446-494, chan mo cam xuong
+          suon bo), nen duong dan tu via he/duong ven song len mat cau;
+          tru giua song co BE COC (be + coc cam duoi mat nuoc), mo bo
+          xa o mep phai khung. Cau khong lo lung giua song. */}
+      <path d="M446 214 L494 214 L488 296 L452 296 Z" fill="#93a1ab" stroke="#66727c" strokeWidth="2.6" />
+      <path d="M448 240 h44 M450 268 h42 M466 214 l-2 82" fill="none" stroke="#66727c" strokeWidth="2.4" />
+      <path d="M446 214 L428 238 L452 296" fill="none" stroke="#7d8a96" strokeWidth="6" strokeLinecap="round" />
+      <path d="M772 198 H800 V288 H778 Z" fill="#93a1ab" stroke="#66727c" strokeWidth="2.6" />
+      <rect x="452" y="198" width="348" height="16" fill="#aebfc7" stroke="#7d8a96" strokeWidth="2.4" />
+      <path d="M452 186 H800 M480 186 v12 M536 186 v12 M592 186 v12 M648 186 v12 M704 186 v12 M760 186 v12"
+        fill="none" stroke="#66727c" strokeWidth="4" strokeLinecap="round" />
+      <path d="M612 214 v40 M724 214 v40" stroke="#8fa3ad" strokeWidth="12" />
+      <rect x="588" y="252" width="48" height="16" rx="3" fill="#93a1ab" stroke="#66727c" strokeWidth="2.4" />
+      <rect x="700" y="252" width="48" height="16" rx="3" fill="#93a1ab" stroke="#66727c" strokeWidth="2.4" />
+      <path d="M596 268 v26 M612 268 v30 M628 268 v26 M708 268 v26 M724 268 v30 M740 268 v26"
+        stroke="#66727c" strokeWidth="7" strokeLinecap="round" />
+      {/* dai nuoc nhuom chan mo/tru/be coc duoi mat song (mat nuoc nen
+          274-38t): phan ngap nam duoi lop nuoc mo, mat cau + lan can
+          tren mat nuoc khong bi che */}
+      <path d={`M470 ${274 - 38 * t} q28 -6 56 0 t56 0 t56 0 t56 0 t56 0 t50 0 L800 ${274 - 38 * t} V${306 - 38 * t} H470 Z`}
+        fill="#5e8fb0" opacity="0.42" />
+
+      {/* vet nut song song mep nuoc TREN mat duong, qua dung tam
+          hotspot nut-song-song 400/261 khop icon crack (ve sau duong/
+          mo cau de khong bi lop nao che; mo cau x>=446 khong de tam) */}
+      <path d="M370 236 L390 248 L382 260 L400 261 L392 276 L410 288" fill="none" stroke="#3e2723"
+        strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" opacity={lerp(0.55, 1, t)} />
+      <path d="M390 248 l-13 3 M392 276 l13 1" fill="none" stroke="#3e2723" strokeWidth="3.2" strokeLinecap="round" opacity={lerp(0.4, 0.9, t)} />
+
+      {/* ghe dau ben nho tren song, than ghe dung tam hotspot
+          ghe-dau-ben 656/396 khop icon boat; phao neo tach khoi than
+          ghe, ca hai noi TREN mat nuoc (ve sau dai nhuom chan tru) */}
+      <Sampan x={656} y={396} s={0.8} t={t} />
       <g className="gm-scene-anim" style={tr(0, lerp(3, -5, t))}>
-        <path d="M584 414 h30 l-6 16 h-18 Z" fill="#c96a1e" stroke="#8a5a36" strokeWidth="2.4" />
-        <path d="M599 414 v-16 M590 398 h18" stroke="#66727c" strokeWidth="3.6" strokeLinecap="round" />
+        <path d="M566 414 h30 l-6 16 h-18 Z" fill="#c96a1e" stroke="#8a5a36" strokeWidth="2.4" />
+        <path d="M581 414 v-16 M572 398 h18" stroke="#66727c" strokeWidth="3.6" strokeLinecap="round" />
       </g>
     </g>
   );
@@ -297,9 +387,10 @@ export function SalinityDetails({ t: rawT }: { t: number }) {
           không màu phán xét; mặn nhận biết bằng cột đo + lúa cháy mép */}
       <path d="M196 386 Q420 356 760 392 L760 436 Q420 452 196 432 Z" fill="#a58e74" opacity="0.97" />
       <path d="M220 404 Q420 380 720 408 M260 424 Q460 404 700 426" fill="none" stroke="#7d9db0" strokeWidth="5" strokeLinecap="round" opacity="0.55" />
-      {/* chum trữ vẽ lại trên lớp phủ tại 636/392 (khớp be-tru-can 640/392) */}
-      <path d="M612 358 h48 l8 52 q-32 16 -64 0 Z" fill="#b45309" stroke="#8a5a36" strokeWidth="2.4" />
-      <ellipse className="gm-scene-anim" cx="636" cy={lerp(368, 394, t)} rx="19" ry="6" fill="#93c5fd" />
+      {/* CHI MOT chum/be tru tren lop phu, than chum tam 640/392 khop
+          hotspot be-tru-can + icon jar (chum trung o nen da go) */}
+      <path d="M612 364 h48 l8 52 q-32 16 -64 0 Z" fill="#b45309" stroke="#8a5a36" strokeWidth="2.4" />
+      <ellipse className="gm-scene-anim" cx="636" cy={lerp(374, 400, t)} rx="19" ry="6" fill="#93c5fd" />
       {/* cột đo mô phỏng: bảng giọt nước + vạch chia không số, kim theo t;
           chỉ số dựng sẵn trong game, không phải ngưỡng đo ngoài đời */}
       <path d="M330 402 V368" stroke="#66727c" strokeWidth="6" strokeLinecap="round" />
@@ -311,27 +402,54 @@ export function SalinityDetails({ t: rawT }: { t: number }) {
       </g>
       <circle cx="330" cy="364" r="3.4" fill="#37434d" />
 
-      {/* nhà mái tôn ven kênh, bờ xa trái trên mặt nước mặn */}
-      <rect x="52" y="208" width="76" height="44" rx="3" fill="#f0e6d2" stroke="#a98c52" strokeWidth="2.2" />
-      <path d="M44 210 L90 180 L136 210 Z" fill="#9aa7ae" />
-      <path d="M62 200 l9 -6 M84 188 l9 -5 M104 190 l9 6 M120 201 l8 5" stroke="#77848c" strokeWidth="3" strokeLinecap="round" />
-      <rect x="80" y="222" width="19" height="30" rx="2" fill="#6e5a4a" />
-      <rect x="58" y="216" width="14" height="14" rx="2" fill="#bcd3de" stroke="#7d8a96" strokeWidth="1.8" />
-      <rect x="108" y="216" width="14" height="14" rx="2" fill="#bcd3de" stroke="#7d8a96" strokeWidth="1.8" />
+      {/* nha mai ton LEN BO kenh trai tren COC: dai bo dat/co neo vao
+          mep kenh (khong dung tren mat nuoc), san nha nang tren coc
+          co giang cheo + cau thang xuong bo, chan coc co vet uot +
+          vong song mep nuoc dung lop */}
+      <path d="M0 268 L150 258 L196 252 L196 294 L0 302 Z" fill="#8b7355" />
+      <path d="M0 268 L150 258 L196 252 L196 263 L148 269 L0 279 Z" fill="#7fae7a" />
+      <path d="M60 248 V274 M90 248 V270 M120 248 V266 M60 252 L90 268 M90 252 L120 264"
+        stroke="#6d5640" strokeWidth="6.4" strokeLinecap="round" fill="none" />
+      <path d="M60 266 V274 M90 263 V270 M120 260 V266" stroke="#4c3a28" strokeWidth="6.8" strokeLinecap="round" />
+      <ellipse cx="60" cy="276" rx="15" ry="4" fill="none" stroke="#cfe3ef" strokeWidth="2.6" opacity="0.85" />
+      <ellipse cx="120" cy="268" rx="13" ry="3.6" fill="none" stroke="#cfe3ef" strokeWidth="2.6" opacity="0.85" />
+      <rect x="44" y="238" width="92" height="10" rx="3" fill="#a98c52" stroke="#8a6a48" strokeWidth="2" />
+      <rect x="52" y="194" width="76" height="44" rx="3" fill="#f0e6d2" stroke="#a98c52" strokeWidth="2.2" />
+      <path d="M44 196 L90 166 L136 196 Z" fill="#9aa7ae" />
+      <path d="M62 186 l9 -6 M84 174 l9 -5 M104 176 l9 6 M120 187 l8 5" stroke="#77848c" strokeWidth="3" strokeLinecap="round" />
+      <rect x="80" y="208" width="19" height="30" rx="2" fill="#6e5a4a" />
+      <rect x="58" y="202" width="14" height="14" rx="2" fill="#bcd3de" stroke="#7d8a96" strokeWidth="1.8" />
+      <rect x="108" y="202" width="14" height="14" rx="2" fill="#bcd3de" stroke="#7d8a96" strokeWidth="1.8" />
+      <path d="M136 248 L160 268 M140 248 h6 M147 254 h6 M154 260 h6" stroke="#6d5640" strokeWidth="4.4" strokeLinecap="round" fill="none" />
 
-      {/* hàng dừa dọc kênh + mép ruộng, tán trên tầng trời */}
-      <Palm x={172} y={256} s={0.94} t={t} />
-      <Palm x={328} y={318} s={1.02} t={t} flip />
-      <Palm x={460} y={318} s={0.86} t={t} />
-      <Palm x={774} y={318} s={0.98} t={t} flip />
+      {/* dua VE BO KENH hai phia cong: cay bo trai tren dai bo/dinh
+          de canh cau thang, cay bo trong phia dong sat chan de; bo
+          dua giua ruong/trong nuoc (328/460/774 cu) */}
+      <Palm x={182} y={262} s={0.9} t={t} />
+      <Palm x={312} y={324} s={0.8} t={t} flip />
 
-      {/* bụi bần/dừa nước ven kênh mặn, bờ trái */}
-      <NipaClump x={24} y={292} s={0.72} t={t} />
+      {/* bụi bần/dừa nước ở chân bờ kênh phía đê, mép nước */}
       <NipaClump x={188} y={372} s={0.62} t={t} />
 
-      {/* ghe chở lúa trên kênh mặn: đống bao lúa, dâng theo t */}
-      <Sampan x={126} y={274} s={0.82} t={t} load />
-      <path d="M96 300 V322 M184 298 V318" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" />
+      {/* ghe cho lua dau ven bo kenh, than ghe dung tam hotspot
+          ghe-cho-lua 64/324 khop icon boat, noi tren mat nuoc truoc
+          chan bo; coc neo + day buoc mui ghe */}
+      <Sampan x={64} y={324} s={0.82} t={t} load />
+      <path d="M122 306 V338" stroke="#6d5640" strokeWidth="5" strokeLinecap="round" />
+      <path d="M122 312 Q112 316 106 320" fill="none" stroke="#8a6a48" strokeWidth="3" strokeLinecap="round" />
+
+      {/* ca nhay tren mat kenh dung tam hotspot ca-nhay 128/405 khop
+          icon fish + vong song; may trang dung tam may-trang 640/162
+          khop icon cloud (than vat duoi icon, khong lo lung) */}
+      <ellipse cx="128" cy="426" rx="30" ry="7" fill="none" stroke="#cfe3ef" strokeWidth="3" opacity="0.9" />
+      <path d="M96 410 Q118 386 148 398 Q136 420 112 422 Q100 420 96 410 Z" fill="#7fb0cc" stroke="#556270" strokeWidth="2.2" />
+      <path d="M148 398 l18 -12 l-2 22 Z" fill="#5e8fb0" stroke="#556270" strokeWidth="2.2" strokeLinejoin="round" />
+      <circle cx="108" cy="406" r="3" fill="#1e293b" />
+      <g fill="#ffffff" opacity="0.95">
+        <ellipse cx="612" cy="166" rx="34" ry="16" />
+        <ellipse cx="640" cy="156" rx="40" ry="20" />
+        <ellipse cx="668" cy="166" rx="30" ry="14" />
+      </g>
 
       {/* lan can trên nóc cống bê tông (trên tay quay hiện có) */}
       <path d="M198 222 H266 M202 222 v-16 M224 222 v-16 M246 222 v-16 M264 222 v-16 M198 206 H266"
