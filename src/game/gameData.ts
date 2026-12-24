@@ -532,7 +532,7 @@ export const GAME_LESSONS: GameLesson[] = [
     hotspots: [
       { id: 'ham-ech-bo-song', x: 42, y: 82, label: 'Chân bờ bị khoét thành hàm ếch', isSignal: true, explain: '[Ven sông] Dòng chảy sông/kênh khoét chân bờ thành hàm ếch; phần đất phía trên mất chỗ đỡ và dễ sụp từng mảng. Đây là cơ chế ven sông, khác sóng/triều ở cảnh ven biển.' },
       { id: 'song-danh-chan-de', x: 65, y: 88, label: 'Sóng đánh lộ đất ở chân đê', isSignal: true, explain: '[Ven biển] Sóng và triều bào mòn chân đê biển phía Kiên Giang cũ; đê lộ đất là dấu hiệu lớp bảo vệ phía ngoài đã mỏng.' },
-      { id: 'khoang-trong-rung', x: 70, y: 56, label: 'Khoảng trống trong hàng cây ven bờ', isSignal: true, explain: '[Ven biển] Chỗ trống trong hàng cây ngập mặn là nơi sóng biển đi thẳng vào chân đê mà không bị giảm lực.' },
+      { id: 'khoang-trong-rung', x: 70, y: 60, label: 'Khoảng trống trong hàng cây ven bờ', isSignal: true, explain: '[Ven biển] Chỗ trống trong hàng cây ngập mặn là nơi sóng biển đi thẳng vào chân đê mà không bị giảm lực.' },
       { id: 'thuyen-ra-khoi', x: 88, y: 58, label: 'Thuyền đang ra khơi buổi sáng', isSignal: false, explain: '[Ven biển] Thuyền ra khơi là sinh hoạt thường ngày, không cho biết bờ biển đang xói nhanh hay chậm.' },
       { id: 'co-bien', x: 38, y: 60, label: 'Đàn cò bay trên bãi bồi', isSignal: false, explain: '[Ven biển] Cò bay trên bãi bồi ven biển không phải dấu hiệu trực tiếp của xói lở.' },
       { id: 'nha-dan-trong-de', x: 19, y: 60, label: 'Nhà dân phía trong đê còn nguyên vẹn', isSignal: false, explain: '[Ven biển] Nhà phía trong đê biển còn nguyên vẹn hôm nay không cho biết chân đê phía ngoài đang bị sóng bào mòn.' },
@@ -550,14 +550,14 @@ export const GAME_LESSONS: GameLesson[] = [
     mechanic: {
       kind: 'placement',
       mode: 'placement',
-      prompt: 'Hai bối cảnh cạnh nhau: ven sông/kênh (cây bản địa chịu ngập) và ven biển Kiên Giang cũ (cây ngập mặn). Em có 3 cụm cây mô phỏng, hãy chọn 3 vị trí trồng.',
+      prompt: 'Cảnh chính ven biển Kiên Giang cũ (cây ngập mặn) và khung nhỏ ven sông/kênh để so sánh (cây bản địa chịu ngập). Em có 3 cụm cây mô phỏng, hãy chọn 3 vị trí trồng.',
       hint: 'Nghĩ xem cây non cần mặt đất thế nào và nước triều ra vào ra sao để bén rễ được.',
       maxPlacements: 3,
       placements: [
         { id: 'bai-boi-on-dinh-truoc-de', label: 'Bãi bồi trước đê, đúng cao độ triều', icon: '🌊', x: 66, y: 64, quality: 0.95, consequence: 'Bãi bồi ổn định, đúng cao độ triều giúp cây ngập mặn bén rễ; khi cây lớn, cụm cây có thể giảm lực sóng trước khi chạm chân đê, nhưng cần thời gian và không thay thế được kè khi chân bờ đã khoét sâu.', sceneLevel: 0.1 },
         { id: 'khuc-quanh-bo-song', label: 'Mặt bờ khúc quanh sông, đất còn chắc', icon: '🏞️', x: 26, y: 58, quality: 0.85, consequence: 'Rễ cây có thể giữ đất mặt bờ ở khúc quanh trong mô phỏng; cây trên mặt bờ không ngăn được dòng chảy khoét chân bờ thành hàm ếch, phần đó cần biện pháp kỹ thuật của cơ quan chuyên môn.', sceneLevel: 0.16 },
-        { id: 'khoang-trong-hang-cay', label: 'Khoảng trống giữa hàng cây trên bãi bồi', icon: '🌱', x: 48, y: 44, quality: 0.88, consequence: 'Khoảng trống trên bãi bồi ổn định được lấp dần khi cây bén rễ, sóng có thể giảm lực trước khi vào bờ trong mô phỏng.', sceneLevel: 0.22 },
-        { id: 'sau-de', label: 'Phía trong đê, ngoài thân đê, cạnh đường đi', icon: '🛣️', x: 82, y: 36, quality: 0.5, consequence: 'Cây phía trong đê ít được nước triều tưới, lại không giảm được sóng đánh vào chân đê.', sceneLevel: 0.5 },
+        { id: 'khoang-trong-hang-cay', label: 'Khoảng trống giữa hàng cây trên bãi bồi', icon: '🌱', x: 70, y: 74, quality: 0.88, consequence: 'Khoảng trống trên bãi bồi ổn định được lấp dần khi cây bén rễ, sóng có thể giảm lực trước khi vào bờ trong mô phỏng.', sceneLevel: 0.22 },
+        { id: 'sau-de', label: 'Phía trong đê, ngoài thân đê, cạnh đường đi', icon: '🛣️', x: 7, y: 88, quality: 0.5, consequence: 'Cây phía trong đê ít được nước triều tưới, lại không giảm được sóng đánh vào chân đê.', sceneLevel: 0.5 },
         { id: 'nuoc-sau-xa-bo', label: 'Vùng nước sâu xa bờ', icon: '⚓', x: 90, y: 84, quality: 0.15, consequence: 'Cây non ngập sâu, sóng cuốn bật gốc trước khi kịp bén rễ.', sceneLevel: 0.88 },
         { id: 'song-manh-bai-chua-on-dinh', label: 'Nơi sóng đánh mạnh nhất, bãi chưa ổn định', icon: '🌊', x: 62, y: 92, quality: 0.2, consequence: 'Sóng mạnh nhất và bãi chưa ổn định cuốn cây non trước khi kịp bén rễ; đây không phải vị trí tối ưu dù sóng tác động mạnh nhất ở đó.', sceneLevel: 0.82 },
       ],
@@ -567,7 +567,7 @@ export const GAME_LESSONS: GameLesson[] = [
     },
     explain: {
       objectiveCauses: [
-        'Hai cơ chế khác nhau: ở nửa ven sông/kênh, dòng chảy khoét chân bờ thành hàm ếch; ở nửa ven biển, sóng và triều bào mòn chân đê. Đất phù sa và đất mềm ven biển đều dễ bị cuốn mất dần.',
+        'Hai cơ chế khác nhau: trong khung nhỏ ven sông/kênh để so sánh, dòng chảy khoét chân bờ thành hàm ếch; ở cảnh chính ven biển, sóng và triều bào mòn chân đê. Đất phù sa và đất mềm ven biển đều dễ bị cuốn mất dần.',
         'Phù sa bồi đắp giảm có thể làm bờ thiếu trầm tích để bù phần đã xói; phía biển còn có sóng theo mùa, dòng ven bờ và triều đưa trầm tích đi nơi khác.',
         'Nước biển dâng theo thời gian làm sóng đánh cao và sâu hơn vào bờ.',
       ],
@@ -825,7 +825,7 @@ export const GAME_LESSONS: GameLesson[] = [
       ],
       safetyActions: [
         'Theo dõi thông báo mực nước, mưa của địa phương và nhà trường.',
-        'Chỉ đi trục đường cao khi người lớn xác nhận tuyến còn khô, không có nước chảy; tránh điện, hố ga và nước sâu; chờ nơi khô ráo cùng nhóm, gọi người lớn.',
+        'Không qua đoạn ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu — biết độ sâu không phải điều kiện an toàn, vì sức chảy, hố ga bị nước che và điện rò mới là nguy hiểm. Chỉ đi trục đường cao khi người lớn xác nhận tuyến còn khô, không có nước chảy; chờ nơi khô ráo cùng nhóm, gọi người lớn; chỉ đi lại khi nước đã rút và người lớn/chính quyền xác nhận tuyến.',
         'Không tự vận hành cống, bơm thật; thấy bờ bao rỉ nước thì tránh xa và báo người lớn.',
       ],
       simulationLimit:

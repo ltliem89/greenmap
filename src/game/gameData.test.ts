@@ -534,7 +534,7 @@ test('P0 đội Mỹ 0.3.7: không cấm có điều kiện "chưa rõ độ sâ
       }
     }
   }
-  for (const id of ['ls-mua-lu', 'ct-ngap-do-thi']) {
+  for (const id of ['ls-mua-lu', 'ct-ngap-do-thi', 'ag-ngap-trieu-mua']) {
     const lesson = byId(id);
     assert.ok(lesson, `${id} exists`);
     const joined = lesson.explain.safetyActions.join(' ');
@@ -617,4 +617,26 @@ test('P1 T1-02/T2-05/T2-06: tuyến ct-ngap khô có xác nhận, nhãn đặt c
     assert.ok(!/quá mạnh|không cần dồn|đóng kín mãi|dồn hết cho một nhóm/i.test(l.mechanic.hint),
       `${l.id}: hint còn nói hướng đáp án: "${l.mechanic.hint}"`);
   }
+});
+
+
+test('0.3.12: ag-ngap cấm tuyệt đối qua nước chảy/dâng, ag-sat hết chữ cũ cạnh nhau/nửa', () => {
+  const flood = byId('ag-ngap-trieu-mua');
+  assert.ok(flood, 'ag-ngap-trieu-mua exists');
+  const safety = flood.explain.safetyActions.join(' ');
+  assert.ok(safety.includes('Không qua đoạn ngập khi nước đang chảy hoặc đang dâng, kể cả khi tưởng đã biết độ sâu'), safety);
+  assert.ok(!JSON.stringify(flood).includes('tránh điện, hố ga và nước sâu'), 'ag-ngap: bỏ câu tránh nước sâu đọc ngược nước nông qua được');
+  const coastal = byId('ag-sat-bo-bien');
+  assert.ok(coastal, 'ag-sat-bo-bien exists');
+  const coastalJson = JSON.stringify(coastal);
+  assert.ok(!coastalJson.includes('Hai bối cảnh cạnh nhau'), 'ag-sat: bỏ chữ cũ cạnh nhau');
+  assert.ok(!coastalJson.includes('nửa ven sông') && !coastalJson.includes('nửa ven biển'), 'ag-sat: bỏ chữ cũ nửa ven sông/ven biển');
+  assert.ok(coastal.mechanic.prompt.includes('Cảnh chính ven biển') && coastal.mechanic.prompt.includes('khung nhỏ ven sông/kênh để so sánh'), coastal.mechanic.prompt);
+});
+
+test('0.3.12: GameShell nút Tiếp tục dùng requiredTapCount từ engine, không khóa cứng 3', () => {
+  const shell = readFileSync(new URL('./components/GameShell.tsx', import.meta.url), 'utf8');
+  assert.ok(shell.includes('view.requiredTapCount'), 'GameShell đọc ngưỡng từ StageView');
+  assert.ok(shell.includes('disabled={remainingTaps > 0}'), 'nút Tiếp tục khóa theo remainingTaps');
+  assert.ok(!shell.includes('tappedCount < 3') && !shell.includes('3 - tappedCount'), 'không còn ngưỡng cứng 3');
 });

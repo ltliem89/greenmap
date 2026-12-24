@@ -14,6 +14,22 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây. Địn
 > hành trên điện thoại thật hay nguồn đã kiểm chứng. Chữ "đã sửa" nghĩa
 > là đã sửa trong mã và qua kiểm thử tự động, chưa đo với học sinh thật.
 
+## [0.3.12] — 2026-12-24
+
+### Đã sửa (cổng đội Mỹ 0.3.10; chưa đo thật)
+
+- `ag-ngap-trieu-mua`: cấm tuyệt đối qua đoạn ngập khi nước đang chảy
+  hoặc đang dâng, kể cả khi tưởng đã biết độ sâu; bỏ câu "tránh nước
+  sâu" đọc ngược thành nước nông qua được; test khóa cùng chuẩn
+  `ls-mua-lu`/`ct-ngap-do-thi`.
+- Chặng Dấu hiệu: engine công bố `requiredTapCount = min(3, số signal
+  thật)` qua StageView, nút Tiếp tục của GameShell khóa theo ngưỡng này
+  (bài 2 signal như `ct-xam-nhap-man` không còn ép chạm điểm nhiễu).
+- `ag-sat-bo-bien`: bỏ chữ cũ "cạnh nhau"/"nửa ven sông/ven biển", thống
+  nhất "cảnh chính ven biển" + "khung nhỏ ven sông/kênh để so sánh".
+- Giữ nguyên: **MÔ PHỎNG HỌC TẬP**, hiệu quả **CHƯA ĐO**, nguồn 10 bài
+  **CHƯA KIỂM CHỨNG**, **không GPS**.
+
 ## [0.3.11] — 2026-12-24
 
 ### Đã sửa (P0/P1 An Giang, Cần Thơ, nhãn điểm tự kiểm tra; chưa đo thật)

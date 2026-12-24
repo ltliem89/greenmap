@@ -5,6 +5,7 @@ import {
   createGameState,
   evaluateResultGate,
   reduceGame,
+  requiredTapCount,
   selectStageView,
   starsForResult,
   starsForScore,
@@ -996,4 +997,25 @@ test('0.3.9 ct-xam-nhap-man: đóng cống 0% không sao/không huy hiệu dù p
     assert.ok(g.stars >= 2, `${doMo}% phải >= 2 sao, được ${g.stars}`);
     assert.equal(g.badgeEarned, true, `${doMo}% phải đạt huy hiệu`);
   }
+});
+
+test('0.3.12: requiredTapCount = min(3, số signal thật), view khớp cổng NEXT', () => {
+  const salinity = GAME_LESSONS.find((l) => l.id === 'ct-xam-nhap-man');
+  assert.ok(salinity, 'ct-xam-nhap-man exists');
+  assert.equal(salinity.hotspots.filter((h) => h.isSignal).length, 2);
+  assert.equal(requiredTapCount(salinity), 2);
+  for (const l of GAME_LESSONS) {
+    const signals = l.hotspots.filter((h) => h.isSignal).length;
+    assert.equal(requiredTapCount(l), Math.min(3, Math.max(1, signals)), l.id);
+    let state = createGameState(l, 7);
+    state = reduceGame(l, state, { type: 'NEXT' });
+    assert.equal(selectStageView(l, state).requiredTapCount, requiredTapCount(l), l.id);
+  }
+  // ct-xam: chạm đúng 2 signal thật là qua chặng, không ép chạm nhiễu.
+  let state = createGameState(salinity, 7);
+  state = reduceGame(salinity, state, { type: 'NEXT' });
+  for (const h of salinity.hotspots.filter((h) => h.isSignal)) {
+    state = reduceGame(salinity, state, { type: 'TAP_HOTSPOT', id: h.id });
+  }
+  assert.equal(reduceGame(salinity, state, { type: 'NEXT' }).stage, 'predict');
 });

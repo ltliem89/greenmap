@@ -372,6 +372,12 @@ export function isValidDecision(lesson: GameLesson, decision: DecisionValue): bo
   }
 }
 
+/** Ngưỡng chạm chặng Dấu hiệu: min(3, số signal thật), tối thiểu 1. */
+export function requiredTapCount(lesson: GameLesson): number {
+  const signalCount = (lesson.hotspots ?? []).filter((h) => h?.isSignal).length;
+  return Math.min(3, Math.max(1, signalCount));
+}
+
 export function reduceGame(
   lesson: GameLesson,
   state: GameState,
@@ -400,8 +406,7 @@ export function reduceGame(
       if (state.stage === 'signs') {
         // Ít nhất 3 quan sát, nhưng không vượt số dấu hiệu thật của bài
         // (ct-xam-nhap-man chỉ có 2 signal: không ép chạm điểm nhiễu).
-        const signalCount = (lesson.hotspots ?? []).filter((h) => h?.isSignal).length;
-        return state.tappedHotspotIds.length >= Math.min(3, Math.max(1, signalCount))
+        return state.tappedHotspotIds.length >= requiredTapCount(lesson)
           ? { ...state, stage: 'predict' }
           : state;
       }
@@ -497,6 +502,8 @@ export interface StageView {
   intro: string;
   watchFor: string;
   tappedCount: number;
+  /** Ngưỡng chạm để qua chặng Dấu hiệu, khớp cổng NEXT của engine. */
+  requiredTapCount: number;
   hotspots: Array<{
     id: string;
     x: number;
@@ -581,6 +588,7 @@ export function selectStageView(lesson: GameLesson, state: GameState): StageView
     intro: lesson.intro,
     watchFor: lesson.watchFor,
     tappedCount: state.tappedHotspotIds.length,
+    requiredTapCount: requiredTapCount(lesson),
     // P0-01 vòng 3: xáo thứ tự hotspot theo seed lượt chơi (tọa độ trên
     // cảnh giữ nguyên theo từng điểm). Dữ liệu gốc 3 signal đứng đầu nên
     // không xáo thì DOM/tab/aria "Điểm quan sát 1-2-3" luôn là dấu hiệu

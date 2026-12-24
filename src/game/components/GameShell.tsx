@@ -140,6 +140,8 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
 
   const tappedHotspots = view.hotspots.filter((hotspot) => hotspot.tapped);
   const tappedCount = view.tappedCount;
+  const requiredTapCount = view.requiredTapCount;
+  const remainingTaps = Math.max(0, requiredTapCount - tappedCount);
   const selectedPredictionId = view.predict.selectedId;
   const selectedActionId = view.action?.selectedId ?? null;
   const outcome = view.outcome;
@@ -452,11 +454,11 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
             <button
               type="button"
               className="gm-game-btn"
-              disabled={tappedCount < 3}
+              disabled={remainingTaps > 0}
               onClick={() => dispatch({ type: 'NEXT' })}
               aria-label={
-                tappedCount < 3
-                  ? `Tiếp tục sang dự đoán (cần chạm thêm ${3 - tappedCount} điểm nữa)`
+                remainingTaps > 0
+                  ? `Tiếp tục sang dự đoán (cần chạm thêm ${remainingTaps} điểm nữa)`
                   : 'Tiếp tục sang dự đoán'
               }
             >
@@ -464,9 +466,9 @@ export function GameShell({ lesson, onExit, onComplete }: GameShellProps) {
               <ChevronRight className="gm-game-btn-icon" aria-hidden="true" />
             </button>
           </div>
-          {tappedCount < 3 ? (
+          {remainingTaps > 0 ? (
             <p className="gm-game-hint">
-              Hãy chạm thêm {3 - tappedCount} điểm nữa trong cảnh để tiếp tục.
+              Hãy chạm thêm {remainingTaps} điểm nữa trong cảnh để tiếp tục.
             </p>
           ) : null}
         </section>
